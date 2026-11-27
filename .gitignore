@@ -11,20 +11,20 @@ assets/cat-full.png
 assets/paw-left.png
 assets/paw-right.png
 
-# 本地调试产物：离屏渲染帧、临时截图
-p-*.png
-g-*.png
-go-*.png
-s-*.png
-gm-*.png
-z*.png
-ref-*.png
-dbg-*.png
-lang-*.png
-phone-*.png
-检查-*.png
-品种预览.png
-效果图*.png
+# 本地调试产物：离屏渲染帧、临时截图（限定根目录，别误伤 docs/）
+/p-*.png
+/g-*.png
+/go-*.png
+/s-*.png
+/gm-*.png
+/z*.png
+/ref-*.png
+/dbg-*.png
+/lang-*.png
+/phone-*.png
+/检查-*.png
+/品种预览.png
+/效果图*.png
 
 # 系统与日志
 .DS_Store
