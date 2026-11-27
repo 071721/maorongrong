@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>毛茸茸设置</title>
+<style>
+  /* 界面配色全部走变量：--accent 由「界面主题色」这一项动态设置（默认薄荷绿） */
+  :root {
+    --accent: #5ec8a6;
+    --accent-d: #4fae90;
+    --accent-s: #e6f7f0;
+    --on-accent: #22302a;
+    --bg: #f4fbf8;
+    --bg-bar: #eaf7f2;
+    --line: #d9ece4;
+    --surface: #fdfffe;
+    --field: #9db4ac;
+    --txt: #33403b;
+    --txt-dim: #7d8b85;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--txt); user-select: none;
+    transition: background .18s ease, color .18s ease;
+  }
+  /* ---------- 顶栏（可拖动） ---------- */
+  #bar {
+    height: 38px; display: flex; align-items: center; padding: 0 12px 0 16px;
+    background: var(--bg-bar); border-bottom: 1px solid var(--line); cursor: move;
+    transition: background .18s ease, border-color .18s ease;
+  }
+  #bar b { font-size: 13px; font-weight: 700; letter-spacing: .5px; }
+  #bar .sp { flex: 1; }
+  #close {
+    width: 24px; height: 24px; line-height: 22px; text-align: center; border-radius: 6px;
+    font-size: 16px; color: var(--txt-dim); cursor: pointer;
+  }
+  #close:hover { background: var(--accent-s); color: var(--txt); }
+
+  /* ---------- 内容 ---------- */
+  #scroll { height: calc(100% - 38px); overflow-y: auto; overflow-x: hidden; padding: 4px 20px 30px; }
+  #scroll::-webkit-scrollbar { width: 9px; }
+  #scroll::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; border: 2px solid var(--bg); }
+  #scroll::-webkit-scrollbar-track { background: transparent; }
+
+  h2 {
+    font-size: 14.5px; font-weight: 700; color: var(--txt); margin: 16px 0 14px;
+    padding-top: 14px; border-top: 1px solid var(--line);
+  }
+  h2.first { border-top: none; padding-top: 2px; margin-top: 10px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; margin-bottom: 11px; }
+  .row > .lbl { font-size: 13.5px; color: var(--txt); line-height: 1.4; }
+  .row .val { font-size: 13.5px; color: var(--txt-dim); min-width: 42px; text-align: right; }
+
+  /* 下拉 / 输入 */
+  select, input[type=text] {
+    font-family: inherit; font-size: 13px; color: var(--txt);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 7px;
+    padding: 5px 8px; min-width: 112px; outline: none; cursor: pointer;
+  }
+  select:focus, input[type=text]:focus { border-color: var(--accent); }
+  input[type=text] { width: 100%; cursor: text; padding: 7px 10px; }
+
+  /* 复选行 */
+  .chk { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 12px; cursor: pointer; }
+  .chk input { appearance: none; -webkit-appearance: none; width: 17px; height: 17px; flex: 0 0 17px;
+    margin-top: 1px; border: 1.6px solid var(--field); border-radius: 3px; background: var(--surface);
+    position: relative; cursor: pointer; }
+  .chk input:checked { background: var(--accent); border-color: var(--accent); }
+  .chk input:checked::after {
+    content: ''; position: absolute; left: 4.5px; top: 1.2px; width: 5px; height: 9px;
+    border-right: 2px solid var(--on-accent); border-bottom: 2px solid var(--on-accent); transform: rotate(42deg);
+  }
+  .chk span { font-size: 13.5px; line-height: 1.5; color: var(--txt); }
+
+  /* 滑杆 */
+  .row.slider { gap: 8px; }
+  .row.slider .lbl { flex: 1; font-size: 12.5px; white-space: normal; line-height: 1.35; }
+  input[type=range] { appearance: none; -webkit-appearance: none; width: 100px; height: 4px;
+    background: var(--line); border-radius: 3px; outline: none; flex: 0 0 100px; }
+  input[type=range]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none;
+    width: 15px; height: 15px; border-radius: 50%; background: var(--accent); cursor: pointer;
+    border: none; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+
+  /* 颜色行 */
+  .color { display: flex; align-items: center; gap: 8px; }
+  .color input[type=color] { width: 40px; height: 24px; padding: 0; border: 1px solid var(--line);
+    border-radius: 5px; background: none; cursor: pointer; }
+  .color input[type=color]::-webkit-color-swatch-wrapper { padding: 2px; }
+  .color input[type=color]::-webkit-color-swatch { border: none; border-radius: 3px; }
+  .color .def { font-size: 12.5px; color: var(--txt-dim); cursor: pointer; padding: 2px 6px; border-radius: 5px; }
+  .color .def:hover { background: var(--accent-s); color: var(--txt); }
+
+  /* 折叠块 */
+  details { margin: 2px 0 14px; }
+  summary {
+    list-style: none; cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--txt);
+    padding: 5px 0; display: flex; align-items: center; gap: 6px;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: '▾'; font-size: 11px; color: var(--txt-dim); transition: transform .16s ease; }
+  details:not([open]) summary::before { transform: rotate(-90deg); }
+  details .inner { padding: 6px 0 2px 14px; }
+
+  .hint { font-size: 12px; line-height: 1.65; color: var(--txt-dim); margin: -2px 0 14px; }
+  .hint.tight { margin-top: -6px; }
+  .btn {
+    font-family: inherit; font-size: 13px; color: var(--on-accent); background: var(--accent); border: none;
+    border-radius: 7px; padding: 7px 16px; cursor: pointer;
+  }
+  .btn:hover { background: var(--accent-d); }
+  .btn:active { transform: translateY(1px); }
+  .btn-mini {
+    font-family: inherit; font-size: 12px; color: var(--on-accent); background: var(--accent);
+    border: none; border-radius: 7px; padding: 5px 12px; cursor: pointer;
+  }
+  .btn-mini:hover { background: var(--accent-d); }
+  .btn-mini:active { transform: translateY(1px); }
+  #toast {
+    position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 8px);
+    background: rgba(38,50,46,.92); color: #fff; font-size: 12px; padding: 6px 14px;
+    border-radius: 8px; opacity: 0; pointer-events: none; transition: all .2s ease;
+  }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  a { color: var(--accent-d); }
+</style>
+</head>
+<body>
+  <div id="bar"><b data-i18n="title">毛茸茸设置</b><span class="sp"></span><div id="close">×</div></div>
+
+  <div id="scroll">
+    <!-- ================= 外观 ================= -->
+    <h2 class="first" data-i18n="secAppearance">外观</h2>
+
+    <div class="row">
+      <span class="lbl" data-i18n="lang">语言</span>
+      <select id="lang">
+        <option value="system" data-i18n="langSystem">跟随系统设置</option>
+        <option value="zh-CN">简体中文</option>
+        <option value="zh-TW">繁體中文</option>
+        <option value="ja">日本語</option>
+        <option value="en">English</option>
+        <option value="ko">한국어</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <span class="lbl" data-i18n="uiAccent">界面主题色</span>
+      <div class="color">
+        <input type="color" id="uiAccent" value="#5ec8a6">
+        <span class="def" data-def="uiAccent" data-i18n="defaultLabel">默认</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <span class="lbl" data-i18n="fur">毛色</span>
+      <select id="fur"></select>
+    </div>
+
+    <div class="row">
+      <span class="lbl" data-i18n="pattern">花纹</span>
+      <select id="pattern">
+        <option value="solid" data-i18n="patternSolid">纯色</option>
+        <option value="paws" data-i18n="patternPaws">只把爪子改成白色</option>
+        <option value="bicolor" data-i18n="patternBicolor">双色</option>
+        <option value="tabby" data-i18n="patternTabby">虎斑</option>
+        <option value="tabbyWhite" data-i18n="patternTabbyWhite">虎斑 + 白</option>
+        <option value="calico" data-i18n="patternCalico">三花</option>
+        <option value="point" data-i18n="patternPoint">重点色</option>
+        <option value="shaded" data-i18n="patternShaded">渐层</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <span class="lbl" data-i18n="mainFur">主毛色</span>
+      <div class="color"><input type="color" id="furMain" value="#1c1c1c"></div>
+    </div>
+    <div class="row">
+      <span class="lbl" data-i18n="earColor">耳朵</span>
+      <div class="color"><input type="color" id="earColor" value="#1c1c1c"></div>
+    </div>
+    <div class="row">
+      <span class="lbl" data-i18n="earInner">耳朵内侧</span>
+      <div class="color"><input type="color" id="earInner" value="#d8a3ae"></div>
+    </div>
+    <div class="row">
+      <span class="lbl" data-i18n="tailColor">尾巴</span>
+      <div class="color"><input type="color" id="tailColor" value="#1c1c1c"></div>
+    </div>
+    <div class="row">
+      <span class="lbl" data-i18n="pawColor">爪子</span>
+      <div class="color"><input type="color" id="pawColor" value="#1c1c1c"></div>
+    </div>
+
+    <div class="row">
+      <span class="lbl" data-i18n="scale">大小</span>
+      <select id="scale">
+        <option value="tiny" data-i18n="scaleTiny">很小</option>
+        <option value="small" data-i18n="scaleSmall">较小</option>
+        <option value="normal" data-i18n="scaleNormal">标准</option>
+        <option value="large" data-i18n="scaleLarge">较大</option>
+      </select>
+    </div>
+
+    <div class="row slider">
+      <span class="lbl" data-i18n="opacity">透明度（调低后打游戏时不挡字）</span>
+      <input type="range" id="opacity" min="25" max="100" step="1" value="100">
+      <span class="val" id="opacity-val">100%</span>
+    </div>
+
+    <div class="row">
+      <span class="lbl" data-i18n="leftEye">左边眼睛</span>
+      <div class="color">
+        <input type="color" id="iris" value="#c9d97d">
+        <span class="def" id="iris-def" data-i18n="defaultLabel">默认</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <span class="lbl" data-i18n="leftPupil">左边瞳孔</span>
+      <div class="color"><input type="color" id="pupil" value="#111111"></div>
+    </div>
+    <div class="row">
+      <span class="lbl" data-i18n="rightPupil">右边瞳孔</span>
+      <div class="color"><input type="color" id="pupilR" value="#111111"></div>
+    </div>
+
+    <label class="chk"><input type="checkbox" id="oddEyes"><span data-i18n="oddEyes">异色瞳：左右两只眼睛颜色分开设置</span></label>
+
+    <div class="row" id="irisR-row" style="display:none">
+      <span class="lbl" data-i18n="rightEye">右边眼睛</span>
+      <div class="color">
+        <input type="color" id="irisR" value="#c9d97d">
+        <span class="def" data-def="irisR" data-i18n="defaultLabel">默认</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <span class="lbl" data-i18n="saveFur">保存为我的毛色</span>
+      <div class="color" style="gap:6px">
+        <input id="furSaveName" class="txt" data-i18n-ph="furNamePh" placeholder="名字，比如：咪咪"
+          style="width:132px;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--txt);font-size:12px">
+        <button id="furSave" class="btn-mini" data-i18n="save">保存</button>
+      </div>
+    </div>
+    <p class="hint tight" data-i18n="furHint">选好的颜色会马上用在毛茸茸身上并保存。</p>
+
+    <label class="chk"><input type="checkbox" id="glintShow"><span data-i18n="glintShow">显示眼睛高光（瞳孔上的小白点）</span></label>
+
+    <div id="glintRows">
+      <div class="row slider">
+        <span class="lbl" data-i18n="glintX">高光左右位置（活动范围限制在瞳孔内）</span>
+        <input type="range" id="glintX" min="-100" max="100" step="1" value="-100">
+        <span class="val" id="glintX-val">-100%</span>
+      </div>
+      <div class="row slider">
+        <span class="lbl" data-i18n="glintY">高光上下位置</span>
+        <input type="range" id="glintY" min="-100" max="100" step="1" value="-45">
+        <span class="val" id="glintY-val">-45%</span>
+      </div>
+      <div class="row slider">
+        <span class="lbl" data-i18n="glintSize">高光大小</span>
+        <input type="range" id="glintSize" min="30" max="200" step="5" value="100">
+        <span class="val" id="glintSize-val">100%</span>
+      </div>
+    </div>
+
+    <label class="chk"><input type="checkbox" id="showMuzzle"><span data-i18n="showMuzzle">显示嘴巴（鼻子和嘴）图层</span></label>
+
+    <div class="row">
+      <span class="lbl" data-i18n="sleepMin">没有操作多久后睡着</span>
+      <select id="sleepMin">
+        <option value="1" data-i18n="sleep1">1 分钟</option>
+        <option value="5" data-i18n="sleep5">5 分钟</option>
+        <option value="10" data-i18n="sleep10">10 分钟</option>
+        <option value="30" data-i18n="sleep30">30 分钟</option>
+        <option value="0" data-i18n="sleepNever">从不</option>
+      </select>
+    </div>
+
+    <label class="chk"><input type="checkbox" id="whiteEdge"><span data-i18n="whiteEdge">毛茸茸周围的白边</span></label>
+
+    <!-- ================= 键盘和鼠标 ================= -->
+    <h2 data-i18n="secProps">键盘和鼠标</h2>
+
+    <label class="chk"><input type="checkbox" id="showKeyboard"><span data-i18n="showKeyboard">显示键盘道具</span></label>
+    <label class="chk"><input type="checkbox" id="showMouse"><span data-i18n="showMouse">显示鼠标道具</span></label>
+    <label class="chk"><input type="checkbox" id="mouseLeft"><span data-i18n="mouseLeft">鼠标在左手边（键盘和鼠标互换位置）</span></label>
+    <label class="chk"><input type="checkbox" id="highlight"><span data-i18n="highlight">键位高亮：毛茸茸的键盘上亮起你按下的键</span></label>
+    <label class="chk"><input type="checkbox" id="holdKey"><span data-i18n="holdKey">长按按键时，毛茸茸一直按着（关掉则约 2 秒后松开）</span></label>
+    <label class="chk"><input type="checkbox" id="gameFollow"><span data-i18n="gameFollow">打游戏时毛茸茸也跟键盘（以管理员身份运行，每次打开会询问一次）</span></label>
+    <p class="hint tight" id="gameHint" style="display:none" data-i18n="gameHint">这一项需要毛茸茸本身有管理员权限才生效：退出毛茸茸，右键「启动毛茸茸」→ 以管理员身份运行。</p>
+
+    <details open>
+      <summary data-i18n="propsLook">键盘和鼠标的样子（颜色、键帽字母）</summary>
+      <div class="inner">
+        <label class="chk"><input type="checkbox" id="showLetters"><span data-i18n="showLetters">毛茸茸的键盘键帽上印字母</span></label>
+        <div class="row">
+          <span class="lbl" data-i18n="kbColor">键盘颜色</span>
+          <div class="color"><input type="color" id="kbColor" value="#33363a"><span class="def" data-def="kbColor" data-i18n="defaultLabel">默认</span></div>
+        </div>
+        <div class="row">
+          <span class="lbl" data-i18n="kbHiColor">键盘高亮颜色</span>
+          <div class="color"><input type="color" id="kbHiColor" value="#f2a851"><span class="def" data-def="kbHiColor" data-i18n="defaultLabel">默认</span></div>
+        </div>
+        <div class="row">
+          <span class="lbl" data-i18n="mouseColor">鼠标颜色</span>
+          <div class="color"><input type="color" id="mouseColor" value="#f4f0e1"><span class="def" data-def="mouseColor" data-i18n="defaultLabel">默认</span></div>
+        </div>
+        <div class="row">
+          <span class="lbl" data-i18n="mouseHiColor">鼠标高亮颜色（滚轮同色）</span>
+          <div class="color"><input type="color" id="mouseHiColor" value="#f0a35a"><span class="def" data-def="mouseHiColor" data-i18n="defaultLabel">默认</span></div>
+        </div>
+      </div>
+    </details>
+
+    <!-- ================= 窗口和启动 ================= -->
+    <h2 data-i18n="secWindow">窗口和启动</h2>
+
+    <label class="chk"><input type="checkbox" id="lock"><span data-i18n="lock">锁定毛茸茸：鼠标可以穿过它，不会误点或拖动</span></label>
+    <p class="hint tight" data-i18n="lockHint">快捷键 Ctrl+Alt+L 也能锁定或解锁毛茸茸。锁定后右键也点不到毛茸茸，要解锁请点菜单栏或任务栏托盘里的毛茸茸图标。</p>
+
+    <label class="chk"><input type="checkbox" id="alwaysOnTop"><span data-i18n="alwaysOnTop">其他应用全屏时，毛茸茸也显示在上面（关掉则全屏时自动躲开）</span></label>
+
+    <label class="chk"><input type="checkbox" id="green"><span data-i18n="green">直播绿幕：毛茸茸背后换成纯绿色</span></label>
+    <p class="hint tight" data-i18n="greenHint">在直播软件里用「窗口采集」选毛茸茸，再加「色度键」滤镜抠掉绿色。</p>
+
+    <label class="chk"><input type="checkbox" id="autoLaunch"><span data-i18n="autoLaunch">开机自动启动毛茸茸</span></label>
+    <label class="chk"><input type="checkbox" id="autoUpdate"><span data-i18n="autoUpdate">自动更新：有新版本时自动下载安装，不再询问</span></label>
+    <p class="hint tight" data-i18n="dragHint">想换位置，直接按住毛茸茸拖到喜欢的地方，下次打开还在那里。菜单栏里找不到毛茸茸的图标？在毛茸茸身上点右键，同样能打开设置和退出。</p>
+
+    <!-- ================= 隐私 ================= -->
+    <h2 data-i18n="secPrivacy">隐私</h2>
+
+    <label class="chk"><input type="checkbox" id="privacy"><span data-i18n="privacy">隐私模式：只显示左右爪，道具不亮</span></label>
+    <label class="chk"><input type="checkbox" id="showTypedLetter"><span data-i18n="showTypedLetter">按键时在毛茸茸下方显示按下的字母（关掉后只亮键，不显示字母）</span></label>
+    <label class="chk"><input type="checkbox" id="privacyBadge"><span data-i18n="privacyBadge">隐私模式时在右下角显示角标</span></label>
+
+    <details open>
+      <summary data-i18n="shortcut">全局隐私快捷键</summary>
+      <div class="inner">
+        <input type="text" id="privacyShortcut" value="Control+Alt+P" spellcheck="false">
+        <p class="hint" data-i18n="shortcutHint">例如 CommandOrControl+Alt+P（Mac 为 ⌘+P，Windows 为 Ctrl+Alt+P）。快捷键是你主动配置的设置，不是输入记录。</p>
+        <button class="btn" id="saveShortcut" data-i18n="saveShortcut">保存快捷键</button>
+      </div>
+    </details>
+
+    <details>
+      <summary data-i18n="pwdQ">哪些密码框可能识别不到？</summary>
+      <div class="inner">
+        <p class="hint" data-i18n="pwdA1">macOS 依赖系统安全输入；Windows 依赖应用的 UI Automation IsPassword；Linux 依赖可用的 AT-SPI 密码框角色。自绘控件、未暴露属性、终端或权限隔离等场景可能无法识别，未知时仍会高亮。进入共享屏幕、录屏或输入敏感信息前，建议主动开启隐私模式。</p>
+        <p class="hint" data-i18n="pwdA2">键位只在内存中用于当前画面，抬起即清除，不保存历史。鼠标只看三个按键和它是否在移动，不记录指针位置。</p>
+      </div>
+    </details>
+  </div>
+
+  <div id="toast"></div>
+  <script src="i18n.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

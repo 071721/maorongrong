@@ -1,0 +1,12 @@
+# 统一换行，避免 Windows/macOS 来回改文件
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.exe binary
+*.node binary
+*.pak binary

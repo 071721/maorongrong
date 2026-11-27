@@ -1,0 +1,33 @@
+# 依赖与打包产物
+node_modules/
+dist/
+
+# 第三方参考素材（含他人软件安装包与 cookie 文件，不入库）
+参考软件/
+
+# 早期图片版资源，当前版本完全用 SVG 绘制，代码不再引用
+assets/cat-body.png
+assets/cat-full.png
+assets/paw-left.png
+assets/paw-right.png
+
+# 本地调试产物：离屏渲染帧、临时截图
+p-*.png
+g-*.png
+go-*.png
+s-*.png
+gm-*.png
+z*.png
+ref-*.png
+dbg-*.png
+lang-*.png
+phone-*.png
+检查-*.png
+品种预览.png
+效果图*.png
+
+# 系统与日志
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

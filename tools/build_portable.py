@@ -1,0 +1,176 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+"""
+把 desktop-cat 打成免安装绿色版（Windows x64）。
+
+思路：不动 npm / electron-builder，直接用本机 node_modules 里已下载的
+electron 运行时 + 我们的源码，手工拼出一个可分发的目录：
+
+    dist/毛茸茸/
+      毛茸茸.exe            <- 由 electron.exe 改名
+      *.dll / *.pak / ...   <- Electron 运行时
+      resources/app/        <- 我们的源码（保持普通目录，方便日后替换更新）
+        main.js / renderer.js / index.html / settings.* / i18n.js / assets/
+        node_modules/uiohook-napi
+
+关键点：
+1. package.json 里不写 productName，保持 name=desktop-cat，
+   这样 app.getPath('userData') 仍是 %APPDATA%/desktop-cat，老设置能沿用。
+2. resources/app 不用 asar 打包，后续更新只需整目录覆盖（几 MB，而不是几百 MB）。
+3. locales 只留用得到的 6 个语言包，省 50MB 左右。
+"""
+import json
+import os
+import shutil
+import sys
+import zipfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ELECTRON_DIST = os.path.join(ROOT, "node_modules", "electron", "dist")
+OUT = os.path.join(ROOT, "dist", "毛茸茸")
+
+APP_FILES = [
+    "main.js",
+    "preload.js",
+    "renderer.js",
+    "settings-preload.js",
+    "settings.js",
+    "settings.html",
+    "index.html",
+    "i18n.js",
+]
+ASSET_FILES = ["tray.png"]   # 只带真正被加载的图标，早期图片版残留不打包
+
+KEEP_LOCALES = {"zh-CN.pak", "zh-TW.pak", "en-US.pak", "en-GB.pak", "ja.pak", "ko.pak"}
+
+# 运行时依赖：原生模块 + 它加载 .node 用的 node-gyp-build
+RUNTIME_MODULES = ["uiohook-napi", "node-gyp-build"]
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def rmtree(p):
+    if os.path.isdir(p):
+        shutil.rmtree(p, ignore_errors=True)
+
+
+def main():
+    if not os.path.isdir(ELECTRON_DIST):
+        log("找不到 electron 运行时：" + ELECTRON_DIST)
+        return 2
+
+    if not os.path.isdir(os.path.join(ROOT, "node_modules", "uiohook-napi")):
+        log("找不到 uiohook-napi，先 npm i")
+        return 2
+
+    log("清理旧产物 …")
+    rmtree(OUT)
+    os.makedirs(OUT)
+
+    log("复制 Electron 运行时 …")
+    for name in os.listdir(ELECTRON_DIST):
+        if name == "resources":
+            continue
+        src = os.path.join(ELECTRON_DIST, name)
+        dst = os.path.join(OUT, name)
+        if os.path.isdir(src):
+            shutil.copytree(src, dst)
+        else:
+            shutil.copy2(src, dst)
+
+    # exe 改名
+    old_exe = os.path.join(OUT, "electron.exe")
+    new_exe = os.path.join(OUT, "毛茸茸.exe")
+    if os.path.exists(old_exe):
+        os.rename(old_exe, new_exe)
+
+    # locales 精简
+    loc = os.path.join(OUT, "locales")
+    if os.path.isdir(loc):
+        for f in os.listdir(loc):
+            if f not in KEEP_LOCALES:
+                os.remove(os.path.join(loc, f))
+
+    log("写入 resources/app …")
+    app = os.path.join(OUT, "resources", "app")
+    os.makedirs(app)
+
+    for name in APP_FILES:
+        src = os.path.join(ROOT, name)
+        if os.path.exists(src):
+            shutil.copy2(src, os.path.join(app, name))
+        else:
+            log("  缺少文件：" + name)
+    assets = os.path.join(app, "assets")
+    os.makedirs(assets, exist_ok=True)
+    for name in ASSET_FILES:
+        src = os.path.join(ROOT, "assets", name)
+        if os.path.exists(src):
+            shutil.copy2(src, os.path.join(assets, name))
+
+    pkg = json.load(open(os.path.join(ROOT, "package.json"), encoding="utf-8"))
+    pruned = {
+        "name": pkg.get("name", "desktop-cat"),
+        "version": pkg.get("version", "0.0.0"),
+        "description": pkg.get("description", ""),
+        "main": "main.js",
+        "dependencies": {"uiohook-napi": pkg.get("dependencies", {}).get("uiohook-napi", "^1.5.5")},
+    }
+    with open(os.path.join(app, "package.json"), "w", encoding="utf-8") as f:
+        json.dump(pruned, f, ensure_ascii=False, indent=2)
+
+    log("复制运行时依赖 …")
+    mods = os.path.join(app, "node_modules")
+    os.makedirs(mods)
+    for m in RUNTIME_MODULES:
+        src = os.path.join(ROOT, "node_modules", m)
+        if os.path.isdir(src):
+            shutil.copytree(src, os.path.join(mods, m))
+        else:
+            log("  缺少依赖：" + m)
+
+    # 首次使用的说明
+    readme = os.path.join(OUT, "使用说明.txt")
+    with open(readme, "w", encoding="utf-8") as f:
+        f.write(
+            "毛茸茸 · 桌面小猫\n"
+            "=================\n\n"
+            "1. 双击「毛茸茸.exe」就能用，不需要安装 Node 或别的东西。\n"
+            "2. Windows 第一次运行可能会弹「已保护你的电脑」蓝框，\n"
+            "   点「更多信息」→「仍要运行」即可（程序没做数字签名）。\n"
+            "3. 想你自己的猫：右键猫 → 设置，可以改品种/毛色/眼睛/语言。\n"
+            "4. 设置存在 C:\\Users\\你的用户名\\AppData\\Roaming\\desktop-cat\\cat-settings.json\n"
+            "   换新版本时这个文件不会被动，设置不会丢。\n"
+            "5. 更新：把新的 app 文件夹里的东西覆盖到 resources\\app\\ 即可。\n"
+        )
+
+    total = 0
+    for dirpath, _, filenames in os.walk(OUT):
+        for fn in filenames:
+            try:
+                total += os.path.getsize(os.path.join(dirpath, fn))
+            except OSError:
+                pass
+
+    log("")
+    log("完成：%s" % OUT)
+    log("体积：%.0f MB" % (total / 1024 / 1024))
+
+    if "--zip" in sys.argv:
+        log("压缩整包 …")
+        ver = json.load(open(os.path.join(ROOT, "package.json"), encoding="utf-8")).get("version", "0.0.0")
+        zip_path = os.path.join(ROOT, "dist", "毛茸茸-v%s-win64.zip" % ver)
+        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+            for dirpath, _, filenames in os.walk(OUT):
+                for fn in filenames:
+                    full = os.path.join(dirpath, fn)
+                    z.write(full, os.path.relpath(full, OUT))
+        log("已打包：%s（%.1f MB）" % (zip_path, os.path.getsize(zip_path) / 1024 / 1024))
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

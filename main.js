@@ -1,0 +1,483 @@
+const { app, BrowserWindow, ipcMain, screen, Menu, Tray, globalShortcut, dialog, shell, nativeImage } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const I18N = require('./i18n.js');
+
+let win = null;
+let keyListener = null;
+let keyHandler = null;
+let tray = null;
+let settingsWin = null;
+let drag = null;             // 猫窗口拖动状态
+let settingsDrag = null;     // 设置窗口拖动状态
+let lastCursor = null;
+
+const SETTINGS_FILE = path.join(app.getPath('userData'), 'cat-settings.json');
+
+// 项目主页（关于对话框里「打开 GitHub 仓库」指向这里）
+const REPO_URL = 'https://github.com/071721/maorongrong';
+
+// 大小档位（逻辑像素）
+const SIZES = {
+  tiny:   { w: 220, h: 290,  label: '很小' },
+  small:  { w: 285, h: 375,  label: '较小' },
+  normal: { w: 380, h: 500,  label: '标准' },
+  large:  { w: 475, h: 625,  label: '较大' }
+};
+
+const DEFAULT_SETTINGS = {
+  // 外观
+  lang: 'zh-CN',
+  fur: '#1c1c1c', iris: '#c9d97d', irisR: '#c9d97d', oddEyes: false, furName: '黑猫',
+  pattern: 'solid',        // 花纹：solid/paws/bicolor/tabby/tabbyWhite/calico/point/shaded
+  fur2: '', fur3: '',      // 花纹色 / 三花的第二色（空=自动）
+  earColor: '', earInner: '#d8a3ae', tailColor: '', pawColor: '',
+  pupilColor: '', pupilColorR: '',
+  furCustoms: [],
+  scale: 'normal',
+  opacity: 100,
+  sleepMin: 5,            // 0 = 不睡
+  whiteEdge: true,
+  showMuzzle: true,       // 嘴巴（鼻子 + 嘴）图层
+  glintShow: true,        // 眼睛高光（瞳孔上的小白点）
+  glintX: -100,           // 高光横向位置（百分比，夹在瞳孔内）
+  glintY: -45,            // 高光纵向位置
+  glintSize: 100,         // 高光大小（100 = 原始 6px 半径）
+  uiAccent: '#5ec8a6',    // 设置界面的主题色（薄荷绿）
+  // 键盘和鼠标
+  showKeyboard: true,
+  showMouse: true,
+  mouseLeft: true,
+  highlight: true,
+  holdKey: true,
+  eyeFollow: true,
+  gameFollow: false,
+  showLetters: false,
+  kbColor: '#33363a',
+  kbHiColor: '#f2a851',
+  mouseColor: '#f4f0e1',
+  mouseHiColor: '#f0a35a',
+  // 窗口和启动
+  lock: false,
+  alwaysOnTop: true,
+  green: false,
+  autoLaunch: false,
+  autoUpdate: true,
+  // 隐私
+  privacy: false,
+  showTypedLetter: true,
+  privacyBadge: true,
+  privacyShortcut: 'Control+Alt+P'
+};
+let settings = { ...DEFAULT_SETTINGS };
+
+// 当前界面语言：system 时跟随系统
+function currentLang() {
+  let tag = '';
+  try { tag = app.getLocale() || app.getSystemLocale() || ''; } catch (_) { /* ignore */ }
+  return I18N.resolveLang(settings.lang, tag);
+}
+function tr(key) {
+  const d = I18N.dict[currentLang()] || I18N.dict['zh-CN'];
+  return (d.t && d.t[key] != null) ? d.t[key] : (I18N.dict['zh-CN'].t[key] || key);
+}
+// 主题色淡化（设置窗背景用）
+function tintHex(hex, t) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+  if (!m) return '#f4fbf8';
+  const n = parseInt(m[1], 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+    .map((v) => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0'));
+  return '#' + ch.join('');
+}
+
+function loadSettings() {
+  try {
+    if (fs.existsSync(SETTINGS_FILE)) {
+      const data = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
+      settings = { ...DEFAULT_SETTINGS, ...data };
+    }
+  } catch (_) { /* ignore */ }
+  // 老版本只有 mini 布尔：折算成大小档位
+  if (typeof settings.mini === 'boolean' && !settings.scale) {
+    settings.scale = settings.mini ? 'small' : 'normal';
+  }
+  delete settings.mini;
+  try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch (_) { /* ignore */ }
+}
+function saveSettings(data) {
+  settings = { ...settings, ...data };
+  try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch (_) { /* ignore */ }
+}
+function sizeOf() { return SIZES[settings.scale] || SIZES.normal; }
+
+function createWindow() {
+  const { width, height } = screen.getPrimaryDisplay().workAreaSize;
+  const { w, h } = sizeOf();
+  win = new BrowserWindow({
+    width: w,
+    height: h,
+    x: Math.max(8, width - w - 16),
+    y: Math.max(8, height - h - 48),
+    transparent: true,
+    frame: false,
+    resizable: false,
+    movable: true,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    hasShadow: false,
+    fullscreenable: false,
+    opacity: settings.opacity / 100,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      // 毛茸茸在别的窗口工作时也要动，不能被 Chromium 降频
+      backgroundThrottling: false,
+    },
+  });
+  win.setIgnoreMouseEvents(true, { forward: true });
+  if (settings.alwaysOnTop) win.setAlwaysOnTop(true, 'screen-saver');
+  win.loadFile(path.join(__dirname, 'index.html'));
+  win.webContents.on('console-message', (...args) => {
+    const msg = args.find((a) => typeof a === 'string' && a.length > 0 && !/^file:|^http/.test(a));
+    if (msg) console.log('[renderer]', msg);
+  });
+}
+
+function createSettingsWindow() {
+  if (settingsWin && !settingsWin.isDestroyed()) {
+    settingsWin.show(); settingsWin.focus(); return;
+  }
+  const { width, height } = screen.getPrimaryDisplay().workAreaSize;
+  const w = 430, h = 780;
+  settingsWin = new BrowserWindow({
+    width: w, height: h,
+    x: Math.max(8, Math.round(width * 0.5) - Math.round(w * 0.5)),
+    y: Math.max(8, Math.round(height * 0.5) - Math.round(h * 0.5)),
+    frame: false,
+    transparent: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    resizable: false,
+    backgroundColor: tintHex(settings.uiAccent, 0.945),
+    webPreferences: {
+      preload: path.join(__dirname, 'settings-preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  const hash = process.argv.includes('--settings-bottom') ? 'bottom' : undefined;
+  settingsWin.loadFile(path.join(__dirname, 'settings.html'), hash ? { hash } : undefined);
+  settingsWin.webContents.on('did-finish-load', () => {
+    settingsWin.webContents.send('settings-data', settings);
+  });
+  settingsWin.on('closed', () => { settingsWin = null; settingsDrag = null; });
+}
+
+function broadcast(data) {
+  if (win && !win.isDestroyed()) win.webContents.send('settings-state', data);
+  if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send('settings-state', data);
+}
+
+function applySettings(data) {
+  const prev = { ...settings };
+  settings = { ...settings, ...data };
+  saveSettings(settings);
+
+  if (!win || win.isDestroyed()) return;
+  // 透明度
+  if (prev.opacity !== settings.opacity) win.setOpacity(settings.opacity / 100);
+  // 大小（右下角锚定，避免缩放时跳位）
+  if (prev.scale !== settings.scale) applyWindowSize();
+  // 置顶层级
+  if (prev.alwaysOnTop !== settings.alwaysOnTop) {
+    win.setAlwaysOnTop(!!settings.alwaysOnTop, settings.alwaysOnTop ? 'screen-saver' : 'normal');
+  }
+  // 锁定穿透
+  if (prev.lock !== settings.lock && settings.lock) win.setIgnoreMouseEvents(true, { forward: true });
+  // 开机自启
+  if (prev.autoLaunch !== settings.autoLaunch) applyAutoLaunch();
+  // 隐私快捷键
+  if (prev.privacyShortcut !== settings.privacyShortcut) registerPrivacyShortcut();
+  broadcast(settings);
+  refreshTrayMenu();
+}
+
+function applyWindowSize() {
+  if (!win || win.isDestroyed()) return;
+  const { w, h } = sizeOf();
+  const b = win.getBounds();
+  const display = screen.getDisplayNearestPoint({ x: b.x, y: b.y }).workArea;
+  const right = b.x + b.width, bottom = b.y + b.height;
+  win.setBounds({
+    x: Math.max(display.x, Math.min(right - w, display.x + display.width - w)),
+    y: Math.max(display.y, Math.min(bottom - h, display.y + display.height - h)),
+    width: w, height: h
+  });
+}
+
+function applyAutoLaunch() {
+  try {
+    if (!app.isPackaged) return;     // 开发态不写注册表
+    app.setLoginItemSettings({ openAtLogin: !!settings.autoLaunch, path: process.execPath });
+  } catch (_) { /* ignore */ }
+}
+
+let privacyAcc = null;
+function registerPrivacyShortcut(notify) {
+  const acc = settings.privacyShortcut || 'Control+Alt+P';
+  let ok = false;
+  try {
+    if (privacyAcc) globalShortcut.unregister(privacyAcc);
+    ok = globalShortcut.register(acc, () => {
+      settings.privacy = !settings.privacy;
+      saveSettings({ privacy: settings.privacy });
+      if (win && !win.isDestroyed()) win.webContents.send('shortcut', 'privacy');
+      broadcast(settings);
+      refreshTrayMenu();
+    });
+  } catch (_) { ok = false; }
+  privacyAcc = ok ? acc : null;
+  if (notify && settingsWin && !settingsWin.isDestroyed()) {
+    settingsWin.webContents.send('shortcut-result', { accelerator: acc, ok });
+  }
+  return ok;
+}
+
+function createTray() {
+  try {
+    const iconPath = path.join(__dirname, 'assets', 'tray.png');
+    const img = nativeImage.createFromPath(iconPath);
+    tray = new Tray(img.isEmpty() ? nativeImage.createEmpty() : img.resize({ width: 16, height: 16 }));
+    refreshTrayMenu();
+    tray.setToolTip(tr('trayTip'));
+    tray.on('click', () => {
+      if (win && !win.isDestroyed()) {
+        if (win.isVisible()) win.hide(); else win.show();
+      }
+    });
+  } catch (e) {
+    console.error('[cat] 托盘创建失败:', e);
+  }
+}
+
+function refreshTrayMenu() {
+  if (!tray) return;
+  const on = (v, label) => (v ? '✓ ' : '') + label;
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: tr('trayShowHide'), click: () => {
+      if (!win || win.isDestroyed()) return;
+      if (win.isVisible()) win.hide(); else win.show();
+    }},
+    { label: tr('traySettings'), click: () => createSettingsWindow() },
+    { type: 'separator' },
+    { label: on(settings.privacy, `${tr('trayPrivacy')} (${settings.privacyShortcut})`), click: () => togglePrivacy() },
+    { label: on(settings.lock, `${tr('trayLock')} (Ctrl+Alt+L)`), click: () => toggleLock() },
+    { label: on(settings.showKeyboard, tr('trayKb')), click: () => applySettings({ showKeyboard: !settings.showKeyboard }) },
+    { label: on(settings.showMouse, tr('trayMouse')), click: () => applySettings({ showMouse: !settings.showMouse }) },
+    { type: 'separator' },
+    { label: tr('trayUpdate'), click: () => checkUpdate() },
+    { label: `${tr('trayQuit')} (Ctrl+Shift+Q)`, click: () => app.quit() }
+  ]));
+}
+
+function togglePrivacy() {
+  settings.privacy = !settings.privacy;
+  saveSettings({ privacy: settings.privacy });
+  if (win && !win.isDestroyed()) win.webContents.send('shortcut', 'privacy');
+  broadcast(settings);
+  refreshTrayMenu();
+}
+function toggleLock() {
+  settings.lock = !settings.lock;
+  saveSettings({ lock: settings.lock });
+  if (settings.lock && win && !win.isDestroyed()) win.setIgnoreMouseEvents(true, { forward: true });
+  if (win && !win.isDestroyed()) win.webContents.send('shortcut', 'lock');
+  broadcast(settings);
+  refreshTrayMenu();
+}
+
+function buildKeyNameMap(UiohookKey) {
+  const m = new Map();
+  const add = (code, name) => { if (typeof code === 'number') m.set(code, name); };
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach((c) => add(UiohookKey[c], c.toLowerCase()));
+  '0123456789'.split('').forEach((c) => add(UiohookKey[c], c));
+  const special = {
+    Space: 'space', Enter: 'enter', Backspace: 'backspace', Tab: 'tab',
+    Escape: 'escape', CapsLock: 'caps lock',
+    Shift: 'left shift', ShiftRight: 'right shift',
+    Ctrl: 'left control', CtrlRight: 'right control',
+    Alt: 'left alt', AltRight: 'right alt',
+    Meta: 'left meta', MetaRight: 'right meta',
+    ArrowLeft: 'left arrow', ArrowRight: 'right arrow',
+    ArrowUp: 'up arrow', ArrowDown: 'down arrow',
+    PageUp: 'page up', PageDown: 'page down', Home: 'home', End: 'end',
+    Insert: 'insert', Delete: 'delete',
+    Semicolon: ';', Equal: '=', Comma: ',', Minus: '-', Period: '.',
+    Slash: '/', Backquote: '`', BracketLeft: '[', BracketRight: ']',
+    Backslash: '\\', Quote: "'"
+  };
+  Object.entries(special).forEach(([k, v]) => add(UiohookKey[k], v));
+  return m;
+}
+
+function startKeyListener() {
+  try {
+    const { uIOhook, UiohookKey } = require('uiohook-napi');
+    const keyNameMap = buildKeyNameMap(UiohookKey);
+    keyListener = uIOhook;
+
+    keyHandler = {
+      down: (e) => {
+        const name = keyNameMap.get(e.keycode) || ('key:' + e.keycode);
+        if (win && !win.isDestroyed()) win.webContents.send('key', { name, state: 'down' });
+      },
+      up: (e) => {
+        const name = keyNameMap.get(e.keycode) || ('key:' + e.keycode);
+        if (win && !win.isDestroyed()) win.webContents.send('key', { name, state: 'up' });
+      },
+      wheel: () => {
+        if (win && !win.isDestroyed()) win.webContents.send('wheel');
+      },
+      mouseup: () => { drag = null; settingsDrag = null; },
+      // 鼠标移动改用轮询（见 startCursorPoller），uiohook 的 MOUSE_MOVED 在本机收不到
+    };
+    uIOhook.on('keydown', keyHandler.down);
+    uIOhook.on('keyup', keyHandler.up);
+    uIOhook.on('wheel', keyHandler.wheel);
+    uIOhook.on('mouseup', keyHandler.mouseup);
+    uIOhook.start();
+  } catch (err) {
+    console.error('[cat] 键盘监听启动失败:', err);
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('key-error', String(err && err.message ? err.message : err));
+    }
+  }
+}
+
+// 轮询鼠标位置：发送窗口内局部坐标（眼睛/爪子跟随），同时处理窗口拖动
+function startCursorPoller() {
+  setInterval(() => {
+    if (!win || win.isDestroyed()) return;
+    const p = screen.getCursorScreenPoint();       // DIP 逻辑坐标
+    if (drag) {
+      win.setPosition(Math.round(drag.wx + (p.x - drag.mx)), Math.round(drag.wy + (p.y - drag.my)));
+    }
+    if (settingsDrag && settingsWin && !settingsWin.isDestroyed()) {
+      settingsWin.setPosition(Math.round(settingsDrag.wx + (p.x - settingsDrag.mx)),
+                              Math.round(settingsDrag.wy + (p.y - settingsDrag.my)));
+    }
+    if (!lastCursor || Math.abs(p.x - lastCursor.x) > 1 || Math.abs(p.y - lastCursor.y) > 1) {
+      lastCursor = p;
+      const b = win.getBounds();
+      const d = screen.getDisplayNearestPoint(p);
+      // sx/sy：光标的屏幕坐标；sw/sh：这块屏幕的工作区大小（鼠标道具按这个比例在自己的范围里挪）
+      win.webContents.send('mouse-move', {
+        x: p.x - b.x, y: p.y - b.y,
+        sx: p.x - d.workArea.x, sy: p.y - d.workArea.y,
+        sw: d.workAreaSize.width, sh: d.workAreaSize.height
+      });
+    }
+  }, 60);
+}
+
+ipcMain.on('set-interactive', (_event, interactive) => {
+  if (!win || win.isDestroyed()) return;
+  if (settings.lock) { win.setIgnoreMouseEvents(true, { forward: true }); return; }
+  win.setIgnoreMouseEvents(!interactive, { forward: true });
+});
+
+ipcMain.on('set-setting', (_event, key, value) => { applySettings({ [key]: value }); });
+ipcMain.on('save-settings', (_event, data) => saveSettings(data));
+ipcMain.on('apply-settings', (_event, data) => applySettings(data));
+ipcMain.on('close-settings', () => { if (settingsWin && !settingsWin.isDestroyed()) settingsWin.close(); });
+ipcMain.on('open-settings', () => createSettingsWindow());
+ipcMain.on('register-shortcut', (_event, acc) => {
+  const prev = settings.privacyShortcut;
+  settings.privacyShortcut = String(acc || '').trim();
+  const ok = registerPrivacyShortcut(true);
+  if (!ok) {
+    settings.privacyShortcut = prev;
+    registerPrivacyShortcut(false);
+  }
+  saveSettings({ privacyShortcut: settings.privacyShortcut });
+  broadcast(settings);
+  refreshTrayMenu();
+});
+
+// 猫窗口拖动：按下猫身时记录起点（用全局物理坐标）
+ipcMain.on('drag-begin', () => {
+  if (settings.lock || !win || win.isDestroyed()) return;
+  const b = win.getBounds();
+  const p = screen.getCursorScreenPoint();
+  drag = { mx: p.x, my: p.y, wx: b.x, wy: b.y };
+});
+ipcMain.on('drag-end', () => { drag = null; });
+
+ipcMain.on('drag-settings', () => {
+  if (!settingsWin || settingsWin.isDestroyed()) return;
+  const b = settingsWin.getBounds();
+  const p = screen.getCursorScreenPoint();
+  settingsDrag = { mx: p.x, my: p.y, wx: b.x, wy: b.y };
+});
+
+function checkUpdate() {
+  dialog.showMessageBox({
+    type: 'info',
+    title: tr('appName'),
+    message: tr('aboutVersion').replace('{v}', app.getVersion()),
+    detail: tr('aboutDetail'),
+    buttons: [tr('aboutSite'), tr('aboutOk')],
+    defaultId: 1
+  }).then(({ response }) => {
+    if (response === 0) shell.openExternal(REPO_URL);
+  });
+}
+ipcMain.on('check-update', () => checkUpdate());
+ipcMain.on('app-quit', () => app.quit());
+
+app.whenReady().then(() => {
+  loadSettings();
+  createWindow();
+  createTray();
+  startKeyListener();
+  startCursorPoller();
+  win.webContents.on('did-finish-load', () => {
+    win.webContents.send('settings-data', settings);
+    win.webContents.send('settings-state', settings);
+  });
+  globalShortcut.register('Control+Shift+Q', () => app.quit());
+  registerPrivacyShortcut();
+  globalShortcut.register('Control+Alt+L', () => toggleLock());
+  applyAutoLaunch();
+  if (process.argv.includes('--settings')) createSettingsWindow();   // 调试：直接打开设置
+});
+
+app.on('window-all-closed', () => {
+  shutdownListener();
+  app.quit();
+});
+
+app.on('before-quit', () => {
+  shutdownListener();
+  globalShortcut.unregisterAll();
+  if (tray) tray.destroy();
+});
+
+function shutdownListener() {
+  if (keyListener) {
+    try {
+      if (keyHandler) {
+        keyListener.off('keydown', keyHandler.down);
+        keyListener.off('keyup', keyHandler.up);
+        keyListener.off('wheel', keyHandler.wheel);
+        keyListener.off('mouseup', keyHandler.mouseup);
+      }
+      keyListener.stop();
+      keyListener.destroy();
+    } catch (_) { /* ignore */ }
+    keyListener = null;
+    keyHandler = null;
+  }
+}

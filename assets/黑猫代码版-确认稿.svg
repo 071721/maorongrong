@@ -1,0 +1,78 @@
+<svg viewBox="0 0 680 605" width="100%" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>代码黑猫第十三版正面坐姿</title>
+<desc>两只后爪对称向中间平移，内侧曲线贴住前爪外侧边缘。</desc>
+<defs>
+<filter id="whiteEdge13" x="-25%" y="-25%" width="150%" height="150%">
+<feMorphology in="SourceAlpha" operator="dilate" radius="5" result="d"/>
+<feFlood flood-color="#ffffff" result="w"/>
+<feComposite in="w" in2="d" operator="in" result="o"/>
+<feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+<linearGradient id="armEdge13" x1="0" y1="407" x2="0" y2="581" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+<stop offset="0.25" stop-color="#eaeaea" stop-opacity="0.3"/>
+<stop offset="0.6" stop-color="#dedede" stop-opacity="0.5"/>
+<stop offset="1" stop-color="#d4d4d4" stop-opacity="0.62"/>
+</linearGradient>
+</defs>
+
+<g id="cat-shape" filter="url(#whiteEdge13)" fill="#1c1c1c" stroke="none">
+<g id="tail">
+<path d="M 452 468 C 520 490 582 455 576 398 C 572 364 544 350 530 372" fill="none" stroke="#1c1c1c" stroke-width="28" stroke-linecap="round"/>
+</g>
+<g id="feet-back">
+<ellipse cx="223" cy="515" rx="40" ry="24" transform="rotate(-60 223 515)"/>
+<ellipse cx="457" cy="515" rx="40" ry="24" transform="rotate(60 457 515)"/>
+</g>
+<g id="body">
+<path d="M 340 228 C 404 228 448 266 458 338 C 472 372 482 408 478 442 C 474 476 456 500 438 514 C 426 528 412 540 396 540 C 360 544 320 544 284 540 C 268 540 254 528 242 514 C 224 500 206 476 202 442 C 198 408 208 372 222 338 C 232 266 276 228 340 228 Z"/>
+</g>
+<g id="ears">
+<path d="M 252 150 C 226 126 202 84 216 60 C 228 40 252 64 316 88 C 342 112 365 123 375 128 C 353 148 324 156 252 150 Z"/>
+<path d="M 428 150 C 454 126 478 84 464 60 C 452 40 428 64 364 88 C 338 112 315 123 305 128 C 327 148 356 156 428 150 Z"/>
+</g>
+<g id="head">
+<path d="M 340 86 C 404 86 450 124 450 184 C 450 244 404 282 340 282 C 276 282 230 244 230 184 C 230 124 276 86 340 86 Z"/>
+</g>
+</g>
+
+<g id="front-legs" stroke="none">
+<g id="front-leg-edge">
+<path d="M 274 407 C 268 463 272 526 282 559" fill="none" stroke="url(#armEdge13)" stroke-width="51" stroke-linecap="round"/>
+<path d="M 406 407 C 412 463 408 526 398 559" fill="none" stroke="url(#armEdge13)" stroke-width="51" stroke-linecap="round"/>
+<ellipse cx="282" cy="559" rx="36.5" ry="21.5" fill="url(#armEdge13)"/>
+<ellipse cx="398" cy="559" rx="36.5" ry="21.5" fill="url(#armEdge13)"/>
+</g>
+<g id="front-leg-body" fill="#1c1c1c">
+<path d="M 274 407 C 268 463 272 526 282 559" fill="none" stroke="#1c1c1c" stroke-width="46" stroke-linecap="round"/>
+<path d="M 406 407 C 412 463 408 526 398 559" fill="none" stroke="#1c1c1c" stroke-width="46" stroke-linecap="round"/>
+<ellipse cx="282" cy="559" rx="34" ry="19"/>
+<ellipse cx="398" cy="559" rx="34" ry="19"/>
+</g>
+</g>
+
+<g id="features">
+<g id="head-rig">
+<g id="eye-left">
+<ellipse cx="294" cy="180" rx="36" ry="39" fill="#c9d97d" stroke="#1c1c1c" stroke-width="2.5"/>
+<ellipse cx="294" cy="182" rx="9" ry="29" fill="#161616"/>
+<circle cx="284" cy="166" r="7" fill="#ffffff" opacity="0.95"/>
+<circle cx="305" cy="196" r="3.5" fill="#ffffff" opacity="0.75"/>
+</g>
+<g id="eye-right">
+<ellipse cx="386" cy="180" rx="36" ry="39" fill="#c9d97d" stroke="#1c1c1c" stroke-width="2.5"/>
+<ellipse cx="386" cy="182" rx="9" ry="29" fill="#161616"/>
+<circle cx="376" cy="166" r="7" fill="#ffffff" opacity="0.95"/>
+<circle cx="397" cy="196" r="3.5" fill="#ffffff" opacity="0.75"/>
+</g>
+<g id="face">
+<path d="M 332 224 L 348 224 L 340 234 Z" fill="#e8a7b5"/>
+<path d="M 340 234 Q 340 244 329 243 M 340 234 Q 340 244 351 243" stroke="#d8d8dc" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+</g>
+<g id="whiskers" stroke="#1c1c1c" stroke-width="2.2" opacity="0.9" stroke-linecap="round" fill="none">
+<path d="M 266 218 L 198 206 M 266 228 L 192 230 M 266 238 L 200 254"/>
+<path d="M 414 218 L 482 206 M 414 228 L 488 230 M 414 238 L 480 254"/>
+</g>
+</g>
+</g>
+</svg>
