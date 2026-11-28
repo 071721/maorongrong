@@ -312,6 +312,7 @@
     window.cat.dragSettings(e.screenX, e.screenY);
   });
   $('close').addEventListener('click', () => window.cat.closeSettings());
+  $('feedback').addEventListener('click', () => window.cat.openFeedback());
 
   applyLang();
   window.cat.getSettings((saved) => { if (saved) { s = { ...saved }; syncUI(); } });
