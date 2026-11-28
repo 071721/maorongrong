@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { width:100%; height:100%; margin:0; overflow:hidden; font-family:"Microsoft YaHei", sans-serif; color:#263238; }
+  body { display:flex; flex-direction:column; background:#f7faf8; }
+  .bar { -webkit-app-region:drag; height:44px; display:flex; align-items:center; justify-content:space-between;
+         padding:0 14px; background:#e9f4ef; border-bottom:1px solid #d6e8df; }
+  .bar b { font-size:14px; }
+  .bar button { -webkit-app-region:no-drag; }
+  .body { flex:1; padding:16px 22px; }
+  .hero { display:flex; align-items:center; gap:16px; margin:10px 0 18px; }
+  .hero img { width:84px; height:84px; }
+  .hero h1 { margin:0 0 4px; font-size:26px; }
+  .hero p { margin:0; color:#67757d; font-size:13px; }
+  .step { display:none; }
+  .step.on { display:block; }
+  .row { display:flex; align-items:center; gap:8px; margin:14px 0; }
+  .row label { font-size:13px; color:#55636b; width:74px; flex:none; }
+  input[type=text] { flex:1; height:34px; border:1px solid #cbd8d1; border-radius:6px; padding:0 9px;
+                     font-size:12px; background:#fff; color:#263238; }
+  button { height:34px; padding:0 15px; border:0; border-radius:6px; cursor:pointer; font-size:13px; }
+  .primary { background:#4fb694; color:#fff; font-weight:700; }
+  .ghost { background:#e2ece7; color:#3d564c; }
+  .chk { display:flex; align-items:center; gap:8px; font-size:13px; margin:18px 0; cursor:pointer; }
+  .chk input { width:16px; height:16px; accent-color:#4fb694; }
+  .hint { color:#7b888f; font-size:12px; line-height:1.6; }
+  .foot { position:absolute; right:20px; bottom:16px; display:flex; gap:8px; }
+  #msg { color:#b54848; font-size:12px; min-height:18px; margin-top:8px; }
+  #bar2 { height:6px; background:#e5ece8; border-radius:3px; overflow:hidden; display:none; margin-top:14px; }
+  #bar2 i { display:block; height:100%; width:35%; background:#4fb694; animation:slide 1.1s ease-in-out infinite; }
+  @keyframes slide { 0%{margin-left:-35%} 100%{margin-left:100%} }
+</style>
+</head>
+<body>
+<div class="bar"><b>毛茸茸 安装程序</b><button class="ghost" id="x">×</button></div>
+<div class="body">
+  <div class="hero">
+    <img src="tray.png">
+    <div><h1>毛茸茸</h1><p>一只跟着你打字的桌面猫 · Windows 安装向导</p></div>
+  </div>
+
+  <div class="step on" id="s1">
+    <p class="hint">这个向导会把毛茸茸安装到你选的文件夹，并可选在桌面放一个带猫头像的快捷方式。<br>安装不需要管理员权限，也不会改注册表。</p>
+  </div>
+
+  <div class="step" id="s2">
+    <div class="row"><label>安装位置</label><input type="text" id="dir"><button class="ghost" id="browse">浏览…</button></div>
+    <label class="chk"><input type="checkbox" id="desktop" checked><span>在桌面创建「毛茸茸」快捷方式</span></label>
+    <p class="hint">不勾选就只安装程序文件，桌面上不会多出图标。</p>
+  </div>
+
+  <div class="step" id="s3">
+    <p class="hint" id="installing">正在安装，请稍候…</p>
+    <div id="bar2"><i></i></div>
+  </div>
+
+  <div class="step" id="s4">
+    <p class="hint" id="done">安装完成！</p>
+  </div>
+
+  <div id="msg"></div>
+</div>
+<div class="foot" id="foot1"><button class="primary" id="next">下一步</button></div>
+<div class="foot" id="foot2" style="display:none"><button class="ghost" id="back">上一步</button><button class="primary" id="go">安装</button></div>
+<div class="foot" id="foot3" style="display:none"><button class="primary" id="finish">完成</button></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const show = (n) => {
+  for (let i=1;i<=4;i++) $('s'+i).classList.toggle('on', i===n);
+  $('foot1').style.display = n===1 ? '' : 'none';
+  $('foot2').style.display = n===2 ? '' : 'none';
+  $('foot3').style.display = n===4 ? '' : 'none';
+  $('bar2').style.display = n===3 ? '' : 'none';
+};
+window.setup.info().then(({dir, version}) => { $('dir').value = dir; document.querySelector('.hero p').textContent = '版本 ' + version + ' · Windows 安装向导'; });
+$('x').onclick = () => window.setup.quit();
+$('next').onclick = () => show(2);
+$('back').onclick = () => { $('msg').textContent=''; show(1); };
+$('browse').onclick = async () => { const d = await window.setup.chooseDir(); if (d) $('dir').value = d; };
+$('go').onclick = async () => {
+  $('msg').textContent = '';
+  show(3);
+  try {
+    const r = await window.setup.install({ dir: $('dir').value, desktop: $('desktop').checked });
+    $('done').textContent = r.shortcut
+      ? '安装完成！桌面上已经放好「毛茸茸」，双击就能开始。'
+      : (r.shortcut === false && r.error
+          ? '程序已安装，但桌面快捷方式创建失败：' + r.error
+          : '安装完成！打开安装文件夹里的「毛茸茸.exe」就能开始。');
+    show(4);
+  } catch (e) {
+    $('msg').textContent = '安装失败：' + (e && e.message || e);
+    show(2);
+  }
+};
+$('finish').onclick = () => window.setup.quit();
+</script>
+</body>
+</html>
