@@ -305,8 +305,8 @@
   let lookPoint = { x: 208, y: 400 }, lookUntil = 0;
   let lastActivity = performance.now();
   const ARM = {
-    L: { edge: $('armL-edge'), body: $('armL-body'), paw: $('paw-L') },
-    R: { edge: $('armR-edge'), body: $('armR-body'), paw: $('paw-R') }
+    L: { edge: $('armL-edge'), body: $('armL-body'), paw: $('paw-L'), wrist: $('wrist-L') },
+    R: { edge: $('armR-edge'), body: $('armR-body'), paw: $('paw-R'), wrist: $('wrist-R') }
   };
   const held = { L: new Set(), R: new Set() };
   let pawTarget = { L: { ...REST_BODY.L }, R: { ...REST_BODY.R } };
@@ -333,9 +333,16 @@
     ARM[side].body.setAttribute('d', d);
     ARM[side].edge.style.opacity = '';   // 交给 --arm-edge-opacity 控制，纯色毛不显手臂边
     ARM[side].body.style.opacity = '1';
+    // 腕垫盖住前肢圆头线帽露出的毛色；它不跟爪子缩放，始终停在手臂末端
+    const wrist = ARM[side].wrist;
+    if (wrist) {
+      wrist.setAttribute('cx', p.x.toFixed(1));
+      wrist.setAttribute('cy', (p.y + 4).toFixed(1));   // 比爪心低 4px，只从下方露出一小截
+      wrist.setAttribute('opacity', grooms ? '0' : '1');   // 抬爪舔毛时手臂藏起来，腕垫也藏起来
+    }
     // 抬起来的爪子压在胸前／脸上，黑对黑会糊成一片：这条腿整体提亮一档（像在身体前面），
     // 再加一圈很淡的轮廓光，才能看出是"抬起来的爪子在前面"。
-    const pawEl = ARM[side].paw.querySelector('ellipse');
+    const pawEl = $('pad-' + side);   // 真正的爪垫（wrist 只是垫在下面的爪色圆头）
     if (grooms) {
       // 前腿本身藏在胸口里（同色，看不出来），只有抬到嘴边的爪子提亮一档 + 一点轮廓光，
       // 这样既看得出"爪子抬起来了"，又不会在胸前拖出一条浅色长条。

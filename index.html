@@ -220,8 +220,10 @@
         <g id="arm-L">
           <path id="armL-edge" d="M 274 407 C 268 463 272 526 282 559" fill="none" stroke="url(#armEdge)" stroke-width="51" stroke-linecap="round"/>
           <path id="armL-body" class="fur-stroke" d="M 274 407 C 268 463 272 526 282 559" fill="none" stroke-width="46" stroke-linecap="round"/>
+          <!-- 前肢末端的圆头线帽会露出毛色：盖一块不随爪子缩放的爪色腕垫 -->
+          <ellipse id="wrist-L" class="paw-fill" cx="282" cy="563" rx="24" ry="20"/>
           <g id="paw-L">
-            <ellipse class="paw-fill" cx="282" cy="559" rx="34" ry="19"/>
+            <ellipse id="pad-L" class="paw-fill" cx="282" cy="559" rx="34" ry="19"/>
             <!-- 舔毛抬起来时才显示的爪趾分缝 -->
             <g id="toes-L" opacity="0" fill="none" stroke="rgba(0,0,0,.42)" stroke-width="2.2" stroke-linecap="round">
               <path d="M 271 553 Q 271 546 274 543"/>
@@ -233,8 +235,9 @@
         <g id="arm-R">
           <path id="armR-edge" d="M 406 407 C 412 463 408 526 398 559" fill="none" stroke="url(#armEdge)" stroke-width="51" stroke-linecap="round"/>
           <path id="armR-body" class="fur-stroke" d="M 406 407 C 412 463 408 526 398 559" fill="none" stroke-width="46" stroke-linecap="round"/>
+          <ellipse id="wrist-R" class="paw-fill" cx="398" cy="563" rx="24" ry="20"/>
           <g id="paw-R">
-            <ellipse class="paw-fill" cx="398" cy="559" rx="34" ry="19"/>
+            <ellipse id="pad-R" class="paw-fill" cx="398" cy="559" rx="34" ry="19"/>
             <g id="toes-R" opacity="0" fill="none" stroke="rgba(0,0,0,.42)" stroke-width="2.2" stroke-linecap="round">
               <path d="M 387 553 Q 387 546 390 543"/>
               <path d="M 398 552 Q 398 544 398 541"/>
