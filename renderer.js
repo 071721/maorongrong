@@ -46,7 +46,8 @@
     kbColor: '#33363a', kbHiColor: '#f2a851',
     mouseColor: '#f4f0e1', mouseHiColor: '#f0a35a',
     lock: false, green: false, privacy: false,
-    showTypedLetter: true, privacyBadge: true
+    showTypedLetter: true, privacyBadge: true,
+    lightweight: false
   };
 
   // ================= 键盘布局 =================
@@ -600,7 +601,35 @@
 
   // 主循环：插值让骨骼运动平滑
   let last = performance.now();
+  // 轻量模式：猫完全静止时把画面降到约 11fps；窗口隐藏/最小化时干脆停掉循环，
+  // 恢复可见再继续（由主进程 visibility 事件和页面 visibilitychange 双路触发）。
+  let rafId = 0, lastDraw = 0, pageVisible = true;
+  const restful = (now) => {
+    if (body.classList.contains('sleeping')) return true;
+    if (groomStart >= 0 && now < groomUntil) return false;
+    if (now < shakeUntil || now < wheelUntil || now < blinkUntil) return false;
+    if (mouseBusy(now) || held.L.size || held.R.size) return false;
+    return now - lastActivity > 3000;
+  };
+  const syncLoop = () => {
+    const shouldRun = pageVisible && document.visibilityState !== 'hidden';
+    if (shouldRun && !rafId) {
+      last = performance.now();
+      rafId = requestAnimationFrame(tick);
+    } else if (!shouldRun && rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+  document.addEventListener('visibilitychange', syncLoop);
+  if (window.cat && window.cat.onVisibility) window.cat.onVisibility((v) => { pageVisible = !!v; syncLoop(); });
   function tick(now) {
+    // 轻量模式：猫完全静止时隔 90ms 才画一帧（约 11fps），跳过的帧只排下一次
+    if (settings.lightweight && restful(now) && now - lastDraw < 90) {
+      rafId = requestAnimationFrame(tick);
+      return;
+    }
+    lastDraw = now;
     const dt = Math.min(120, now - last); last = now;
     const k = 1 - Math.pow(0.001, dt / 1000);
 
@@ -722,9 +751,9 @@
         if (w) w.setAttribute('fill', hi ? settings.mouseHiColor : '#8d8880');
       }
     }
-    requestAnimationFrame(tick);
+    rafId = requestAnimationFrame(tick);
   }
-  requestAnimationFrame(tick);
+  // 循环由 syncLoop 负责启动（窗口隐藏时不跑）
 
   // ================= 状态机 =================
   let sleepTimer = null, blinkTimer = null, idleTimer = null, wakeTimer = null;

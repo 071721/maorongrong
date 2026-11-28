@@ -68,6 +68,7 @@ const DEFAULT_SETTINGS = {
   green: false,
   autoLaunch: false,
   autoUpdate: true,
+  lightweight: false,      // 轻量模式：猫不动时降帧、鼠标静止时降轮询、隐藏时不画
   // 隐私
   privacy: false,
   showTypedLetter: true,
@@ -147,6 +148,66 @@ function sizeOf() {
   return { w, h, label: Math.round(z * 100) + '%' };
 }
 
+// ================= IPC 入口白名单 =================
+// 渲染层传来的设置先在这里过一遍：未知字段直接丢弃，类型/范围不符回退，
+// 避免 IPC 入口被塞进任意键值写入设置文件或触发未预期的主进程行为。
+const PATTERNS = ['solid', 'paws', 'bicolor', 'tabby', 'tabbyWhite', 'calico', 'point', 'mainecoon'];
+const LANGS = ['system', 'zh-CN', 'zh-TW', 'ja', 'en', 'ko'];
+const COLOR_KEYS = ['fur', 'fur2', 'fur3', 'earColor', 'earInner', 'tailColor', 'pawColor',
+  'iris', 'irisR', 'pupilColor', 'pupilColorR', 'armEdgeColor',
+  'kbColor', 'kbHiColor', 'mouseColor', 'mouseHiColor', 'uiAccent'];
+const BOOL_KEYS = ['oddEyes', 'showMuzzle', 'glintShow', 'whiteEdge', 'showKeyboard', 'showMouse',
+  'mouseLeft', 'highlight', 'holdKey', 'eyeFollow', 'gameFollow', 'showLetters',
+  'lock', 'alwaysOnTop', 'green', 'autoLaunch', 'privacy', 'showTypedLetter',
+  'privacyBadge', 'typingStats', 'lightweight'];
+const NUM_KEYS = { catSize: [60, 160], opacity: [25, 100], glintX: [-100, 100],
+  glintY: [-100, 100], glintSize: [30, 200], armEdge: [0, 2] };
+
+const vColor = (v) => (v === '' || (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v))) ? v : undefined;
+const vBool = (v) => (typeof v === 'boolean' ? v : undefined);
+const vNum = (lo, hi) => (v) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.round(Math.max(lo, Math.min(hi, n))) : undefined;
+};
+const vEnum = (vals) => (v) => (vals.includes(v) ? v : undefined);
+
+const SETTING_SCHEMA = {
+  lang: vEnum(LANGS),
+  pattern: vEnum(PATTERNS),
+  scale: vEnum(['tiny', 'small', 'normal', 'large']),
+  sleepMin: vEnum([0, 1, 5, 10, 30]),
+  furName: (v) => (typeof v === 'string' ? v.slice(0, 40) : undefined),
+  privacyShortcut: (v) => (typeof v === 'string' && v.length <= 48 ? v : undefined),
+  // 自定义毛色存档：只留名字和颜色/花纹字段，最多 50 套
+  furCustoms: (v) => {
+    if (!Array.isArray(v)) return undefined;
+    return v.slice(0, 50).map((c) => {
+      if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
+      const out = { name: String(c.name == null ? '' : c.name).slice(0, 40) };
+      COLOR_KEYS.forEach((k) => { const cv = vColor(c[k]); if (cv != null) out[k] = cv; });
+      if (PATTERNS.includes(c.pattern)) out.pattern = c.pattern;
+      const ae = vNum(0, 2)(c.armEdge);
+      if (ae != null) out.armEdge = ae;
+      return out;
+    }).filter(Boolean);
+  },
+};
+BOOL_KEYS.forEach((k) => { SETTING_SCHEMA[k] = vBool; });
+COLOR_KEYS.forEach((k) => { SETTING_SCHEMA[k] = vColor; });
+Object.entries(NUM_KEYS).forEach(([k, [lo, hi]]) => { SETTING_SCHEMA[k] = vNum(lo, hi); });
+
+function sanitizeSettings(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+  const out = {};
+  for (const [k, check] of Object.entries(SETTING_SCHEMA)) {
+    if (k in data) {
+      const v = check(data[k]);
+      if (v !== undefined) out[k] = v;
+    }
+  }
+  return out;
+}
+
 function createWindow() {
   const { width, height } = screen.getPrimaryDisplay().workAreaSize;
   const { w, h } = sizeOf();
@@ -168,10 +229,15 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
       // 毛茸茸在别的窗口工作时也要动，不能被 Chromium 降频
       backgroundThrottling: false,
     },
   });
+  // 隐藏/显示时通知渲染层暂停和恢复渲染循环（隐藏时画了也没人看）
+  const sendVis = (v) => { if (win && !win.isDestroyed()) win.webContents.send('visibility', v); };
+  win.on('hide', () => sendVis(false));
+  win.on('show', () => sendVis(true));
   win.setIgnoreMouseEvents(true, { forward: true });
   if (settings.alwaysOnTop) win.setAlwaysOnTop(true, 'screen-saver');
   win.loadFile(path.join(__dirname, 'index.html'));
@@ -201,6 +267,7 @@ function createSettingsWindow() {
       preload: path.join(__dirname, 'settings-preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
     },
   });
   const hash = process.argv.includes('--settings-bottom') ? 'bottom' : undefined;
@@ -301,7 +368,10 @@ function createTray() {
 function refreshTrayMenu() {
   if (!tray) return;
   const on = (v, label) => (v ? '✓ ' : '') + label;
+  // 隐私模式开着时，托盘提示和菜单第一行都要能一眼看出来
+  tray.setToolTip(settings.privacy ? tr('trayPrivacyOnTip') : tr('trayTip'));
   tray.setContextMenu(Menu.buildFromTemplate([
+    ...(settings.privacy ? [{ label: '🛡 ' + tr('trayPrivacyOn'), enabled: false }] : []),
     { label: tr('trayShowHide'), click: () => {
       if (!win || win.isDestroyed()) return;
       if (win.isVisible()) win.hide(); else win.show();
@@ -405,45 +475,71 @@ function startKeyListener() {
 
 // 轮询鼠标位置：发送窗口内局部坐标（眼睛/爪子跟随），同时处理窗口拖动
 function startCursorPoller() {
-  // 明确给 25ms（约 40fps）：不写间隔会按运行时下限空转，写小了又浪费 CPU
-  setInterval(() => {
-    if (!win || win.isDestroyed()) return;
-    const p = screen.getCursorScreenPoint();       // DIP 逻辑坐标
-    if (drag) {
-      win.setPosition(Math.round(drag.wx + (p.x - drag.mx)), Math.round(drag.wy + (p.y - drag.my)));
+  // 频率自适应：活动时 25ms（约 40fps）；轻量模式下鼠标静止 5 秒后降到 100ms，
+  // 一动立刻回 25ms。不写间隔会按运行时下限空转，写小了又浪费 CPU。
+  let lastMoveAt = Date.now();
+  const poll = () => {
+    const idleMs = Date.now() - lastMoveAt;
+    const interval = (settings.lightweight && idleMs > 5000) ? 100 : 25;
+    if (win && !win.isDestroyed()) {
+      const p = screen.getCursorScreenPoint();       // DIP 逻辑坐标
+      if (drag) {
+        win.setPosition(Math.round(drag.wx + (p.x - drag.mx)), Math.round(drag.wy + (p.y - drag.my)));
+      }
+      if (settingsDrag && settingsWin && !settingsWin.isDestroyed()) {
+        settingsWin.setPosition(Math.round(settingsDrag.wx + (p.x - settingsDrag.mx)),
+                                Math.round(settingsDrag.wy + (p.y - settingsDrag.my)));
+      }
+      const moved = !lastCursor || Math.abs(p.x - lastCursor.x) > 1 || Math.abs(p.y - lastCursor.y) > 1;
+      if (moved) {
+        lastMoveAt = Date.now();
+        lastCursor = p;
+        // 窗口隐藏时不发送（眼睛/爪子反正看不见）；拖动位置照常处理
+        if (win.isVisible()) {
+          const b = win.getBounds();
+          const d = screen.getDisplayNearestPoint(p);
+          // sx/sy：光标的屏幕坐标；sw/sh：这块屏幕的工作区大小（鼠标道具按这个比例在自己的范围里挪）
+          win.webContents.send('mouse-move', {
+            x: p.x - b.x, y: p.y - b.y,
+            sx: p.x - d.workArea.x, sy: p.y - d.workArea.y,
+            sw: d.workAreaSize.width, sh: d.workAreaSize.height
+          });
+        }
+      }
     }
-    if (settingsDrag && settingsWin && !settingsWin.isDestroyed()) {
-      settingsWin.setPosition(Math.round(settingsDrag.wx + (p.x - settingsDrag.mx)),
-                              Math.round(settingsDrag.wy + (p.y - settingsDrag.my)));
-    }
-    if (!lastCursor || Math.abs(p.x - lastCursor.x) > 1 || Math.abs(p.y - lastCursor.y) > 1) {
-      lastCursor = p;
-      const b = win.getBounds();
-      const d = screen.getDisplayNearestPoint(p);
-      // sx/sy：光标的屏幕坐标；sw/sh：这块屏幕的工作区大小（鼠标道具按这个比例在自己的范围里挪）
-      win.webContents.send('mouse-move', {
-        x: p.x - b.x, y: p.y - b.y,
-        sx: p.x - d.workArea.x, sy: p.y - d.workArea.y,
-        sw: d.workAreaSize.width, sh: d.workAreaSize.height
-      });
-    }
-  }, 25);
+    setTimeout(poll, interval);
+  };
+  poll();
 }
 
 ipcMain.on('set-interactive', (_event, interactive) => {
   if (!win || win.isDestroyed()) return;
   if (settings.lock) { win.setIgnoreMouseEvents(true, { forward: true }); return; }
-  win.setIgnoreMouseEvents(!interactive, { forward: true });
+  win.setIgnoreMouseEvents(interactive !== true, { forward: true });
 });
 
-ipcMain.on('set-setting', (_event, key, value) => { applySettings({ [key]: value }); });
-ipcMain.on('save-settings', (_event, data) => saveSettings(data));
-ipcMain.on('apply-settings', (_event, data) => applySettings(data));
+ipcMain.on('set-setting', (_event, key, value) => {
+  const clean = sanitizeSettings({ [String(key == null ? '' : key)]: value });
+  if (Object.keys(clean).length) applySettings(clean);
+});
+ipcMain.on('save-settings', (_event, data) => saveSettings(sanitizeSettings(data)));
+ipcMain.on('apply-settings', (_event, data) => {
+  const clean = sanitizeSettings(data);
+  if (Object.keys(clean).length) applySettings(clean);
+});
 ipcMain.on('close-settings', () => { if (settingsWin && !settingsWin.isDestroyed()) settingsWin.close(); });
 ipcMain.on('open-settings', () => createSettingsWindow());
 ipcMain.on('register-shortcut', (_event, acc) => {
   const prev = settings.privacyShortcut;
-  settings.privacyShortcut = String(acc || '').trim();
+  const next = String(acc || '').trim().slice(0, 48);
+  // 先校验快捷键格式，别把乱字符串喂给 globalShortcut
+  if (!next || !/^[A-Za-z0-9+]+$/.test(next) || !globalShortcut.isAccelerator(next)) {
+    if (settingsWin && !settingsWin.isDestroyed()) {
+      settingsWin.webContents.send('shortcut-result', { accelerator: next, ok: false });
+    }
+    return;
+  }
+  settings.privacyShortcut = next;
   const ok = registerPrivacyShortcut(true);
   if (!ok) {
     settings.privacyShortcut = prev;

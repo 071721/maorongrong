@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('cat', {
   onMouseMove: (cb) => ipcRenderer.on('mouse-move', (_e, p) => cb(p)),
   onShortcut: (cb) => ipcRenderer.on('shortcut', (_e, action) => cb(action)),
   onState: (cb) => ipcRenderer.on('settings-state', (_e, state) => cb(state)),
+  onVisibility: (cb) => ipcRenderer.on('visibility', (_e, v) => cb(v)),
   setInteractive: (v) => ipcRenderer.send('set-interactive', v),
   setSetting: (key, value) => ipcRenderer.send('set-setting', key, value),
   getSettings: (cb) => ipcRenderer.once('settings-data', (_e, data) => cb(data)),

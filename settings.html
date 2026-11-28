@@ -340,6 +340,9 @@
     <p class="hint tight" data-i18n="greenHint">在直播软件里用「窗口采集」选毛茸茸，再加「色度键」滤镜抠掉绿色。</p>
 
     <label class="chk"><input type="checkbox" id="autoLaunch"><span data-i18n="autoLaunch">开机自动启动毛茸茸</span></label>
+
+    <label class="chk"><input type="checkbox" id="lightweight"><span data-i18n="lightweight">轻量模式：毛茸茸不动时自动降帧省 CPU</span></label>
+    <p class="hint tight" data-i18n="lightweightHint">开着时不影响动画质量，只是猫完全静止时降低刷新率、鼠标停一会儿后降低轮询频率；窗口隐藏时暂停绘制。</p>
     <button class="btn" id="checkUpdate" data-i18n="checkUpdateBtn">检查更新</button>
     <p class="hint" style="margin-top: 6px" data-i18n="checkUpdateHint">只有点击时才向 GitHub 查询一次版本号，不会自动下载或安装。平时完全不联网。</p>
     <p class="hint tight" data-i18n="dragHint">想换位置，直接按住毛茸茸拖到喜欢的地方，下次打开还在那里。菜单栏里找不到毛茸茸的图标？在毛茸茸身上点右键，同样能打开设置和退出。</p>
@@ -348,6 +351,7 @@
     <h2 data-i18n="secPrivacy">隐私</h2>
 
     <label class="chk"><input type="checkbox" id="privacy"><span data-i18n="privacy">隐私模式：只显示左右爪，道具不亮</span></label>
+    <p class="hint tight" data-i18n="privacyNote">隐私模式下按键在主进程就被拦下，不会发给界面层；打字计数（若开启）仍会统计次数——只记次数、不记内容，数据只存本机。</p>
     <label class="chk"><input type="checkbox" id="privacyBadge"><span data-i18n="privacyBadge">隐私模式时在右下角显示角标</span></label>
 
     <details open>
