@@ -162,7 +162,7 @@
     $('pupil').value = s.pupilColor || '#111111';
     $('pupilR').value = s.pupilColorR || s.pupilColor || '#111111';
     ['whiteEdge','showKeyboard','showMouse','mouseLeft','highlight','holdKey',
-     'gameFollow','showLetters','showMuzzle','oddEyes','lock','alwaysOnTop','green','autoLaunch','autoUpdate',
+     'gameFollow','showLetters','showMuzzle','oddEyes','lock','alwaysOnTop','green','autoLaunch',
      'privacy','showTypedLetter','privacyBadge','typingStats'].forEach((k) => { $(k).checked = !!s[k]; });
     ['kbColor','kbHiColor','mouseColor','mouseHiColor'].forEach((k) => { $(k).value = s[k]; });
     $('privacyShortcut').value = s.privacyShortcut || 'Control+Alt+P';
@@ -178,8 +178,9 @@
     $(id).addEventListener('change', (e) => push({ [id]: e.target.checked }));
   }
   ['whiteEdge','showKeyboard','showMouse','mouseLeft','highlight','holdKey',
-   'gameFollow','showLetters','showMuzzle','oddEyes','lock','alwaysOnTop','green','autoLaunch','autoUpdate',
+   'gameFollow','showLetters','showMuzzle','oddEyes','lock','alwaysOnTop','green','autoLaunch',
    'privacy','showTypedLetter','privacyBadge','typingStats'].forEach(bindChk);
+  $('checkUpdate').addEventListener('click', () => window.cat.checkUpdate());
 
   function refreshTypingStats() {
     if (!window.cat || !window.cat.getTypingCount) return;
