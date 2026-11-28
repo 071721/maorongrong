@@ -42,6 +42,9 @@ APP_FILES = [
     "index.html",
     "i18n.js",
 ]
+# v0.3 起主进程/渲染层拆分到 src/，宠物包在 pets/（main.js require ./src/*，
+# PetPackageManager 扫 resources/app/pets）——不拷这些目录应用启动即崩。
+APP_DIRS = ["src", "pets"]
 ASSET_FILES = ["tray.png", "icon.ico"]   # 只带真正被加载的图标和快捷方式图标
 
 KEEP_LOCALES = {"zh-CN.pak", "zh-TW.pak", "en-US.pak", "en-GB.pak", "ja.pak", "ko.pak"}
@@ -106,6 +109,12 @@ def main():
             shutil.copy2(src, os.path.join(app, name))
         else:
             log("  缺少文件：" + name)
+    for name in APP_DIRS:
+        src = os.path.join(ROOT, name)
+        if os.path.isdir(src):
+            shutil.copytree(src, os.path.join(app, name))
+        else:
+            log("  缺少目录：" + name)
     assets = os.path.join(app, "assets")
     os.makedirs(assets, exist_ok=True)
     for name in ASSET_FILES:

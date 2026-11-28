@@ -8,9 +8,11 @@
 
 不想自己构建的话，直接拿免安装版：
 
-**[毛茸茸 v0.3.0 · Windows x64](https://github.com/071721/maorongrong/releases/latest)** — 下载 `maorongrong-v0.3.0-win64.zip`，解压，双击 `毛茸茸.exe`。不需要装 Node 或其它东西。
+**[毛茸茸 v0.3.1 · Windows x64](https://github.com/071721/maorongrong/releases/latest)** — 下载 `maorongrong-v0.3.1-win64.zip`，解压，双击 `毛茸茸.exe`。不需要装 Node 或其它东西。
 
-想要带勾选框的安装向导：下载 `maorongrong-installer-v0.3.0-win64.zip`，解压后运行 `毛茸茸-安装.exe`。向导里可以选安装位置，并勾选是否创建桌面快捷方式（带猫头像）；不需要管理员权限。
+想要带勾选框的安装向导：下载 `maorongrong-installer-v0.3.1-win64.zip`，解压后运行 `毛茸茸-安装.exe`。向导里可以选安装位置，并勾选是否创建桌面快捷方式（带猫头像）；不需要管理员权限。
+
+> 注意：v0.3.0 的两个附件因打包脚本漏带 `src/`/`pets/` 目录无法启动；请使用 v0.3.1 及之后的版本。
 
 Windows 第一次运行会弹「已保护你的电脑」，因为程序没有数字签名——点「更多信息」→「仍要运行」。
 
