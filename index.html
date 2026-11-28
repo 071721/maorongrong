@@ -113,6 +113,14 @@
         <stop offset="0.88" stop-color="#dedede" stop-opacity="0.12"/>
         <stop offset="1" stop-color="#d4d4d4" stop-opacity="0"/>
       </linearGradient>
+      <!-- 按品种着色的手臂描边：颜色由 --arm-edge-color 注入，比白色淡边更清晰 -->
+      <linearGradient id="armEdgeTint" x1="0" y1="407" x2="0" y2="581" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="var(--arm-edge-color)" stop-opacity="0"/>
+        <stop offset="0.2" stop-color="var(--arm-edge-color)" stop-opacity="0.42"/>
+        <stop offset="0.6" stop-color="var(--arm-edge-color)" stop-opacity="0.68"/>
+        <stop offset="0.88" stop-color="var(--arm-edge-color)" stop-opacity="0.32"/>
+        <stop offset="1" stop-color="var(--arm-edge-color)" stop-opacity="0"/>
+      </linearGradient>
       <!-- 花纹用的渐变：重点色脸罩、重点色腿 -->
       <radialGradient id="pointMask" cx="0.5" cy="0.5" r="0.5">
         <stop offset="0" stop-color="var(--fur2)" stop-opacity="0.96"/>
