@@ -19,7 +19,8 @@
     fur: '#1c1c1c', iris: '#c9d97d', irisR: '#c9d97d', oddEyes: false, furName: '黑猫',
     pattern: 'solid', fur2: '', fur3: '', earColor: '', earInner: '#d8a3ae',
     tailColor: '', pawColor: '', pupilColor: '', pupilColorR: '', furCustoms: [],
-    armEdge: 1,             // 手臂浅色描边强度，纯色毛可压低
+    armEdge: 1,             // 手臂描边强度，纯色毛可压低
+    armEdgeColor: '',       // 手臂描边颜色（空=白色淡边；预设按品种注入棕/灰黑等）
     glintShow: true, glintX: -100, glintY: -45, glintSize: 100,
     opacity: 100, scale: 'normal', sleepMin: 5, whiteEdge: true,
     showKeyboard: true, showMouse: true, mouseLeft: true,
@@ -366,7 +367,7 @@
     } else {
       ARM[side].body.style.stroke = '';
       ARM[side].body.setAttribute('stroke-width', 46);
-      ARM[side].edge.setAttribute('stroke', 'url(#armEdge)');
+      ARM[side].edge.setAttribute('stroke', tintEdge() ? 'url(#armEdgeTint)' : 'url(#armEdge)');
       ARM[side].edge.setAttribute('stroke-width', 51);
       if (pawEl) {
         pawEl.style.fill = '';
@@ -498,6 +499,7 @@
   let sleepAmt = 0;                              // 0..1 睡着（头歪下去、身子松下来）
   // ---- 舔毛 ----
   let groomAmt = 0, groomPhase = 0, groomSide = 'L';
+  let groomEyesShut = false;                    // 本次舔毛是半睁眼还是纯闭眼（随机）
   let groomStart = -1, groomUntil = 0, nextGroomAt = 0;
   const groomLick = () => groomAmt * Math.max(0, Math.sin(groomPhase));
   // 抬起去舔的那只前爪：抬到下颌前面（猫内部坐标），舌头正好搭在爪背上
@@ -548,8 +550,10 @@
     const gx = Math.max(-maxX, Math.min(maxX, (Number(settings.glintX) || 0) / 100 * maxX));
     const gy = Math.max(-maxY, Math.min(maxY, (Number(settings.glintY) || 0) / 100 * maxY));
     for (const side of ['L', 'R']) {
-      // 舔毛的时候眼睛半闭（舒服得眯起来），两侧稍微不一样，看起来更自然
-      const squint = groomAmt * (side === groomSide ? 0.56 : 0.44);
+      // 舔毛随机两种眼神：半睁眼（舒服得眯起来）或纯闭眼
+      const squint = groomEyesShut
+        ? Math.min(1, groomAmt * 1.3)
+        : groomAmt * (side === groomSide ? 0.56 : 0.44);
       const b = Math.min(1, Math.max(0, blink[side] + squint));
       const h = Math.max(0, 92 * (1 - b));
       const rect = $('eyeClipRect-' + side);
@@ -776,6 +780,7 @@
   function startGroom() {
     if (!canGroom()) return;
     groomSide = Math.random() < 0.5 ? 'L' : 'R';
+    groomEyesShut = Math.random() < 0.5;   // 一半概率纯闭眼舔毛
     groomStart = performance.now();
     groomUntil = groomStart + 3000 + Math.random() * 1500;
     nextGroomAt = groomUntil + 15000 + Math.random() * 15000;   // 舔完歇一会儿再舔
@@ -885,6 +890,10 @@
   const pawBase = () => settings.pawColor || settings.fur;
   // 爪子不描边：描边会在爪垫和腕垫之间显出一条接缝线
   const pawRing = () => 'none';
+  // 手臂描边色：显式指定优先；暹罗（重点色）自动跟爪色走
+  const edgeCol = () => settings.armEdgeColor
+    || (PAT() === 'point' && settings.pawColor ? pawBase() : '');
+  const tintEdge = () => !!edgeCol();
 
   function applySettings() {
     const fur = settings.fur || '#1c1c1c';
@@ -897,6 +906,7 @@
     root.style.setProperty('--tail', settings.tailColor || fur);
     root.style.setProperty('--paw', pawBase());
     root.style.setProperty('--arm-edge-opacity', String(settings.armEdge == null ? 1 : settings.armEdge));
+    root.style.setProperty('--arm-edge-color', edgeCol() || '#ffffff');
     root.style.setProperty('--pupil', settings.pupilColor || '#111111');
     root.style.setProperty('--pupil-r', settings.pupilColorR || settings.pupilColor || '#111111');
     root.style.setProperty('--iris', settings.iris);
@@ -981,8 +991,9 @@
 
   // 仅用于离屏截图验证姿势（正常运行不会调用）
   window.__catPose = {
-    groom: (side) => {
+    groom: (side, eyesShut) => {
       groomSide = side === 'R' ? 'R' : 'L';
+      groomEyesShut = eyesShut === undefined ? Math.random() < 0.5 : !!eyesShut;
       groomStart = performance.now();
       groomUntil = groomStart + 6000;
       groomPhase = 0;
