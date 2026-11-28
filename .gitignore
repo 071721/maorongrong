@@ -18,6 +18,10 @@ assets/paw-right.png
 /s-*.png
 /gm-*.png
 /z*.png
+/v03-*.png
+/smoke-*.png
+/v03_out.txt
+/v03_err.txt
 /ref-*.png
 /dbg-*.png
 /lang-*.png

@@ -1,0 +1,57 @@
+# 标准事件系统
+
+平台统一接收操作系统输入，转成标准事件后分发给宠物。
+未来任何宠物都不再各自接入 uiohook-napi。
+
+## 事件分类（src/shared/event-types.js）
+
+| 类别 | 事件 | payload | 说明 |
+| --- | --- | --- | --- |
+| Keyboard | `keyboard.activity` | `{ hand, keyCategory, name, state }` | 键盘活动；`name` 仅服务于内置宠物的视觉反馈 |
+| Mouse | `mouse.moved` | `{ x, y, sx, sy, sw, sh }` | 窗口内局部坐标 + 所在屏幕工作区信息 |
+| Mouse | `mouse.wheel` | `{}` | 滚轮 |
+| Runtime | `runtime.visibility` | `{ visible }` | 窗口显隐（暂停/恢复渲染循环） |
+
+统一结构：
+
+```json
+{ "type": "keyboard.activity", "timestamp": 1795850000000,
+  "source": "platform", "payload": { "hand": "left", "keyCategory": "letter" } }
+```
+
+## 隐私边界（重要）
+
+- **隐私模式在主进程源头截断**（InputManager）：`keyboard.activity` /
+  `mouse.wheel` 根本不会进入事件流，渲染层无论怎么改都拿不到按键。
+- 设置面板有焦点时输入完全被忽略。
+- 打字计数是本机独立功能（只记次数、不记内容），隐私模式下照常计。
+- 事件**不允许写入日志**，不落盘。
+- `name`（具体按键）只供内置 Adapter 做键帽高亮/弹出字用；
+  通用 payload 只带 `hand` + `keyCategory`。v0.4 第三方宠物将拿不到具体按键。
+
+## 流转路径
+
+```
+uiohook-napi / 光标轮询
+   → InputManager（主进程，转标准事件 + 隐私截断）
+   → MainEventBus（onAny 转发）
+   → IPC channel "platform:event"
+   → PetHost（渲染层收口）
+   → PetRuntime.dispatch(event)
+   → 当前 Adapter.handleEvent(event)
+```
+
+## 事件优先级（AnimationRouter 约定值）
+
+| 优先级 | 类别 | 例 |
+| --- | --- | --- |
+| 100 | 强制控制 | 隐私模式、销毁 |
+| 90 | 用户互动 | 摸头、拖动 |
+| 80 | 键盘输入 | 打字 |
+| 60 | 鼠标互动 | 跟随、滚轮 |
+| 40 | 自动行为 | 舔毛 |
+| 30 | 睡眠 | |
+| 10 | 待机装饰 | 歪头、抖耳 |
+
+高优先级打断低优先级（打字打断舔毛），低优先级不能覆盖高优先级。
+Adapter 在 `animations` 表里声明各动画的优先级。

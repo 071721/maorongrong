@@ -2,6 +2,8 @@
 
 一只跟着你打字的桌面猫。Electron 桌宠，透明无边框置顶窗口，猫、键盘、鼠标全部用 SVG 代码画成——没有一张位图，所以放到多大都清晰。
 
+> **v0.3 · 架构升级版**：从单一猫咪应用升级为通用桌面宠物运行平台——统一 Pet Runtime、标准事件系统、宠物 Manifest 规范；托盘菜单可切换猫咪和柯基（第二只宠物，用来验证架构通用性）。架构文档见 [docs/architecture/](docs/architecture/)。
+
 ## 下载
 
 不想自己构建的话，直接拿免安装版：
@@ -52,6 +54,7 @@ Windows 第一次运行会弹「已保护你的电脑」，因为程序没有数
 | 眼睛 | 异色瞳、高光显示开关与大小位置、嘴巴图层开关 |
 | 道具 | 键盘/鼠标显示开关、左右互换、键帽字母、键帽与鼠标配色、按键时在猫头旁弹出刚按下的键（可关） |
 | 窗口 | 开机自启、置顶、直播绿幕（背后换纯绿便于抠像）、轻量模式（静止降帧、鼠标停后降轮询、隐藏暂停绘制，省 CPU）、多显示器位置记忆（拔掉屏幕自动迁移到最近一块屏） |
+| 宠物 | 托盘菜单「切换宠物」：毛茸茸（猫）⇄ 柯基；切换时旧宠物的动画、定时器、监听全部干净卸载 |
 | 隐私 | 隐私模式（按键在主进程就被拦下、不发送给界面层；只留左右爪、道具不亮）+ 单个全局快捷键切换 + 托盘醒目提示 + 右下角角标 |
 | 打字计数 | 可选：只累计按键次数（不记内容），随机显示五语言文学比喻 |
 | 语言 | 简体中文 / 繁体中文 / 日本语 / English / 한국어 / 跟随系统 |
@@ -95,19 +98,38 @@ python tools/make_update.py 0.1.1       # 产出 dist/更新/毛茸茸-更新-0.
 
 设置存在 `%APPDATA%\desktop-cat\cat-settings.json`，换版本不会丢——所以 `package.json` 的 `name` 别改，改了就等于换了一个应用数据目录。
 
-## 目录结构
+## 目录结构（v0.3）
 
 ```
-main.js              主进程：窗口、托盘、全局快捷键、键盘钩子、设置读写
-preload.js           渲染层拿到的 window.cat 接口
-index.html           猫本体（SVG，含所有花纹图层）
-renderer.js          动画状态机：打字、睡觉、舔毛、眨眼、呼吸
-settings.html/.js    设置面板
-i18n.js              五种语言文案
-assets/tray.png      托盘图标
-tools/               离屏渲染与打包脚本
-docs/                效果图
+main.js             主进程入口：装配各平台服务
+src/main/
+  input-manager.js      键盘钩子 + 光标轮询 → 标准事件（隐私在源头截断）
+  event-bus.js          主进程事件总线
+  pet-package-manager.js 扫描/校验内置宠物，记住激活宠物
+  channels.js           IPC 通道集中定义
+src/shared/
+  event-types.js        标准事件类型与动画优先级
+  pet-schema.js         Manifest v1 校验器（路径穿越/夹带字段全拦）
+src/renderer/core/
+  pet-host.js           设置收口、事件分发、宠物装载/切换
+  pet-runtime.js        宠物生命周期状态机
+  animation-scheduler.js 统一 rAF 调度（隐藏时停帧）
+src/renderer/adapters/
+  cat/cat-adapter.js        官方猫咪（全部原有动画逻辑）
+  corgi/corgi-adapter.js    柯基（第二宠物，验证 Runtime 通用性）
+src/renderer/services/
+  keyboard-props.js     键盘/鼠标道具（两只宠物共用同一套键位几何）
+pets/official/        宠物包描述（manifest.json + behaviors/default.json）
+preload.js            渲染层拿到的 window.cat 兼容接口 + onEvent/onPetLoad
+index.html            两块 SVG 画布（猫 + 柯基）
+renderer.js           渲染层薄入口
+settings.html/.js     设置面板
+i18n.js               五种语言文案
+tools/                离屏渲染、回归验证与打包脚本
+docs/                 效果图 + architecture/ 架构文档
 ```
+
+`tools/v03_check.js` 是 v0.3 的自动化回归：离屏验证猫咪挂载/打字/睡觉、切柯基、切回来不残留，共 8 项断言。
 
 `tools/` 里几个脚本是开发时用来核对动画的：`pose_shot.js` 在屏幕外开一个窗口抓指定姿势的连续帧，`presets.py` 批量渲染 13 个品种，`shot.py` 截真实运行的窗口，`icon_make.js` + `icon_make.html` 重新生成托盘图标。
 
