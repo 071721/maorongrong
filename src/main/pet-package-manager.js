@@ -1,0 +1,107 @@
+/* 毛茸茸 v0.3 — Pet Package Manager（主进程）
+   扫描内置宠物包（pets/official/*），校验 manifest，维护 installed-pets.json
+   （数组结构，为 v0.4 多宠物留模型）。v0.3 不支持用户安装宠物包。 */
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const { loadManifestFile } = require('../shared/pet-schema');
+
+const PETS_DIR = path.join(__dirname, '..', '..', 'pets');
+const BUILTIN_DIR = path.join(PETS_DIR, 'official');
+
+class PetPackageManager {
+  constructor(userDataDir) {
+    this.platformDir = path.join(userDataDir, 'platform');
+    this.installedFile = path.join(this.platformDir, 'installed-pets.json');
+    this.pets = new Map();       // id -> { manifest, dir }
+    this.activeId = null;
+  }
+
+  // 启动时扫描内置宠物目录，全部过一遍 Manifest Validator
+  scan() {
+    this.pets.clear();
+    try {
+      for (const entry of fs.readdirSync(BUILTIN_DIR, { withFileTypes: true })) {
+        if (!entry.isDirectory()) continue;
+        const dir = path.join(BUILTIN_DIR, entry.name);
+        const file = path.join(dir, 'manifest.json');
+        if (!fs.existsSync(file)) continue;
+        const res = loadManifestFile(file);
+        if (!res.ok) {
+          console.error(`[pets] 内置宠物 ${entry.name} 的 manifest 校验失败，已跳过:\n  - ` + res.errors.join('\n  - '));
+          continue;
+        }
+        if (res.warnings && res.warnings.length) {
+          console.warn(`[pets] ${res.manifest.id} 警告:`, res.warnings.join('; '));
+        }
+        this.pets.set(res.manifest.id, { manifest: res.manifest, dir });
+      }
+    } catch (e) {
+      console.error('[pets] 扫描内置宠物失败:', e);
+    }
+    this.loadInstalled();
+    return Array.from(this.pets.values()).map((p) => p.manifest);
+  }
+
+  // installed-pets.json：{ schemaVersion, activePetId, installed: [{id, version, source}] }
+  loadInstalled() {
+    let data = null;
+    try {
+      if (fs.existsSync(this.installedFile)) {
+        data = JSON.parse(fs.readFileSync(this.installedFile, 'utf8'));
+      }
+    } catch (e) {
+      console.error('[pets] installed-pets.json 读取失败，按空数据处理:', e);
+      data = null;
+    }
+    if (!data || data.schemaVersion !== 1 || !Array.isArray(data.installed)) {
+      this.installed = { schemaVersion: 1, activePetId: null, installed: [] };
+    } else {
+      this.installed = {
+        schemaVersion: 1,
+        activePetId: typeof data.activePetId === 'string' ? data.activePetId : null,
+        installed: data.installed.filter((p) => p && typeof p.id === 'string').slice(0, 64)
+      };
+    }
+    // 补登记内置宠物（installed 数组只增不减，v0.4 安装宠物包时复用同一模型）
+    for (const id of this.pets.keys()) {
+      if (!this.installed.installed.some((p) => p.id === id)) {
+        this.installed.installed.push({ id, version: this.pets.get(id).manifest.version, source: 'builtin' });
+      }
+    }
+    // 当前激活的宠物：优先上次记录；无效则退回第一只内置宠物
+    if (this.installed.activePetId && this.pets.has(this.installed.activePetId)) {
+      this.activeId = this.installed.activePetId;
+    } else {
+      this.activeId = this.pets.size ? this.pets.keys().next().value : null;
+    }
+    this.saveInstalled();
+  }
+
+  saveInstalled() {
+    try {
+      fs.mkdirSync(this.platformDir, { recursive: true });
+      fs.writeFileSync(this.installedFile, JSON.stringify(this.installed, null, 2));
+    } catch (e) {
+      console.error('[pets] installed-pets.json 写入失败:', e);
+    }
+  }
+
+  list() { return Array.from(this.pets.values()).map((p) => p.manifest); }
+  getActive() {
+    const rec = this.pets.get(this.activeId);
+    return rec ? { manifest: rec.manifest, dir: rec.dir } : null;
+  }
+  get(id) { return this.pets.get(id) || null; }
+
+  // 切换宠物：只接受已扫描登记过的 id（校验过的 manifest）
+  setActive(id) {
+    if (!this.pets.has(id)) return null;
+    this.activeId = id;
+    this.installed.activePetId = id;
+    this.saveInstalled();
+    return this.getActive();
+  }
+}
+
+module.exports = { PetPackageManager };

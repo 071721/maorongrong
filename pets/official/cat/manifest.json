@@ -1,0 +1,20 @@
+{
+  "manifestVersion": 1,
+  "id": "official.cat.default",
+  "name": { "zh-CN": "毛茸茸", "zh-TW": "毛茸茸", "en-US": "Maorongrong Cat", "ja": "毛茸茸", "ko": "마오롱롱" },
+  "description": { "zh-CN": "一只跟着你打字的桌面猫", "en-US": "A desktop cat that follows your typing" },
+  "version": "1.0.0",
+  "author": "Maorongrong",
+  "runtime": { "minVersion": "0.3.0", "adapter": "cat" },
+  "appearance": { "type": "svg" },
+  "animations": {
+    "idle": { "type": "native" },
+    "typing": { "type": "native" },
+    "blink": { "type": "native" },
+    "sleep": { "type": "native" },
+    "groom": { "type": "native" },
+    "wheel": { "type": "native" }
+  },
+  "behaviors": { "entry": "behaviors/default.json" },
+  "capabilities": ["keyboard.activity", "mouse.position", "mouse.interaction"]
+}

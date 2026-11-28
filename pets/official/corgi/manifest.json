@@ -1,0 +1,19 @@
+{
+  "manifestVersion": 1,
+  "id": "official.corgi.default",
+  "name": { "zh-CN": "柯基", "zh-TW": "柯基", "en-US": "Corgi", "ja": "コーギー", "ko": "코기" },
+  "description": { "zh-CN": "一只跟着你打字的桌面柯基", "en-US": "A desktop corgi that follows your typing" },
+  "version": "1.0.0",
+  "author": "Maorongrong",
+  "runtime": { "minVersion": "0.3.0", "adapter": "corgi" },
+  "appearance": { "type": "svg" },
+  "animations": {
+    "idle": { "type": "native" },
+    "typing": { "type": "native" },
+    "blink": { "type": "native" },
+    "sleep": { "type": "native" },
+    "happy": { "type": "native" }
+  },
+  "behaviors": { "entry": "behaviors/default.json" },
+  "capabilities": ["keyboard.activity", "mouse.position", "mouse.interaction"]
+}

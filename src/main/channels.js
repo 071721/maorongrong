@@ -1,0 +1,32 @@
+/* 毛茸茸 v0.3 — IPC 通道集中定义（只允许这里出现通道字符串） */
+'use strict';
+module.exports = {
+  // 平台 -> 渲染层（标准事件流）
+  EVENT: 'platform:event',
+  // 平台 -> 渲染层（设置/状态）
+  SETTINGS_DATA: 'settings-data',
+  SETTINGS_STATE: 'settings-state',
+  VISIBILITY: 'visibility',
+  SHORTCUT: 'shortcut',
+  KEY_ERROR: 'key-error',
+  // 平台 -> 渲染层（宠物）
+  PET_LOAD: 'pet:load',
+  // 渲染层 -> 平台
+  SET_INTERACTIVE: 'set-interactive',
+  SET_SETTING: 'set-setting',
+  SAVE_SETTINGS: 'save-settings',
+  APPLY_SETTINGS: 'apply-settings',
+  OPEN_SETTINGS: 'open-settings',
+  CLOSE_SETTINGS: 'close-settings',
+  REGISTER_SHORTCUT: 'register-shortcut',
+  DRAG_BEGIN: 'drag-begin',
+  DRAG_END: 'drag-end',
+  DRAG_SETTINGS: 'drag-settings',
+  CHECK_UPDATE: 'check-update',
+  OPEN_FEEDBACK: 'open-feedback',
+  APP_QUIT: 'app-quit',
+  // invoke/handle
+  EXPORT_CONFIG: 'export-config',
+  IMPORT_CONFIG: 'import-config',
+  GET_TYPING_COUNT: 'get-typing-count'
+};

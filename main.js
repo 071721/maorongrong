@@ -3,15 +3,21 @@ const https = require('https');
 const path = require('path');
 const fs = require('fs');
 const I18N = require('./i18n.js');
+const CH = require('./src/main/channels');
+const { MainEventBus } = require('./src/main/event-bus');
+const { InputManager } = require('./src/main/input-manager');
+const { PetPackageManager } = require('./src/main/pet-package-manager');
+const { TYPE } = require('./src/shared/event-types');
+
+// v0.3 平台服务：输入统一由 InputManager 转成标准事件，宠物由 PetPackageManager 管理
+const eventBus = new MainEventBus();
+let input = null;
+let petManager = null;
 
 let win = null;
-let keyListener = null;
-let keyHandler = null;
 let tray = null;
 let settingsWin = null;
-let drag = null;             // 猫窗口拖动状态
 let settingsDrag = null;     // 设置窗口拖动状态
-let lastCursor = null;
 
 const SETTINGS_FILE = path.join(app.getPath('userData'), 'cat-settings.json');
 const TYPECOUNT_FILE = path.join(app.getPath('userData'), 'type-count.json');
@@ -88,6 +94,12 @@ function currentLang() {
 function tr(key) {
   const d = I18N.dict[currentLang()] || I18N.dict['zh-CN'];
   return (d.t && d.t[key] != null) ? d.t[key] : (I18N.dict['zh-CN'].t[key] || key);
+}
+// manifest 的多语言名称按当前界面语言取
+function petName(manifest) {
+  if (!manifest || !manifest.name) return '?';
+  return manifest.name[currentLang()] || manifest.name['zh-CN']
+    || manifest.name[Object.keys(manifest.name)[0]] || '?';
 }
 // 主题色淡化（设置窗背景用）
 function tintHex(hex, t) {
@@ -256,7 +268,12 @@ function createWindow() {
     },
   });
   // 隐藏/显示时通知渲染层暂停和恢复渲染循环（隐藏时画了也没人看）
-  const sendVis = (v) => { if (win && !win.isDestroyed()) win.webContents.send('visibility', v); };
+  const sendVis = (v) => {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send(CH.VISIBILITY, v);
+      eventBus.emit(TYPE.VISIBILITY, { visible: !!v }, 'window');
+    }
+  };
   win.on('hide', () => sendVis(false));
   win.on('show', () => sendVis(true));
   // 位置记忆：拖动结束/移动停止时存一次，下次打开还在原地
@@ -296,14 +313,14 @@ function createSettingsWindow() {
   const hash = process.argv.includes('--settings-bottom') ? 'bottom' : undefined;
   settingsWin.loadFile(path.join(__dirname, 'settings.html'), hash ? { hash } : undefined);
   settingsWin.webContents.on('did-finish-load', () => {
-    settingsWin.webContents.send('settings-data', settings);
+    settingsWin.webContents.send(CH.SETTINGS_DATA, settings);
   });
-  settingsWin.on('closed', () => { settingsWin = null; settingsDrag = null; });
+  settingsWin.on('closed', () => { settingsWin = null; });
 }
 
 function broadcast(data) {
-  if (win && !win.isDestroyed()) win.webContents.send('settings-state', data);
-  if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send('settings-state', data);
+  if (win && !win.isDestroyed()) win.webContents.send(CH.SETTINGS_STATE, data);
+  if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send(CH.SETTINGS_STATE, data);
 }
 
 function applySettings(data) {
@@ -359,7 +376,7 @@ function registerPrivacyShortcut(notify) {
     ok = globalShortcut.register(acc, () => {
       settings.privacy = !settings.privacy;
       saveSettings({ privacy: settings.privacy });
-      if (win && !win.isDestroyed()) win.webContents.send('shortcut', 'privacy');
+      if (win && !win.isDestroyed()) win.webContents.send(CH.SHORTCUT, 'privacy');
       broadcast(settings);
       refreshTrayMenu();
     });
@@ -384,7 +401,7 @@ function createTray() {
       }
     });
   } catch (e) {
-    console.error('[cat] 托盘创建失败:', e);
+    console.error('[pet] 托盘创建失败:', e);
   }
 }
 
@@ -393,6 +410,12 @@ function refreshTrayMenu() {
   const on = (v, label) => (v ? '✓ ' : '') + label;
   // 隐私模式开着时，托盘提示和菜单第一行都要能一眼看出来
   tray.setToolTip(settings.privacy ? tr('trayPrivacyOnTip') : tr('trayTip'));
+  // 宠物切换子菜单（v0.3：内置猫咪和柯基；切换不改窗口设置）
+  const pets = petManager ? petManager.list() : [];
+  const petItems = pets.map((m) => ({
+    label: (petManager && petManager.activeId === m.id ? '✓ ' : '') + petName(m),
+    click: () => switchPet(m.id)
+  }));
   tray.setContextMenu(Menu.buildFromTemplate([
     ...(settings.privacy ? [{ label: '🛡 ' + tr('trayPrivacyOn'), enabled: false }] : []),
     { label: tr('trayShowHide'), click: () => {
@@ -400,6 +423,8 @@ function refreshTrayMenu() {
       if (win.isVisible()) win.hide(); else win.show();
     }},
     { label: tr('traySettings'), click: () => createSettingsWindow() },
+    { type: 'separator' },
+    { label: tr('trayPet'), submenu: petItems.length ? petItems : [{ label: '—', enabled: false }] },
     { type: 'separator' },
     { label: on(settings.privacy, `${tr('trayPrivacy')} (${settings.privacyShortcut})`), click: () => togglePrivacy() },
     { label: on(settings.lock, `${tr('trayLock')} (Ctrl+Alt+L)`), click: () => toggleLock() },
@@ -411,10 +436,21 @@ function refreshTrayMenu() {
   ]));
 }
 
+// 切换宠物：托盘菜单 -> PetPackageManager 记录 -> 向渲染层下发新 manifest
+function switchPet(id) {
+  if (!petManager) return;
+  const active = petManager.setActive(id);
+  if (!active) return;
+  if (win && !win.isDestroyed()) {
+    win.webContents.send(CH.PET_LOAD, { manifest: active.manifest });
+  }
+  refreshTrayMenu();
+}
+
 function togglePrivacy() {
   settings.privacy = !settings.privacy;
   saveSettings({ privacy: settings.privacy });
-  if (win && !win.isDestroyed()) win.webContents.send('shortcut', 'privacy');
+  if (win && !win.isDestroyed()) win.webContents.send(CH.SHORTCUT, 'privacy');
   broadcast(settings);
   refreshTrayMenu();
 }
@@ -422,165 +458,114 @@ function toggleLock() {
   settings.lock = !settings.lock;
   saveSettings({ lock: settings.lock });
   if (settings.lock && win && !win.isDestroyed()) win.setIgnoreMouseEvents(true, { forward: true });
-  if (win && !win.isDestroyed()) win.webContents.send('shortcut', 'lock');
+  if (win && !win.isDestroyed()) win.webContents.send(CH.SHORTCUT, 'lock');
   broadcast(settings);
   refreshTrayMenu();
 }
 
-function buildKeyNameMap(UiohookKey) {
-  const m = new Map();
-  const add = (code, name) => { if (typeof code === 'number') m.set(code, name); };
-  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach((c) => add(UiohookKey[c], c.toLowerCase()));
-  '0123456789'.split('').forEach((c) => add(UiohookKey[c], c));
-  const special = {
-    Space: 'space', Enter: 'enter', Backspace: 'backspace', Tab: 'tab',
-    Escape: 'escape', CapsLock: 'caps lock',
-    Shift: 'left shift', ShiftRight: 'right shift',
-    Ctrl: 'left control', CtrlRight: 'right control',
-    Alt: 'left alt', AltRight: 'right alt',
-    Meta: 'left meta', MetaRight: 'right meta',
-    ArrowLeft: 'left arrow', ArrowRight: 'right arrow',
-    ArrowUp: 'up arrow', ArrowDown: 'down arrow',
-    PageUp: 'page up', PageDown: 'page down', Home: 'home', End: 'end',
-    Insert: 'insert', Delete: 'delete',
-    Semicolon: ';', Equal: '=', Comma: ',', Minus: '-', Period: '.',
-    Slash: '/', Backquote: '`', BracketLeft: '[', BracketRight: ']',
-    Backslash: '\\', Quote: "'"
-  };
-  Object.entries(special).forEach(([k, v]) => add(UiohookKey[k], v));
-  return m;
-}
+// ================= 标准事件转发 =================
+// InputManager 发出的标准事件统一转发到宠物渲染层；渲染层里的 PetRuntime
+// 再分发给当前宠物的 Adapter。隐私截断发生在 InputManager（源头）。
+eventBus.onAny((event) => {
+  if (win && !win.isDestroyed()) win.webContents.send(CH.EVENT, event);
+});
 
-function startKeyListener() {
-  try {
-    const { uIOhook, UiohookKey } = require('uiohook-napi');
-    const keyNameMap = buildKeyNameMap(UiohookKey);
-    keyListener = uIOhook;
+function registerIpc() {
+  ipcMain.on(CH.SET_INTERACTIVE, (_event, interactive) => {
+    if (!win || win.isDestroyed()) return;
+    if (settings.lock) { win.setIgnoreMouseEvents(true, { forward: true }); return; }
+    win.setIgnoreMouseEvents(interactive !== true, { forward: true });
+  });
 
-    // 设置面板有焦点时完全忽略按键——否则在设置里打字会让猫跟着一起敲。
-    const settingsFocused = () =>
-      !!(settingsWin && !settingsWin.isDestroyed() && settingsWin.isFocused());
-    // 隐私模式下按键根本不发给界面层：从源头截断，界面层无论怎么改都拿不到按键。
-    // 注意：打字计数是本机独立功能（只记次数、不记内容），隐私模式下照常计。
-    const shouldForward = () => !settings.privacy;
-    keyHandler = {
-      down: (e) => {
-        if (settingsFocused()) return;
-        const name = keyNameMap.get(e.keycode) || ('key:' + e.keycode);
-        if (settings.typingStats) bumpTypeCount();
-        if (!shouldForward()) return;
-        if (win && !win.isDestroyed()) win.webContents.send('key', { name, state: 'down' });
-      },
-      up: (e) => {
-        if (settingsFocused() || !shouldForward()) return;
-        const name = keyNameMap.get(e.keycode) || ('key:' + e.keycode);
-        if (win && !win.isDestroyed()) win.webContents.send('key', { name, state: 'up' });
-      },
-      wheel: () => {
-        if (settingsFocused() || !shouldForward()) return;
-        if (win && !win.isDestroyed()) win.webContents.send('wheel');
-      },
-      mouseup: () => { drag = null; settingsDrag = null; },
-      // 鼠标移动改用轮询（见 startCursorPoller），uiohook 的 MOUSE_MOVED 在本机收不到
-    };
-    uIOhook.on('keydown', keyHandler.down);
-    uIOhook.on('keyup', keyHandler.up);
-    uIOhook.on('wheel', keyHandler.wheel);
-    uIOhook.on('mouseup', keyHandler.mouseup);
-    uIOhook.start();
-  } catch (err) {
-    console.error('[cat] 键盘监听启动失败:', err);
-    if (win && !win.isDestroyed()) {
-      win.webContents.send('key-error', String(err && err.message ? err.message : err));
-    }
-  }
-}
-
-// 轮询鼠标位置：发送窗口内局部坐标（眼睛/爪子跟随），同时处理窗口拖动
-function startCursorPoller() {
-  // 频率自适应：活动时 25ms（约 40fps）；轻量模式下鼠标静止 5 秒后降到 100ms，
-  // 一动立刻回 25ms。不写间隔会按运行时下限空转，写小了又浪费 CPU。
-  let lastMoveAt = Date.now();
-  const poll = () => {
-    const idleMs = Date.now() - lastMoveAt;
-    const interval = (settings.lightweight && idleMs > 5000) ? 100 : 25;
-    if (win && !win.isDestroyed()) {
-      const p = screen.getCursorScreenPoint();       // DIP 逻辑坐标
-      if (drag) {
-        win.setPosition(Math.round(drag.wx + (p.x - drag.mx)), Math.round(drag.wy + (p.y - drag.my)));
+  ipcMain.on(CH.SET_SETTING, (_event, key, value) => {
+    const clean = sanitizeSettings({ [String(key == null ? '' : key)]: value });
+    if (Object.keys(clean).length) applySettings(clean);
+  });
+  ipcMain.on(CH.SAVE_SETTINGS, (_event, data) => saveSettings(sanitizeSettings(data)));
+  ipcMain.on(CH.APPLY_SETTINGS, (_event, data) => {
+    const clean = sanitizeSettings(data);
+    if (Object.keys(clean).length) applySettings(clean);
+  });
+  ipcMain.on(CH.CLOSE_SETTINGS, () => { if (settingsWin && !settingsWin.isDestroyed()) settingsWin.close(); });
+  ipcMain.on(CH.OPEN_SETTINGS, () => createSettingsWindow());
+  ipcMain.on(CH.REGISTER_SHORTCUT, (_event, acc) => {
+    const prev = settings.privacyShortcut;
+    const next = String(acc || '').trim().slice(0, 48);
+    // 先校验快捷键格式，别把乱字符串喂给 globalShortcut
+    if (!next || !/^[A-Za-z0-9+]+$/.test(next) || !globalShortcut.isAccelerator(next)) {
+      if (settingsWin && !settingsWin.isDestroyed()) {
+        settingsWin.webContents.send('shortcut-result', { accelerator: next, ok: false });
       }
-      if (settingsDrag && settingsWin && !settingsWin.isDestroyed()) {
-        settingsWin.setPosition(Math.round(settingsDrag.wx + (p.x - settingsDrag.mx)),
-                                Math.round(settingsDrag.wy + (p.y - settingsDrag.my)));
-      }
-      const moved = !lastCursor || Math.abs(p.x - lastCursor.x) > 1 || Math.abs(p.y - lastCursor.y) > 1;
-      if (moved) {
-        lastMoveAt = Date.now();
-        lastCursor = p;
-        // 窗口隐藏时不发送（眼睛/爪子反正看不见）；拖动位置照常处理
-        if (win.isVisible()) {
-          const b = win.getBounds();
-          const d = screen.getDisplayNearestPoint(p);
-          // sx/sy：光标的屏幕坐标；sw/sh：这块屏幕的工作区大小（鼠标道具按这个比例在自己的范围里挪）
-          win.webContents.send('mouse-move', {
-            x: p.x - b.x, y: p.y - b.y,
-            sx: p.x - d.workArea.x, sy: p.y - d.workArea.y,
-            sw: d.workAreaSize.width, sh: d.workAreaSize.height
-          });
-        }
-      }
+      return;
     }
-    setTimeout(poll, interval);
-  };
-  poll();
+    settings.privacyShortcut = next;
+    const ok = registerPrivacyShortcut(true);
+    if (!ok) {
+      settings.privacyShortcut = prev;
+      registerPrivacyShortcut(false);
+    }
+    saveSettings({ privacyShortcut: settings.privacyShortcut });
+    broadcast(settings);
+    refreshTrayMenu();
+  });
+
+  // 猫窗口拖动：按下猫身时记录起点（用全局物理坐标）
+  ipcMain.on(CH.DRAG_BEGIN, () => { if (input) input.beginPetDrag(); });
+  ipcMain.on(CH.DRAG_END, () => {
+    if (input) input.endPetDrag();
+    clearTimeout(posSaveTimer);
+    rememberWinPos();
+  });
+
+  ipcMain.on(CH.DRAG_SETTINGS, () => { if (input) input.beginSettingsDrag(); });
+
+  ipcMain.on(CH.CHECK_UPDATE, () => checkUpdate());
+  ipcMain.on(CH.OPEN_FEEDBACK, () => shell.openExternal(REPO_URL + '/issues'));
+  ipcMain.on(CH.APP_QUIT, () => app.quit());
+
+  // ================= 配置导入导出 =================
+  // 导出整套设置为 JSON（可发给朋友）；导入时过白名单，只接受认识的字段。
+  ipcMain.handle(CH.EXPORT_CONFIG, async () => {
+    try {
+      const r = await dialog.showSaveDialog(settingsWin && !settingsWin.isDestroyed() ? settingsWin : undefined, {
+        title: tr('cfgExportTitle'),
+        defaultPath: 'maorongrong-config.json',
+        filters: [{ name: 'JSON', extensions: ['json'] }]
+      });
+      if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+      const data = {
+        app: 'maorongrong', kind: 'config', version: app.getVersion(),
+        exportedAt: new Date().toISOString(),
+        settings: sanitizeSettings(settings)
+      };
+      fs.writeFileSync(r.filePath, JSON.stringify(data, null, 2));
+      return { ok: true, path: r.filePath };
+    } catch (e) {
+      return { ok: false, error: String(e && e.message ? e.message : e) };
+    }
+  });
+  ipcMain.handle(CH.IMPORT_CONFIG, async () => {
+    try {
+      const r = await dialog.showOpenDialog(settingsWin && !settingsWin.isDestroyed() ? settingsWin : undefined, {
+        title: tr('cfgImportTitle'),
+        properties: ['openFile'],
+        filters: [{ name: 'JSON', extensions: ['json'] }]
+      });
+      if (r.canceled || !r.filePaths.length) return { ok: false, canceled: true };
+      const data = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8'));
+      const raw = (data && typeof data === 'object' && data.settings && typeof data.settings === 'object')
+        ? data.settings : data;
+      const clean = sanitizeSettings(raw);
+      delete clean.winPos;                       // 位置是个人桌面环境，不跟着配置走
+      if (!Object.keys(clean).length) return { ok: false, error: 'no-valid-keys' };
+      applySettings(clean);
+      return { ok: true, count: Object.keys(clean).length };
+    } catch (e) {
+      return { ok: false, error: String(e && e.message ? e.message : e) };
+    }
+  });
+  ipcMain.handle(CH.GET_TYPING_COUNT, () => ({ count: typeCount, enabled: !!settings.typingStats }));
 }
-
-ipcMain.on('set-interactive', (_event, interactive) => {
-  if (!win || win.isDestroyed()) return;
-  if (settings.lock) { win.setIgnoreMouseEvents(true, { forward: true }); return; }
-  win.setIgnoreMouseEvents(interactive !== true, { forward: true });
-});
-
-ipcMain.on('set-setting', (_event, key, value) => {
-  const clean = sanitizeSettings({ [String(key == null ? '' : key)]: value });
-  if (Object.keys(clean).length) applySettings(clean);
-});
-ipcMain.on('save-settings', (_event, data) => saveSettings(sanitizeSettings(data)));
-ipcMain.on('apply-settings', (_event, data) => {
-  const clean = sanitizeSettings(data);
-  if (Object.keys(clean).length) applySettings(clean);
-});
-ipcMain.on('close-settings', () => { if (settingsWin && !settingsWin.isDestroyed()) settingsWin.close(); });
-ipcMain.on('open-settings', () => createSettingsWindow());
-ipcMain.on('register-shortcut', (_event, acc) => {
-  const prev = settings.privacyShortcut;
-  const next = String(acc || '').trim().slice(0, 48);
-  // 先校验快捷键格式，别把乱字符串喂给 globalShortcut
-  if (!next || !/^[A-Za-z0-9+]+$/.test(next) || !globalShortcut.isAccelerator(next)) {
-    if (settingsWin && !settingsWin.isDestroyed()) {
-      settingsWin.webContents.send('shortcut-result', { accelerator: next, ok: false });
-    }
-    return;
-  }
-  settings.privacyShortcut = next;
-  const ok = registerPrivacyShortcut(true);
-  if (!ok) {
-    settings.privacyShortcut = prev;
-    registerPrivacyShortcut(false);
-  }
-  saveSettings({ privacyShortcut: settings.privacyShortcut });
-  broadcast(settings);
-  refreshTrayMenu();
-});
-
-// 猫窗口拖动：按下猫身时记录起点（用全局物理坐标）
-ipcMain.on('drag-begin', () => {
-  if (settings.lock || !win || win.isDestroyed()) return;
-  const b = win.getBounds();
-  const p = screen.getCursorScreenPoint();
-  drag = { mx: p.x, my: p.y, wx: b.x, wy: b.y };
-});
-ipcMain.on('drag-end', () => { drag = null; clearTimeout(posSaveTimer); rememberWinPos(); });
 
 // 位置记忆：猫下次打开还要在原地（多显示器下按最近显示器恢复）
 let posSaveTimer = null;
@@ -589,13 +574,6 @@ function rememberWinPos() {
   const b = win.getBounds();
   saveSettings({ winPos: { x: b.x, y: b.y } });
 }
-
-ipcMain.on('drag-settings', () => {
-  if (!settingsWin || settingsWin.isDestroyed()) return;
-  const b = settingsWin.getBounds();
-  const p = screen.getCursorScreenPoint();
-  settingsDrag = { mx: p.x, my: p.y, wx: b.x, wy: b.y };
-});
 
 // 检查更新：只在用户主动点击时请求一次 GitHub Release，绝不自动下载或安装。
 function fetchLatestRelease() {
@@ -671,63 +649,42 @@ async function checkUpdate() {
     });
   }
 }
-ipcMain.on('check-update', () => checkUpdate());
-ipcMain.on('open-feedback', () => shell.openExternal(REPO_URL + '/issues'));
-ipcMain.on('app-quit', () => app.quit());
-
-// ================= 配置导入导出 =================
-// 导出整套设置为 JSON（可发给朋友）；导入时过白名单，只接受认识的字段。
-ipcMain.handle('export-config', async () => {
-  try {
-    const r = await dialog.showSaveDialog(settingsWin && !settingsWin.isDestroyed() ? settingsWin : undefined, {
-      title: tr('cfgExportTitle'),
-      defaultPath: 'maorongrong-config.json',
-      filters: [{ name: 'JSON', extensions: ['json'] }]
-    });
-    if (r.canceled || !r.filePath) return { ok: false, canceled: true };
-    const data = {
-      app: 'maorongrong', kind: 'config', version: app.getVersion(),
-      exportedAt: new Date().toISOString(),
-      settings: sanitizeSettings(settings)
-    };
-    fs.writeFileSync(r.filePath, JSON.stringify(data, null, 2));
-    return { ok: true, path: r.filePath };
-  } catch (e) {
-    return { ok: false, error: String(e && e.message ? e.message : e) };
-  }
-});
-ipcMain.handle('import-config', async () => {
-  try {
-    const r = await dialog.showOpenDialog(settingsWin && !settingsWin.isDestroyed() ? settingsWin : undefined, {
-      title: tr('cfgImportTitle'),
-      properties: ['openFile'],
-      filters: [{ name: 'JSON', extensions: ['json'] }]
-    });
-    if (r.canceled || !r.filePaths.length) return { ok: false, canceled: true };
-    const data = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8'));
-    const raw = (data && typeof data === 'object' && data.settings && typeof data.settings === 'object')
-      ? data.settings : data;
-    const clean = sanitizeSettings(raw);
-    delete clean.winPos;                       // 位置是个人桌面环境，不跟着配置走
-    if (!Object.keys(clean).length) return { ok: false, error: 'no-valid-keys' };
-    applySettings(clean);
-    return { ok: true, count: Object.keys(clean).length };
-  } catch (e) {
-    return { ok: false, error: String(e && e.message ? e.message : e) };
-  }
-});
-ipcMain.handle('get-typing-count', () => ({ count: typeCount, enabled: !!settings.typingStats }));
 
 app.whenReady().then(() => {
   loadSettings();
   loadTypeCount();
+  // 内置宠物包扫描 + 校验（校验失败的直接跳过，不让坏 manifest 拖垮启动）
+  petManager = new PetPackageManager(app.getPath('userData'));
+  petManager.scan();
+  if (!petManager.getActive()) {
+    console.error('[pet] 没有任何可用的内置宠物，退出');
+    app.quit();
+    return;
+  }
   createWindow();
   createTray();
-  startKeyListener();
-  startCursorPoller();
+  registerIpc();
+  // 输入统一由 InputManager 管理；键盘钩子启动失败要告诉渲染层
+  input = new InputManager({
+    eventBus,
+    win,
+    settingsWin,
+    getSettings: () => settings,
+    bumpTypeCount
+  });
+  try {
+    input.start();
+  } catch (err) {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send(CH.KEY_ERROR, String(err && err.message ? err.message : err));
+    }
+  }
   win.webContents.on('did-finish-load', () => {
-    win.webContents.send('settings-data', settings);
-    win.webContents.send('settings-state', settings);
+    win.webContents.send(CH.SETTINGS_DATA, settings);
+    win.webContents.send(CH.SETTINGS_STATE, settings);
+    // 宠物清单：渲染层 PetHost 拿到后才挂载对应 Adapter
+    const active = petManager.getActive();
+    if (active) win.webContents.send(CH.PET_LOAD, { manifest: active.manifest });
   });
   globalShortcut.register('Control+Shift+Q', () => app.quit());
   registerPrivacyShortcut();
@@ -737,37 +694,21 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => {
-  shutdownListener();
+  if (input) input.stop();
   app.quit();
 });
 
 app.on('before-quit', () => {
   if (typeCountTimer) saveTypeCount();
   rememberWinPos();
-  // shutdownListener 内部已 stop()+destroy() 全局键盘钩子；这里再兜底 stop 一次，
-  // 确保即使启动失败或某条退出路径没走到 shutdownListener，也不会留下未释放的钩子。
+  // InputManager.stop() 内部已 stop()+destroy() 全局键盘钩子；这里再兜底 stop 一次，
+  // 确保即使启动失败或某条退出路径没走到 stop()，也不会留下未释放的钩子。
   try {
     const { uIOhook } = require('uiohook-napi');
     if (uIOhook) uIOhook.stop();
   } catch (_) { /* ignore */ }
-  shutdownListener();
+  if (input) input.stop();
+  eventBus.clear();
   globalShortcut.unregisterAll();
   if (tray) tray.destroy();
 });
-
-function shutdownListener() {
-  if (keyListener) {
-    try {
-      if (keyHandler) {
-        keyListener.off('keydown', keyHandler.down);
-        keyListener.off('keyup', keyHandler.up);
-        keyListener.off('wheel', keyHandler.wheel);
-        keyListener.off('mouseup', keyHandler.mouseup);
-      }
-      keyListener.stop();
-      keyListener.destroy();
-    } catch (_) { /* ignore */ }
-    keyListener = null;
-    keyHandler = null;
-  }
-}

@@ -1,0 +1,7 @@
+{
+  "sleep": { "afterMs": 300000, "wakeShakeMs": 360 },
+  "blink": { "everyMs": [2200, 5400], "durationMs": 110 },
+  "idle": { "everyMs": [3500, 8500] },
+  "groom": { "chance": 0.6, "checkEveryMs": [6000, 10000], "durationMs": [3000, 4500], "restMs": [15000, 30000] },
+  "typing": { "lookMs": 1600, "autoReleaseMs": 2000 }
+}
