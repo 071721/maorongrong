@@ -13,4 +13,5 @@ contextBridge.exposeInMainWorld('cat', {
   }),
   checkUpdate: () => ipcRenderer.send('check-update'),
   openFeedback: () => ipcRenderer.send('open-feedback'),
+  getTypingCount: () => ipcRenderer.invoke('get-typing-count'),
 });
