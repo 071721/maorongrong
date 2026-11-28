@@ -13,6 +13,9 @@ let settingsDrag = null;     // 设置窗口拖动状态
 let lastCursor = null;
 
 const SETTINGS_FILE = path.join(app.getPath('userData'), 'cat-settings.json');
+const TYPECOUNT_FILE = path.join(app.getPath('userData'), 'type-count.json');
+let typeCount = 0;
+let typeCountTimer = null;
 
 // 项目主页（关于对话框里「打开 GitHub 仓库」指向这里）
 const REPO_URL = 'https://github.com/071721/maorongrong';
@@ -67,7 +70,8 @@ const DEFAULT_SETTINGS = {
   privacy: false,
   showTypedLetter: true,
   privacyBadge: true,
-  privacyShortcut: 'Control+Alt+P'
+  privacyShortcut: 'Control+Alt+P',
+  typingStats: false       // 打字计数（只记次数，不记内容）
 };
 let settings = { ...DEFAULT_SETTINGS };
 
@@ -109,7 +113,32 @@ function saveSettings(data) {
   settings = { ...settings, ...data };
   try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch (_) { /* ignore */ }
 }
-function sizeOf() { return SIZES[settings.scale] || SIZES.normal; }
+function loadTypeCount() {
+  try {
+    if (fs.existsSync(TYPECOUNT_FILE)) {
+      const data = JSON.parse(fs.readFileSync(TYPECOUNT_FILE, 'utf8'));
+      typeCount = Number(data.count) > 0 ? Math.floor(Number(data.count)) : 0;
+    }
+  } catch (_) { /* ignore */ }
+}
+function saveTypeCount() {
+  if (typeCountTimer) clearTimeout(typeCountTimer);
+  typeCountTimer = null;
+  try { fs.writeFileSync(TYPECOUNT_FILE, JSON.stringify({ count: typeCount })); } catch (_) { /* ignore */ }
+}
+function bumpTypeCount() {
+  typeCount += 1;
+  if (!typeCountTimer) typeCountTimer = setTimeout(saveTypeCount, 2000);
+}
+// 有些品种比别人高（缅因猫耳朵长），窗口上方要多留一块透明空间放耳朵。
+// 数值按 380 宽的标准档位算，其它档位等比放大。
+const HEADROOM = { mainecoon: 46 };
+function sizeOf() {
+  const s = SIZES[settings.scale] || SIZES.normal;
+  const extra = HEADROOM[settings.pattern] || 0;
+  if (!extra) return s;
+  return { w: s.w, h: s.h + Math.round(extra * s.w / 380), label: s.label };
+}
 
 function createWindow() {
   const { width, height } = screen.getPrimaryDisplay().workAreaSize;
@@ -188,8 +217,8 @@ function applySettings(data) {
   if (!win || win.isDestroyed()) return;
   // 透明度
   if (prev.opacity !== settings.opacity) win.setOpacity(settings.opacity / 100);
-  // 大小（右下角锚定，避免缩放时跳位）
-  if (prev.scale !== settings.scale) applyWindowSize();
+  // 大小（右下角锚定，避免缩放时跳位）；换品种时窗户高度可能变（缅因猫要放长耳朵）
+  if (prev.scale !== settings.scale || prev.pattern !== settings.pattern) applyWindowSize();
   // 置顶层级
   if (prev.alwaysOnTop !== settings.alwaysOnTop) {
     win.setAlwaysOnTop(!!settings.alwaysOnTop, settings.alwaysOnTop ? 'screen-saver' : 'normal');
@@ -331,6 +360,7 @@ function startKeyListener() {
     keyHandler = {
       down: (e) => {
         const name = keyNameMap.get(e.keycode) || ('key:' + e.keycode);
+        if (settings.typingStats) bumpTypeCount();
         if (win && !win.isDestroyed()) win.webContents.send('key', { name, state: 'down' });
       },
       up: (e) => {
@@ -437,9 +467,11 @@ function checkUpdate() {
 ipcMain.on('check-update', () => checkUpdate());
 ipcMain.on('open-feedback', () => shell.openExternal(REPO_URL + '/issues'));
 ipcMain.on('app-quit', () => app.quit());
+ipcMain.handle('get-typing-count', () => ({ count: typeCount, enabled: !!settings.typingStats }));
 
 app.whenReady().then(() => {
   loadSettings();
+  loadTypeCount();
   createWindow();
   createTray();
   startKeyListener();
@@ -461,6 +493,7 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
+  if (typeCountTimer) saveTypeCount();
   shutdownListener();
   globalShortcut.unregisterAll();
   if (tray) tray.destroy();
