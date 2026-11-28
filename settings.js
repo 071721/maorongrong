@@ -16,8 +16,9 @@
     { fur: '#7b8794', fur2: '#647080', pattern: 'bicolor', pawColor: '#f6f4ee', armEdgeColor: '#3c4249', iris: '#e8b93a' },
     { fur: '#e8913f', fur2: '#d0801f', pattern: 'tabbyWhite', pawColor: '#f8f6ef', armEdgeColor: '#6e3d17', iris: '#6f8f3f' },
     { fur: '#ecd9b0', fur2: '#d8bd8c', pattern: 'tabby', armEdgeColor: '#b08a5e', iris: '#a8752c' },
-    { fur: '#d0d3d1', fur2: '#d0d3d1', pattern: 'solid', armEdge: 0.12, iris: '#3f7f4f' },
-    { fur: '#efe3cf', fur2: '#4a3a30', pattern: 'point', earColor: '#4a3a30', tailColor: '#4a3a30', pawColor: '#4a3a30', iris: '#6fa8dc' }
+    { fur: '#d0d3d1', fur2: '#d0d3d1', pattern: 'solid', armEdgeColor: '#3c4249', iris: '#3f7f4f' },
+    { fur: '#efe3cf', fur2: '#4a3a30', pattern: 'point', earColor: '#4a3a30', tailColor: '#4a3a30', pawColor: '#4a3a30', iris: '#6fa8dc' },
+    { fur: '#aeb4b0', fur2: '#5c665f', fur3: '#8f968f', pattern: 'mainecoon', pawColor: '#f2f1ea', armEdgeColor: '#3c4249', iris: '#8a9a4b' }
   ];
   // 一套毛色的所有字段（套预设时统一清掉没写的项）
   const COLS = ['fur', 'fur2', 'fur3', 'earColor', 'earInner', 'tailColor', 'pawColor', 'iris', 'irisR', 'pupilColor', 'pupilColorR', 'pattern', 'armEdge', 'armEdgeColor'];
@@ -107,6 +108,7 @@
     });
     document.title = T('title');
     renderFurOptions();
+    refreshTypingStats();
   }
 
   // ---------- 毛色下拉 ----------
@@ -161,10 +163,11 @@
     $('pupilR').value = s.pupilColorR || s.pupilColor || '#111111';
     ['whiteEdge','showKeyboard','showMouse','mouseLeft','highlight','holdKey',
      'gameFollow','showLetters','showMuzzle','oddEyes','lock','alwaysOnTop','green','autoLaunch','autoUpdate',
-     'privacy','showTypedLetter','privacyBadge'].forEach((k) => { $(k).checked = !!s[k]; });
+     'privacy','showTypedLetter','privacyBadge','typingStats'].forEach((k) => { $(k).checked = !!s[k]; });
     ['kbColor','kbHiColor','mouseColor','mouseHiColor'].forEach((k) => { $(k).value = s[k]; });
     $('privacyShortcut').value = s.privacyShortcut || 'Control+Alt+P';
     $('gameHint').style.display = s.gameFollow ? 'block' : 'none';
+    refreshTypingStats();
   }
 
   function push(patch) {
@@ -176,7 +179,22 @@
   }
   ['whiteEdge','showKeyboard','showMouse','mouseLeft','highlight','holdKey',
    'gameFollow','showLetters','showMuzzle','oddEyes','lock','alwaysOnTop','green','autoLaunch','autoUpdate',
-   'privacy','showTypedLetter','privacyBadge'].forEach(bindChk);
+   'privacy','showTypedLetter','privacyBadge','typingStats'].forEach(bindChk);
+
+  function refreshTypingStats() {
+    if (!window.cat || !window.cat.getTypingCount) return;
+    window.cat.getTypingCount().then(({ count, enabled }) => {
+      const n = Number(count) || 0;
+      $('typingCount').textContent = n.toLocaleString();
+      $('typingRows').style.display = enabled ? '' : 'none';
+      const list = (I18N.dict[resolveLang()] || I18N.dict['zh-CN']).t.typingMetaphors || [];
+      const pool = list.filter((x) => n >= x.n);
+      const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : { text: '' };
+      $('typingMetaphor').textContent = String(pick.text).replace('{n}', n.toLocaleString());
+    }).catch(() => {});
+  }
+  $('typingStats').addEventListener('change', refreshTypingStats);
+  $('typingMore').addEventListener('click', refreshTypingStats);
 
   $('glintShow').addEventListener('change', (e) => {
     $('glintRows').style.display = e.target.checked ? '' : 'none';
