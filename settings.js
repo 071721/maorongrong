@@ -8,19 +8,19 @@
   const FURS = [
     { fur: '#1c1c1c', fur2: '#3a3a3a', pattern: 'solid', iris: '#c9d97d' },
     { fur: '#1c1c1c', fur2: '#3a3a3a', pattern: 'paws', pawColor: '#f7f6f2', iris: '#e8c04a' },
-    { fur: '#e8913f', fur2: '#d0801f', pattern: 'tabby', iris: '#6f8f3f' },
-    { fur: '#8d7b62', fur2: '#6f5d47', pattern: 'tabby', iris: '#8fbf5a' },
-    { fur: '#f6f3ea', fur2: '#e09a4d', fur3: '#2b2825', pattern: 'calico', tailColor: '#2b2825', iris: '#d8a93a' },
-    { fur: '#f4f1e8', fur2: '#dcd9cf', pattern: 'solid', iris: '#6fa8dc' },
-    { fur: '#6f7a88', fur2: '#5d6875', pattern: 'solid', iris: '#e8b93a' },
-    { fur: '#7b8794', fur2: '#647080', pattern: 'bicolor', pawColor: '#f6f4ee', armEdge: 0.12, iris: '#e8b93a' },
-    { fur: '#e8913f', fur2: '#d0801f', pattern: 'tabbyWhite', pawColor: '#f8f6ef', iris: '#6f8f3f' },
-    { fur: '#ecd9b0', fur2: '#d8bd8c', pattern: 'tabby', iris: '#a8752c' },
+    { fur: '#e8913f', fur2: '#d0801f', pattern: 'tabby', armEdgeColor: '#6e3d17', iris: '#6f8f3f' },
+    { fur: '#8d7b62', fur2: '#6f5d47', pattern: 'tabby', armEdgeColor: '#6e3d17', iris: '#8fbf5a' },
+    { fur: '#f6f3ea', fur2: '#e09a4d', fur3: '#2b2825', pattern: 'calico', tailColor: '#2b2825', armEdgeColor: '#b08a5e', iris: '#d8a93a' },
+    { fur: '#f4f1e8', fur2: '#dcd9cf', pattern: 'solid', armEdgeColor: '#b08a5e', iris: '#6fa8dc' },
+    { fur: '#6f7a88', fur2: '#5d6875', pattern: 'solid', armEdgeColor: '#3c4249', iris: '#e8b93a' },
+    { fur: '#7b8794', fur2: '#647080', pattern: 'bicolor', pawColor: '#f6f4ee', armEdgeColor: '#3c4249', iris: '#e8b93a' },
+    { fur: '#e8913f', fur2: '#d0801f', pattern: 'tabbyWhite', pawColor: '#f8f6ef', armEdgeColor: '#6e3d17', iris: '#6f8f3f' },
+    { fur: '#ecd9b0', fur2: '#d8bd8c', pattern: 'tabby', armEdgeColor: '#b08a5e', iris: '#a8752c' },
     { fur: '#d0d3d1', fur2: '#d0d3d1', pattern: 'solid', armEdge: 0.12, iris: '#3f7f4f' },
     { fur: '#efe3cf', fur2: '#4a3a30', pattern: 'point', earColor: '#4a3a30', tailColor: '#4a3a30', pawColor: '#4a3a30', iris: '#6fa8dc' }
   ];
   // 一套毛色的所有字段（套预设时统一清掉没写的项）
-  const COLS = ['fur', 'fur2', 'fur3', 'earColor', 'earInner', 'tailColor', 'pawColor', 'iris', 'irisR', 'pupilColor', 'pupilColorR', 'pattern', 'armEdge'];
+  const COLS = ['fur', 'fur2', 'fur3', 'earColor', 'earInner', 'tailColor', 'pawColor', 'iris', 'irisR', 'pupilColor', 'pupilColorR', 'pattern', 'armEdge', 'armEdgeColor'];
   const DEFAULTS = {
     kbColor: '#33363a', kbHiColor: '#f2a851', mouseColor: '#f4f0e1', mouseHiColor: '#f0a35a',
     iris: '#c9d97d', irisR: '#c9d97d', uiAccent: '#5ec8a6'
@@ -221,7 +221,8 @@
       iris: p.iris || DEFAULTS.iris,
       irisR: p.irisR || p.iris || DEFAULTS.iris,
       pupilColor: p.pupilColor || '', pupilColorR: p.pupilColorR || '',
-      armEdge: p.armEdge || 1,
+      armEdge: p.armEdge == null ? 1 : p.armEdge,
+      armEdgeColor: p.armEdgeColor || '',
       furName: name || T('custom')
     };
     push(set);
