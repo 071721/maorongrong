@@ -6,6 +6,12 @@
   "scripts": {
     "start": "electron ."
   },
+  "build": {
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/uiohook-napi/**"
+    ]
+  },
   "devDependencies": {
     "electron": "^30.0.0"
   },

@@ -17,6 +17,9 @@ electron 运行时 + 我们的源码，手工拼出一个可分发的目录：
 1. package.json 里不写 productName，保持 name=desktop-cat，
    这样 app.getPath('userData') 仍是 %APPDATA%/desktop-cat，老设置能沿用。
 2. resources/app 不用 asar 打包，后续更新只需整目录覆盖（几 MB，而不是几百 MB）。
+   注意：uiohook-napi 是原生模块（.node 二进制），若哪天改回 asar 单文件，
+   必须靠 package.json 里 build.asarUnpack 把它解包出来，否则 .node 关在 asar 里加载不了。
+   当前目录形式天然绕开这个坑，asarUnpack 配置只是留给未来的保险。
 3. locales 只留用得到的 6 个语言包，省 50MB 左右。
 """
 import json

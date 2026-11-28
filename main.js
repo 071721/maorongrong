@@ -38,7 +38,8 @@ const DEFAULT_SETTINGS = {
   earColor: '', earInner: '#d8a3ae', tailColor: '', pawColor: '',
   pupilColor: '', pupilColorR: '', armEdge: 1, armEdgeColor: '',
   furCustoms: [],
-  scale: 'normal',
+  scale: 'normal',        // 旧档位字段，保留兼容；实际大小以 catSize 连续倍率为准
+  catSize: 100,           // 自定义大小倍率（百分比，60~160）
   opacity: 100,
   sleepMin: 5,            // 0 = 不睡
   whiteEdge: true,
@@ -135,10 +136,15 @@ function bumpTypeCount() {
 // 数值按 380 宽的标准档位算，其它档位等比放大。
 const HEADROOM = { mainecoon: 46 };
 function sizeOf() {
-  const s = SIZES[settings.scale] || SIZES.normal;
+  // 自定义大小倍率：以标准档 380×500 为基准等比缩放；老档位值作为兼容兜底
+  const z = Math.max(0.6, Math.min(1.6, Number(settings.catSize || 100) / 100));
+  const legacy = SIZES[settings.scale] || SIZES.normal;
+  const baseW = settings.catSize == null ? legacy.w : 380;
+  const baseH = settings.catSize == null ? legacy.h : 500;
+  const w = Math.round(baseW * z);
   const extra = HEADROOM[settings.pattern] || 0;
-  if (!extra) return s;
-  return { w: s.w, h: s.h + Math.round(extra * s.w / 380), label: s.label };
+  const h = Math.round(baseH * z) + (extra ? Math.round(extra * w / 380) : 0);
+  return { w, h, label: Math.round(z * 100) + '%' };
 }
 
 function createWindow() {
@@ -219,7 +225,7 @@ function applySettings(data) {
   // 透明度
   if (prev.opacity !== settings.opacity) win.setOpacity(settings.opacity / 100);
   // 大小（右下角锚定，避免缩放时跳位）；换品种时窗户高度可能变（缅因猫要放长耳朵）
-  if (prev.scale !== settings.scale || prev.pattern !== settings.pattern) applyWindowSize();
+  if (prev.scale !== settings.scale || prev.catSize !== settings.catSize || prev.pattern !== settings.pattern) applyWindowSize();
   // 置顶层级
   if (prev.alwaysOnTop !== settings.alwaysOnTop) {
     win.setAlwaysOnTop(!!settings.alwaysOnTop, settings.alwaysOnTop ? 'screen-saver' : 'normal');
@@ -358,17 +364,27 @@ function startKeyListener() {
     const keyNameMap = buildKeyNameMap(UiohookKey);
     keyListener = uIOhook;
 
+    // 设置面板有焦点时完全忽略按键——否则在设置里打字会让猫跟着一起敲。
+    const settingsFocused = () =>
+      !!(settingsWin && !settingsWin.isDestroyed() && settingsWin.isFocused());
+    // 隐私模式下按键根本不发给界面层：从源头截断，界面层无论怎么改都拿不到按键。
+    // 注意：打字计数是本机独立功能（只记次数、不记内容），隐私模式下照常计。
+    const shouldForward = () => !settings.privacy;
     keyHandler = {
       down: (e) => {
+        if (settingsFocused()) return;
         const name = keyNameMap.get(e.keycode) || ('key:' + e.keycode);
         if (settings.typingStats) bumpTypeCount();
+        if (!shouldForward()) return;
         if (win && !win.isDestroyed()) win.webContents.send('key', { name, state: 'down' });
       },
       up: (e) => {
+        if (settingsFocused() || !shouldForward()) return;
         const name = keyNameMap.get(e.keycode) || ('key:' + e.keycode);
         if (win && !win.isDestroyed()) win.webContents.send('key', { name, state: 'up' });
       },
       wheel: () => {
+        if (settingsFocused() || !shouldForward()) return;
         if (win && !win.isDestroyed()) win.webContents.send('wheel');
       },
       mouseup: () => { drag = null; settingsDrag = null; },
@@ -389,6 +405,7 @@ function startKeyListener() {
 
 // 轮询鼠标位置：发送窗口内局部坐标（眼睛/爪子跟随），同时处理窗口拖动
 function startCursorPoller() {
+  // 明确给 25ms（约 40fps）：不写间隔会按运行时下限空转，写小了又浪费 CPU
   setInterval(() => {
     if (!win || win.isDestroyed()) return;
     const p = screen.getCursorScreenPoint();       // DIP 逻辑坐标
@@ -410,7 +427,7 @@ function startCursorPoller() {
         sw: d.workAreaSize.width, sh: d.workAreaSize.height
       });
     }
-  }, 60);
+  }, 25);
 }
 
 ipcMain.on('set-interactive', (_event, interactive) => {
@@ -557,6 +574,12 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', () => {
   if (typeCountTimer) saveTypeCount();
+  // shutdownListener 内部已 stop()+destroy() 全局键盘钩子；这里再兜底 stop 一次，
+  // 确保即使启动失败或某条退出路径没走到 shutdownListener，也不会留下未释放的钩子。
+  try {
+    const { uIOhook } = require('uiohook-napi');
+    if (uIOhook) uIOhook.stop();
+  } catch (_) { /* ignore */ }
   shutdownListener();
   globalShortcut.unregisterAll();
   if (tray) tray.destroy();

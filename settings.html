@@ -194,15 +194,12 @@
       <div class="color"><input type="color" id="pawColor" value="#1c1c1c"></div>
     </div>
 
-    <div class="row">
-      <span class="lbl" data-i18n="scale">大小</span>
-      <select id="scale">
-        <option value="tiny" data-i18n="scaleTiny">很小</option>
-        <option value="small" data-i18n="scaleSmall">较小</option>
-        <option value="normal" data-i18n="scaleNormal">标准</option>
-        <option value="large" data-i18n="scaleLarge">较大</option>
-      </select>
+    <div class="row slider">
+      <span class="lbl" data-i18n="catSize">大小（拖动调节，100% 为标准）</span>
+      <input type="range" id="catSize" min="60" max="160" step="1" value="100">
+      <span class="val" id="catSize-val">100%</span>
     </div>
+    <p class="hint tight" data-i18n="catSizeHint">左右拖动调节，100% 是标准大小，可调到 60%～160%。</p>
 
     <div class="row slider">
       <span class="lbl" data-i18n="opacity">透明度（调低后打游戏时不挡字）</span>
@@ -289,6 +286,7 @@
     <label class="chk"><input type="checkbox" id="showMouse"><span data-i18n="showMouse">显示鼠标道具</span></label>
     <label class="chk"><input type="checkbox" id="mouseLeft"><span data-i18n="mouseLeft">鼠标在左手边（键盘和鼠标互换位置）</span></label>
     <label class="chk"><input type="checkbox" id="highlight"><span data-i18n="highlight">键位高亮：毛茸茸的键盘上亮起你按下的键</span></label>
+    <label class="chk"><input type="checkbox" id="showTypedLetter"><span data-i18n="showTypedLetter">敲击键盘时在小猫身边弹出刚按下的键（关掉则不弹）</span></label>
     <label class="chk"><input type="checkbox" id="holdKey"><span data-i18n="holdKey">长按按键时，毛茸茸一直按着（关掉则约 2 秒后松开）</span></label>
     <label class="chk"><input type="checkbox" id="gameFollow"><span data-i18n="gameFollow">打游戏时毛茸茸也跟键盘（以管理员身份运行，每次打开会询问一次）</span></label>
     <p class="hint tight" id="gameHint" style="display:none" data-i18n="gameHint">这一项需要毛茸茸本身有管理员权限才生效：退出毛茸茸，右键「启动毛茸茸」→ 以管理员身份运行。</p>
@@ -350,7 +348,6 @@
     <h2 data-i18n="secPrivacy">隐私</h2>
 
     <label class="chk"><input type="checkbox" id="privacy"><span data-i18n="privacy">隐私模式：只显示左右爪，道具不亮</span></label>
-    <label class="chk"><input type="checkbox" id="showTypedLetter"><span data-i18n="showTypedLetter">按键时在毛茸茸下方显示按下的字母（关掉后只亮键，不显示字母）</span></label>
     <label class="chk"><input type="checkbox" id="privacyBadge"><span data-i18n="privacyBadge">隐私模式时在右下角显示角标</span></label>
 
     <details open>

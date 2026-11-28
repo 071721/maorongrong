@@ -39,7 +39,7 @@
     armEdge: 1,             // 手臂描边强度，纯色毛可压低
     armEdgeColor: '',       // 手臂描边颜色（空=白色淡边；预设按品种注入棕/灰黑等）
     glintShow: true, glintX: -100, glintY: -45, glintSize: 100,
-    opacity: 100, scale: 'normal', sleepMin: 5, whiteEdge: true,
+    opacity: 100, scale: 'normal', catSize: 100, sleepMin: 5, whiteEdge: true,
     showKeyboard: true, showMouse: true, mouseLeft: true,
     highlight: true, holdKey: true, eyeFollow: true, gameFollow: false,
     showLetters: false, showMuzzle: true,

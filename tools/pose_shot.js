@@ -9,12 +9,14 @@ const pose = process.argv[2] || 'groom';
 const prefix = process.argv[3] || 'pose';
 const frames = Number(process.argv[4] || 6);
 const interval = Number(process.argv[5] || 70);
+const winW = Number(process.env.SHOT_W || 380);
+const winH = Number(process.env.SHOT_H || 500);
 
 app.disableHardwareAcceleration();
 
 app.whenReady().then(async () => {
   const win = new BrowserWindow({
-    x: -2200, y: 0, width: 380, height: 500, show: true, transparent: true, frame: false,
+    x: -2200, y: 0, width: winW, height: winH, show: true, transparent: true, frame: false,
     hasShadow: false, backgroundColor: '#00000000', skipTaskbar: true,
     webPreferences: {
       preload: path.join(__dirname, 'glint_stub.js'),

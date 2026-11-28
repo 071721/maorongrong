@@ -128,7 +128,9 @@
     if (resolveLang() !== appliedLang) applyLang();
     $('opacity').value = s.opacity;
     $('opacity-val').textContent = s.opacity + '%';
-    $('scale').value = s.scale || 'normal';
+    const cs = Math.max(60, Math.min(160, Number(s.catSize != null ? s.catSize : 100)));
+    $('catSize').value = cs;
+    $('catSize-val').textContent = cs + '%';
     $('sleepMin').value = String(s.sleepMin);
     $('iris').value = s.iris;
     $('irisR').value = s.irisR || s.iris;
@@ -215,7 +217,12 @@
     s.opacity = v;
     window.cat.applySettings({ opacity: v });
   });
-  $('scale').addEventListener('change', (e) => push({ scale: e.target.value }));
+  $('catSize').addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    $('catSize-val').textContent = v + '%';
+    s.catSize = v;
+    window.cat.applySettings({ catSize: v });
+  });
   $('sleepMin').addEventListener('change', (e) => push({ sleepMin: Number(e.target.value) }));
   $('lang').addEventListener('change', (e) => {
     push({ lang: e.target.value });

@@ -4,7 +4,7 @@ const lang = process.env.TEST_LANG || 'ja';
 contextBridge.exposeInMainWorld('cat', {
   getSettings: (cb) => cb({
     lang,
-    opacity: 100, scale: 'normal', sleepMin: 5,
+    opacity: 100, scale: 'normal', catSize: 100, sleepMin: 5,
     fur: '#1c1c1c', furName: 'x', iris: '#c9d97d', irisR: '#c9d97d', oddEyes: false,
     glintShow: true, glintX: -100, glintY: -45, glintSize: 100,
     uiAccent: process.env.TEST_ACCENT || '#5ec8a6', showMuzzle: true, whiteEdge: true,
