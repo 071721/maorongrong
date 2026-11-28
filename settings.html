@@ -169,6 +169,7 @@
         <option value="tabbyWhite" data-i18n="patternTabbyWhite">虎斑 + 白</option>
         <option value="calico" data-i18n="patternCalico">三花</option>
         <option value="point" data-i18n="patternPoint">重点色</option>
+        <option value="mainecoon" data-i18n="patternMaine">缅因猫（大体型）</option>
       </select>
     </div>
 
@@ -314,6 +315,20 @@
         </div>
       </div>
     </details>
+
+    <!-- ================= 打字计数 ================= -->
+    <h2 data-i18n="secTyping">打字计数</h2>
+    <label class="chk"><input type="checkbox" id="typingStats"><span data-i18n="typingStats">开启打字计数（只记次数，不记内容）</span></label>
+    <p class="hint tight" data-i18n="typingHint">从你开始使用毛茸茸起累计按键次数。数据只存在本机，不会上传。</p>
+    <div id="typingRows" style="display:none">
+      <div class="row">
+        <span class="lbl" data-i18n="typingTotal">已按</span>
+        <span class="val" id="typingCount" style="font-weight:700">0</span>
+        <span class="lbl" data-i18n="typingTimes">次键</span>
+      </div>
+      <p class="hint" id="typingMetaphor"></p>
+      <button class="btn" id="typingMore" data-i18n="typingMore">换一句比喻</button>
+    </div>
 
     <!-- ================= 窗口和启动 ================= -->
     <h2 data-i18n="secWindow">窗口和启动</h2>
