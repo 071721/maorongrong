@@ -8,11 +8,28 @@
   const badgeEl = document.getElementById('badge');
 
   const CAT_SCALE = 0.55;                       // index.html 里 cat-root 的缩放
-  const toCat = (v) => v / CAT_SCALE;           // viewBox 坐标 -> 猫内部坐标
+  let catScale = CAT_SCALE;                     // 缅因猫会整体放大一圈
+  let catOffX = 0, catOffY = 0;                 // 放大时为了不偏移中心做的补偿
+  const toCatX = (v) => (v - catOffX) / catScale;
+  const toCatY = (v) => (v - catOffY) / catScale;
   const $ = (id) => document.getElementById(id);
-  // 窗口尺寸变了（大小设置），窗口像素 -> viewBox(380x500) 单位
+  // 窗口尺寸变了（大小设置），窗口像素 -> viewBox 单位
   let VS = window.innerWidth / 380;
-  window.addEventListener('resize', () => { VS = window.innerWidth / 380; });
+  // 画布宽度固定 380；高度可能比 500 高（缅因猫的耳朵要多留一截），
+  // 高出来的部分算在画布顶部，所以 viewBox 的 y 从 -VB_TOP 开始，猫的坐标一律不用动
+  const svgEl = document.querySelector('#stage svg');
+  const BASE_H = 500;
+  let VB_TOP = 0;
+  function layoutCanvas() {
+    const h = Math.max(BASE_H, Math.round(window.innerHeight / VS));
+    VB_TOP = BASE_H - h;                       // 0 或负数
+    svgEl.setAttribute('viewBox', `0 ${VB_TOP} 380 ${h}`);
+  }
+  window.addEventListener('resize', () => {
+    VS = window.innerWidth / 380;
+    layoutCanvas();
+    GEAR.cy = 15 + VB_TOP;
+  });
 
   // ================= 设置（主进程同步过来） =================
   const settings = {
@@ -293,7 +310,7 @@
     // 鼠标在动：那一侧的爪子搭在鼠标上、带着它挪
     if (mouseBusy(now) && mouseSide() === side) {
       const mp = mousePaw(mousePos());
-      return { x: toCat(mp.x), y: toCat(mp.y) };
+      return { x: toCatX(mp.x), y: toCatY(mp.y) };
     }
     // 平时两只爪子都收回身体两侧（不搭在鼠标上），并跟着身体侧转走
     return torsoPoint(REST_BODY[side]);
@@ -403,7 +420,7 @@
       let target = restOf(side);
       if (codes.length) {
         const k = keyMap.get(codes[codes.length - 1]);
-        if (k) target = { x: toCat(k.x), y: toCat(k.y - 11) };
+        if (k) target = { x: toCatX(k.x), y: toCatY(k.y - 11) };
       } else {
         const lift = groomLift(side);
         if (lift) target = lift;
@@ -603,7 +620,7 @@
     let leanT = 0;
     if (mouseBusy(now)) {
       const mp = mousePos();
-      const restX = REST_BODY[mouseSide()].x * CAT_SCALE;    // 爪子自然位置（viewBox）
+      const restX = REST_BODY[mouseSide()].x * catScale + catOffX;    // 爪子自然位置（viewBox）
       leanT = Math.max(-26, Math.min(26, (mp.x - restX) * 0.42));
     }
     lean += (leanT - lean) * (1 - Math.pow(0.03, dt / 1000));
@@ -655,14 +672,14 @@
       pupilTX = groomSide === 'L' ? -3.2 : 3.2;
       pupilTY = 9.5;
     } else if (typingLook) {
-      const tx = toCat(lookPoint.x), ty = toCat(lookPoint.y);
+      const tx = toCatX(lookPoint.x), ty = toCatY(lookPoint.y);
       const dx = tx - HEAD_CENTER.x, dy = ty - HEAD_CENTER.y;
       const dist = Math.hypot(dx, dy) || 1;
       const mag = Math.min(15, dist * 0.06);
       pupilTX = (dx / dist) * mag;
       pupilTY = (dy / dist) * Math.min(8, mag);
     } else {
-      const tx = toCat(mouseLocal.x), ty = toCat(mouseLocal.y);
+      const tx = toCatX(mouseLocal.x), ty = toCatY(mouseLocal.y);
       const dx = tx - HEAD_CENTER.x, dy = ty - HEAD_CENTER.y;
       const dist = Math.hypot(dx, dy) || 1;
       const mag = Math.min(13, dist * 0.055);
@@ -827,6 +844,8 @@
   const HEAD = { cx: 187, cy: 101, rx: 62, ry: 58 };
   const BODY_HIT = { cx: 187, cy: 220, rx: 80, ry: 92 };
   const GEAR = { cx: 366, cy: 15, r: 11 };
+  layoutCanvas();
+  GEAR.cy = 15 + VB_TOP;                       // 齿轮是贴窗口右上角的 HTML 元素
   let interactive = false;
   function inCat(x, y) {
     const a = ((x - HEAD.cx) ** 2) / (HEAD.rx ** 2) + ((y - HEAD.cy) ** 2) / (HEAD.ry ** 2);
@@ -834,10 +853,13 @@
     return a <= 1 || b <= 1;
   }
   function inGear(x, y) { return Math.hypot(x - GEAR.cx, y - GEAR.cy) < GEAR.r; }
+  // 窗口像素 -> viewBox：顶部可能多出一条透明区（放长耳朵），所以 y 要加回 VB_TOP
+  const vx = (px) => px / VS;
+  const vy = (py) => py / VS + VB_TOP;
 
   let lastGlobal = null;
   window.cat.onMouseMove((p) => {
-    const v = { x: p.x / VS, y: p.y / VS };     // 窗口像素 -> viewBox
+    const v = { x: vx(p.x), y: vy(p.y) };     // 窗口像素 -> viewBox
     if (p.sw && p.sh) cursorInfo = { x: p.sx, y: p.sy, sw: p.sw, sh: p.sh };
     if (lastGlobal && Math.hypot(v.x - lastGlobal.x, v.y - lastGlobal.y) > 3) {
       lastGlobal = v;
@@ -853,13 +875,13 @@
   });
   window.addEventListener('mousemove', (e) => {
     if (settings.lock) return;
-    const v = { x: e.clientX / VS, y: e.clientY / VS };
+    const v = { x: vx(e.clientX), y: vy(e.clientY) };
     const hit = inCat(v.x, v.y) || inGear(v.x, v.y);
     if (hit !== interactive) { interactive = hit; window.cat.setInteractive(hit); }
   });
   window.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;
-    const v = { x: e.clientX / VS, y: e.clientY / VS };
+    const v = { x: vx(e.clientX), y: vy(e.clientY) };
     if (inGear(v.x, v.y)) { window.cat.openSettings(); return; }
     if (inCat(v.x, v.y)) {
       wakeUp(); stopGroom(); body.classList.add('petting'); earTwitch = 14; scheduleSleep();
@@ -876,16 +898,83 @@
   });
   window.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    const v = { x: e.clientX / VS, y: e.clientY / VS };
+    const v = { x: vx(e.clientX), y: vy(e.clientY) };
     if (inCat(v.x, v.y) || inGear(v.x, v.y)) window.cat.openSettings();
   });
 
   // ================= 设置应用 =================
   // 花纹相关的开关
   const PAT = () => settings.pattern || 'solid';
-  const hasWhitePaws = () => ['paws', 'bicolor', 'tabbyWhite'].indexOf(PAT()) >= 0;
-  const hasWhiteChest = () => ['bicolor', 'tabbyWhite'].indexOf(PAT()) >= 0;
-  const hasTabby = () => ['tabby', 'tabbyWhite'].indexOf(PAT()) >= 0;
+  const hasWhitePaws = () => ['paws', 'bicolor', 'tabbyWhite', 'mainecoon'].indexOf(PAT()) >= 0;
+  const hasWhiteChest = () => ['bicolor', 'tabbyWhite', 'mainecoon'].indexOf(PAT()) >= 0;
+  const hasTabby = () => ['tabby', 'tabbyWhite', 'mainecoon'].indexOf(PAT()) >= 0;
+
+  // 缅因猫：整只猫等比放大一圈（含头/身体/四肢/尾巴），并同步修正坐标换算
+  const MC_GROW = 1.12;
+  const MC_PIVOT = { x: 190, y: 270 };       // viewBox 里的放大中心
+  const MC_TAIL_D = 'M 452 430 C 530 448 596 405 586 342 C 580 304 546 292 528 320';
+  const MC_TAIL_MARKS = [
+    'M 518 452 Q 540 448 552 432',
+    'M 568 402 Q 580 390 582 372',
+    'M 586 344 Q 588 328 578 316'
+  ];
+  // 耳尖直竖，而且比普通猫长一大截（顶端约两倍）；窗口顶部为此多留了一块透明区
+  const MC_EARS = {
+    L: 'M 244 154 C 232 110 250 44 283 6 C 285 1 290 2 293 9 C 310 44 314 74 316 90 C 342 112 366 124 376 130 C 352 150 322 160 244 154 Z',
+    Li: 'M 288 36 C 276 70 264 102 258 138 C 298 146 316 130 320 120 C 308 90 297 60 288 36 Z',
+    R: 'M 436 154 C 448 110 430 44 397 6 C 395 1 390 2 387 9 C 370 44 366 74 364 90 C 338 112 314 124 304 130 C 328 150 358 160 436 154 Z',
+    Ri: 'M 392 36 C 404 70 416 102 422 138 C 382 146 364 130 360 120 C 372 90 383 60 392 36 Z'
+  };
+  // 后爪：放大后外侧那只正好压在鼠标上，往里、往上收一点让开
+  const MC_FEET = { L: { cx: 238, cy: 497 }, R: { cx: 442, cy: 497 } };
+  const SHAPE_DEFAULT = (() => {
+    const earL = $('ear-L').children, earR = $('ear-R').children;
+    const bL = $('pawB-L'), bR = $('pawB-R');
+    return {
+      tailD: $('tail').querySelector('.tail-stroke').getAttribute('d'),
+      tailW: $('tail').querySelector('.tail-stroke').getAttribute('stroke-width'),
+      tailMarks: Array.from($('mark-tabby-tail').querySelectorAll('path'), (p) => p.getAttribute('d')),
+      earL: earL[0].getAttribute('d'), earLi: earL[1].getAttribute('d'),
+      earR: earR[0].getAttribute('d'), earRi: earR[1].getAttribute('d'),
+      footL: { cx: bL.getAttribute('cx'), cy: bL.getAttribute('cy'), t: bL.getAttribute('transform') },
+      footR: { cx: bR.getAttribute('cx'), cy: bR.getAttribute('cy'), t: bR.getAttribute('transform') }
+    };
+  })();
+  function applyBreedShape(pattern) {
+    const mc = pattern === 'mainecoon';
+    catScale = CAT_SCALE * (mc ? MC_GROW : 1);
+    catOffX = mc ? -(MC_GROW - 1) * MC_PIVOT.x : 0;
+    catOffY = mc ? -(MC_GROW - 1) * MC_PIVOT.y : 0;
+    $('cat-root').setAttribute('transform', mc
+      ? `translate(${MC_PIVOT.x} ${MC_PIVOT.y}) scale(${MC_GROW}) translate(${-MC_PIVOT.x} ${-MC_PIVOT.y}) scale(${CAT_SCALE})`
+      : `scale(${CAT_SCALE})`);
+
+    const tail = $('tail').querySelector('.tail-stroke');
+    tail.setAttribute('d', mc ? MC_TAIL_D : SHAPE_DEFAULT.tailD);
+    tail.setAttribute('stroke-width', mc ? '48' : SHAPE_DEFAULT.tailW);
+    Array.from($('mark-tabby-tail').querySelectorAll('path')).forEach((p, i) => {
+      p.setAttribute('d', mc ? MC_TAIL_MARKS[i] : SHAPE_DEFAULT.tailMarks[i]);
+    });
+    const earL = $('ear-L').children, earR = $('ear-R').children;
+    earL[0].setAttribute('d', mc ? MC_EARS.L : SHAPE_DEFAULT.earL);
+    earL[1].setAttribute('d', mc ? MC_EARS.Li : SHAPE_DEFAULT.earLi);
+    earR[0].setAttribute('d', mc ? MC_EARS.R : SHAPE_DEFAULT.earR);
+    earR[1].setAttribute('d', mc ? MC_EARS.Ri : SHAPE_DEFAULT.earRi);
+
+    // 后爪位置（缅因猫往里收，避开鼠标）
+    [['pawB-L', 'L'], ['pawB-R', 'R']].forEach(([id, side]) => {
+      const el = $(id), d = SHAPE_DEFAULT['foot' + side], m = MC_FEET[side];
+      el.setAttribute('cx', mc ? m.cx : d.cx);
+      el.setAttribute('cy', mc ? m.cy : d.cy);
+      el.setAttribute('transform', d.t);
+    });
+
+    // 缅因猫专属：白色胸口的细毛条
+    ['mc-fur-body'].forEach((id) => {
+      const el = $(id);
+      if (el) el.setAttribute('opacity', mc ? '1' : '0');
+    });
+  }
   // 爪子本色（白爪就是白，没设就跟着主毛色）
   const pawBase = () => settings.pawColor || settings.fur;
   // 爪子不描边：描边会在爪垫和腕垫之间显出一条接缝线
@@ -917,6 +1006,7 @@
     body.classList.toggle('green', !!settings.green);
     // 花纹图层
     const P = PAT();
+    applyBreedShape(P);
     const showMark = (id, on) => {
       const el = $(id);
       if (el) el.setAttribute('opacity', on ? '1' : '0');
