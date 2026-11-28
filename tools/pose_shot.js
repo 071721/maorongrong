@@ -26,8 +26,10 @@ app.whenReady().then(async () => {
   await win.loadFile(path.join(__dirname, '..', 'index.html'));
   await new Promise((r) => setTimeout(r, 900));
   if (pose !== 'none') {
+    const shut = process.env.POSE_EYES_SHUT === '1' ? ', true'
+      : (process.env.POSE_EYES_SHUT === '0' ? ', false' : '');
     await win.webContents.executeJavaScript(`window.__catPose && window.__catPose.${pose}` +
-      (pose === 'groom' ? "('L')" : '()'));
+      (pose === 'groom' ? `('L'${shut})` : '()'));
   }
   await new Promise((r) => setTimeout(r, 1000));   // 等姿势插值到位
   for (let i = 0; i < frames; i++) {
