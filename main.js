@@ -32,7 +32,7 @@ const DEFAULT_SETTINGS = {
   pattern: 'solid',        // 花纹：solid/paws/bicolor/tabby/tabbyWhite/calico/point
   fur2: '', fur3: '',      // 花纹色 / 三花的第二色（空=自动）
   earColor: '', earInner: '#d8a3ae', tailColor: '', pawColor: '',
-  pupilColor: '', pupilColorR: '', armEdge: 1,
+  pupilColor: '', pupilColorR: '', armEdge: 1, armEdgeColor: '',
   furCustoms: [],
   scale: 'normal',
   opacity: 100,
