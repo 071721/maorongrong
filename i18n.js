@@ -21,7 +21,7 @@
     fur: '毛色',
     pattern: '花纹', patternSolid: '纯色', patternPaws: '只把爪子改成白色',
     patternBicolor: '双色（白爪 + 白胸）', patternTabby: '虎斑（条纹）', patternTabbyWhite: '虎斑 + 白胸',
-    patternCalico: '三花（不规则色块）', patternPoint: '重点色（暹罗那种）', patternShaded: '渐层',
+    patternCalico: '三花（不规则色块）', patternPoint: '重点色（暹罗那种）',
     mainFur: '主毛色', earColor: '耳朵', earInner: '耳朵内侧', tailColor: '尾巴', pawColor: '爪子',
     leftEye: '左边眼睛', rightEye: '右边眼睛', leftPupil: '左边瞳孔', rightPupil: '右边瞳孔',
     saveFur: '保存为我的毛色', furNamePh: '名字，比如：咪咪', save: '保存',
@@ -110,7 +110,7 @@
     fur: '毛色',
     pattern: '花紋', patternSolid: '純色', patternPaws: '只把爪子改成白色',
     patternBicolor: '雙色（白爪 + 白胸）', patternTabby: '虎斑（條紋）', patternTabbyWhite: '虎斑 + 白胸',
-    patternCalico: '三花（不規則色塊）', patternPoint: '重點色（暹羅那種）', patternShaded: '漸層',
+    patternCalico: '三花（不規則色塊）', patternPoint: '重點色（暹羅那種）',
     mainFur: '主毛色', earColor: '耳朵', earInner: '耳朵內側', tailColor: '尾巴', pawColor: '爪子',
     leftEye: '左邊眼睛', rightEye: '右邊眼睛', leftPupil: '左邊瞳孔', rightPupil: '右邊瞳孔',
     saveFur: '儲存為我的毛色', furNamePh: '名字，例如：咪咪', save: '儲存',
@@ -199,7 +199,7 @@
     fur: '毛色',
     pattern: '柄（模様）', patternSolid: '単色', patternPaws: '足だけ白',
     patternBicolor: '2色（白い足＋白い胸）', patternTabby: 'トラ縞', patternTabbyWhite: 'トラ縞＋白い胸',
-    patternCalico: '三毛（不規則なぶち）', patternPoint: 'ポイントカラー（シャム風）', patternShaded: 'グラデーション',
+    patternCalico: '三毛（不規則なぶち）', patternPoint: 'ポイントカラー（シャム風）',
     mainFur: 'メインの毛色', earColor: '耳', earInner: '耳の内側', tailColor: 'しっぽ', pawColor: '足先',
     leftEye: '左目', rightEye: '右目', leftPupil: '左の瞳', rightPupil: '右の瞳',
     saveFur: 'マイ毛色として保存', furNamePh: '名前（例：ミミ）', save: '保存',
@@ -288,7 +288,7 @@
     fur: 'Fur',
     pattern: 'Pattern', patternSolid: 'Solid', patternPaws: 'White paws only',
     patternBicolor: 'Two-tone (white paws + chest)', patternTabby: 'Tabby (stripes)', patternTabbyWhite: 'Tabby + white chest',
-    patternCalico: 'Calico (patches)', patternPoint: 'Pointed (Siamese)', patternShaded: 'Shaded',
+    patternCalico: 'Calico (patches)', patternPoint: 'Pointed (Siamese)',
     mainFur: 'Main fur', earColor: 'Ears', earInner: 'Inner ears', tailColor: 'Tail', pawColor: 'Paws',
     leftEye: 'Left eye', rightEye: 'Right eye', leftPupil: 'Left pupil', rightPupil: 'Right pupil',
     saveFur: 'Save as my fur', furNamePh: 'Name, e.g. Mimi', save: 'Save',
@@ -377,7 +377,7 @@
     fur: '털색',
     pattern: '무늬', patternSolid: '단색', patternPaws: '발만 흰색',
     patternBicolor: '투톤 (흰 발 + 흰 가슴)', patternTabby: '태비 (줄무늬)', patternTabbyWhite: '태비 + 흰 가슴',
-    patternCalico: '삼색 (불규칙 무늬)', patternPoint: '포인트 컬러 (샴)', patternShaded: '그라데이션',
+    patternCalico: '삼색 (불규칙 무늬)', patternPoint: '포인트 컬러 (샴)',
     mainFur: '메인 털색', earColor: '귀', earInner: '귀 안쪽', tailColor: '꼬리', pawColor: '발',
     leftEye: '왼쪽 눈', rightEye: '오른쪽 눈', leftPupil: '왼쪽 동공', rightPupil: '오른쪽 동공',
     saveFur: '내 털색으로 저장', furNamePh: '이름 (예: 미미)', save: '저장',
@@ -454,15 +454,15 @@
 
   const FUR = {
     'zh-CN': ['黑猫', '奶牛猫', '橘猫', '狸花猫', '三花猫', '白猫',
-      '蓝灰猫', '灰白猫', '橘白猫', '奶油猫', '银渐层', '暹罗猫'],
+      '蓝灰猫', '汤姆猫', '橘白猫', '奶油猫', '银渐层', '暹罗猫'],
     'zh-TW': ['黑貓', '乳牛貓', '橘貓', '狸花貓', '三花貓', '白貓',
-      '藍灰貓', '灰白貓', '橘白貓', '奶油貓', '銀漸層', '暹羅貓'],
+      '藍灰貓', '湯姆貓', '橘白貓', '奶油貓', '銀漸層', '暹羅貓'],
     ja: ['黒猫', 'ぶち猫', '茶トラ', 'サバトラ', '三毛猫', '白猫',
-      'ブルーグレー', 'グレー白', '茶白', 'クリーム', 'シルバーシャドウ', 'シャム'],
+      'ブルーグレー', 'トム', '茶白', 'クリーム', 'シルバーシャドウ', 'シャム'],
     en: ['Black', 'Tuxedo', 'Orange tabby', 'Brown tabby', 'Calico', 'White',
-      'Blue gray', 'Gray white', 'Orange white', 'Cream', 'Silver shaded', 'Siamese'],
+      'Blue gray', 'Tom', 'Orange white', 'Cream', 'Silver shaded', 'Siamese'],
     ko: ['검은 고양이', '젖소 고양이', '치즈태비', '브라운 태비', '삼색이', '흰 고양이',
-      '블루 그레이', '그레이 화이트', '치즈 화이트', '크림', '실버 쉐이드', '샴']
+      '블루 그레이', '톰', '치즈 화이트', '크림', '실버 쉐이드', '샴']
   };
 
 

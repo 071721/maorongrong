@@ -19,6 +19,7 @@
     fur: '#1c1c1c', iris: '#c9d97d', irisR: '#c9d97d', oddEyes: false, furName: '黑猫',
     pattern: 'solid', fur2: '', fur3: '', earColor: '', earInner: '#d8a3ae',
     tailColor: '', pawColor: '', pupilColor: '', pupilColorR: '', furCustoms: [],
+    armEdge: 1,             // 手臂浅色描边强度，纯色毛可压低
     glintShow: true, glintX: -100, glintY: -45, glintSize: 100,
     opacity: 100, scale: 'normal', sleepMin: 5, whiteEdge: true,
     showKeyboard: true, showMouse: true, mouseLeft: true,
@@ -330,7 +331,7 @@
     const d = `M ${s.x} ${s.y} C ${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
     ARM[side].edge.setAttribute('d', d);
     ARM[side].body.setAttribute('d', d);
-    ARM[side].edge.style.opacity = '1';
+    ARM[side].edge.style.opacity = '';   // 交给 --arm-edge-opacity 控制，纯色毛不显手臂边
     ARM[side].body.style.opacity = '1';
     // 抬起来的爪子压在胸前／脸上，黑对黑会糊成一片：这条腿整体提亮一档（像在身体前面），
     // 再加一圈很淡的轮廓光，才能看出是"抬起来的爪子在前面"。
@@ -508,6 +509,9 @@
     const torsoT = `translate(${torso.tx.toFixed(2)} 0) translate(${px} ${py}) `
       + `rotate(${torso.rot.toFixed(2)}) scale(${torso.sx.toFixed(3)} 1) translate(${-px} ${-py})`;
     $('torso').setAttribute('transform', torsoT);
+    // 三花色块画在前肢之上，跟着躯干一起转，才不会和身体错位
+    const calicoFront = $('marks-body-front');
+    if (calicoFront) calicoFront.setAttribute('transform', torsoT);
 
     // ---- 头在身体之上再转一点（像真的扭头看键） ----
     // 睡着：整颗头往一侧歪下去、还带一点呼吸起伏；舔毛：低头去够爪子
@@ -885,6 +889,7 @@
     root.style.setProperty('--ear-inner', settings.earInner || '#d8a3ae');
     root.style.setProperty('--tail', settings.tailColor || fur);
     root.style.setProperty('--paw', pawBase());
+    root.style.setProperty('--arm-edge-opacity', String(settings.armEdge == null ? 1 : settings.armEdge));
     root.style.setProperty('--pupil', settings.pupilColor || '#111111');
     root.style.setProperty('--pupil-r', settings.pupilColorR || settings.pupilColor || '#111111');
     root.style.setProperty('--iris', settings.iris);
@@ -907,8 +912,6 @@
     showMark('mark-calico-body', P === 'calico');
     showMark('mark-calico-head', P === 'calico');
     showMark('mark-point-head', P === 'point');
-    showMark('mark-shaded-body', P === 'shaded');
-    showMark('mark-shaded-head', P === 'shaded');
     // 后爪跟着爪色走；白爪品种描一圈灰边
     for (const id of ['pawB-L', 'pawB-R']) {
       const el = $(id);

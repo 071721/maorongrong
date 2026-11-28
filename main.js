@@ -29,10 +29,10 @@ const DEFAULT_SETTINGS = {
   // 外观
   lang: 'zh-CN',
   fur: '#1c1c1c', iris: '#c9d97d', irisR: '#c9d97d', oddEyes: false, furName: '黑猫',
-  pattern: 'solid',        // 花纹：solid/paws/bicolor/tabby/tabbyWhite/calico/point/shaded
+  pattern: 'solid',        // 花纹：solid/paws/bicolor/tabby/tabbyWhite/calico/point
   fur2: '', fur3: '',      // 花纹色 / 三花的第二色（空=自动）
   earColor: '', earInner: '#d8a3ae', tailColor: '', pawColor: '',
-  pupilColor: '', pupilColorR: '',
+  pupilColor: '', pupilColorR: '', armEdge: 1,
   furCustoms: [],
   scale: 'normal',
   opacity: 100,

@@ -26,6 +26,9 @@ assets/paw-right.png
 /品种预览.png
 /效果图*.png
 
+# WorkBuddy 会话数据，不属于程序
+.workbuddy/
+
 # 系统与日志
 .DS_Store
 Thumbs.db
