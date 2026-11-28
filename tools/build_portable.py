@@ -144,6 +144,20 @@ def main():
             "4. 设置存在 C:\\Users\\你的用户名\\AppData\\Roaming\\desktop-cat\\cat-settings.json\n"
             "   换新版本时这个文件不会被动，设置不会丢。\n"
             "5. 更新：把新的 app 文件夹里的东西覆盖到 resources\\app\\ 即可。\n"
+            "6. 双击 exe 完全没反应（无窗口无报错）：先试 Fix ACL and Run.bat。\n"
+            "   有些 Win11 25H2 的受限目录缺少 AppContainer 读取权限，\n"
+            "   Electron 子进程会静默崩溃；这个 bat 会补权限再启动。\n"
+        )
+
+    # 受限目录兜底启动器：补 AppContainer 读取权限再启动，清掉 ELECTRON_RUN_AS_NODE 污染。
+    # 文件名与内容保持 ASCII，避免批处理编码问题；exe 用通配符匹配，不用写中文名。
+    fixer = os.path.join(OUT, "Fix ACL and Run.bat")
+    with open(fixer, "w", encoding="ascii", newline="\r\n") as f:
+        f.write(
+            "@echo off\r\n"
+            "set ELECTRON_RUN_AS_NODE=\r\n"
+            "icacls \"%~dp0.\" /grant *S-1-15-2-2:(OI)(CI)(RX) /T /C /Q >nul 2>&1\r\n"
+            "for %%f in (\"%~dp0*.exe\") do if /i not \"%%~nxf\"==\"electron.exe\" start \"\" \"%%f\" %*\r\n"
         )
 
     total = 0
