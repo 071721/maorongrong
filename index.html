@@ -22,7 +22,7 @@
   html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
   body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; user-select: none; }
   body.green { background: #00b140; }
-  #stage { position: absolute; inset: 0; }
+  .pet-stage { position: absolute; inset: 0; }
   svg { width: 100%; height: 100%; overflow: visible; }
 
   /* 毛色统一用 CSS 变量，方便 15 色 + 自定义调色 */
@@ -42,6 +42,8 @@
 
   #zzz { opacity: 0; transition: opacity .3s ease; }
   body.sleeping #zzz { opacity: 1; animation: zzz-rise 2.2s ease-in-out infinite; }
+  #cg-zzz { opacity: 0; transition: opacity .3s ease; }
+  body.sleeping #cg-zzz { opacity: 1; animation: zzz-rise 2.2s ease-in-out infinite; }
   @keyframes zzz-rise {
     0%   { transform: translate(0, 6px); opacity: 0; }
     30%  { opacity: 1; }
@@ -49,8 +51,8 @@
   }
 
   /* 道具（键盘/鼠标）显隐 */
-  #keyboard, #mouse { transition: opacity .22s ease; }
-  #keyboard.hide, #mouse.hide { opacity: 0; }
+  #keyboard, #mouse, #cg-keyboard, #cg-mouse { transition: opacity .22s ease; }
+  #keyboard.hide, #mouse.hide, #cg-keyboard.hide, #cg-mouse.hide { opacity: 0; }
 
   /* 键帽是透视多边形：按下时下沉一点，填充色由 JS 改 */
   .key .top { transition: fill .08s ease, transform .06s ease; }
@@ -97,7 +99,7 @@
   <div id="typed"></div>
   <div id="badge">隐私</div>
 
-  <div id="stage">
+  <div id="pet-cat" class="pet-stage">
   <svg viewBox="0 0 380 500" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <filter id="whiteEdge" x="-25%" y="-25%" width="150%" height="150%">
@@ -320,6 +322,80 @@
   </svg>
   </div>
 
+  <!-- 柯基（v0.3 第二宠物，验证 Runtime 通用性）：同一块 380×500 画布，共用键位几何 -->
+  <div id="pet-corgi" class="pet-stage" style="display:none">
+  <svg viewBox="0 0 380 500" xmlns="http://www.w3.org/2000/svg">
+    <g id="cg-props">
+      <g id="cg-keyboard"></g>
+      <g id="cg-mouse"></g>
+    </g>
+    <g id="cg-root" transform="scale(0.55)">
+      <g id="cg-torso">
+        <g id="cg-tail">
+          <ellipse cx="472" cy="470" rx="28" ry="22" fill="#e29a4e" stroke="#cf8440" stroke-width="3"/>
+        </g>
+        <g id="cg-feet">
+          <ellipse id="cg-pawB-L" cx="216" cy="512" rx="38" ry="23" transform="rotate(-58 216 512)" fill="#f7f2e8"/>
+          <ellipse id="cg-pawB-R" cx="464" cy="512" rx="38" ry="23" transform="rotate(58 464 512)" fill="#f7f2e8"/>
+        </g>
+        <g id="cg-bodyg">
+          <!-- 柯基面包身体：比头宽一截，才是小短腿柯基不是雪人 -->
+          <path fill="#e29a4e" d="M 340 300 C 410 300 456 326 462 380 C 468 422 460 474 440 506 C 424 530 396 542 360 544 C 350 546 330 546 320 544 C 284 542 256 530 240 506 C 220 474 212 422 218 380 C 224 326 270 300 340 300 Z"/>
+          <path fill="#f7f2e8" d="M 340 308 C 366 310 380 326 382 360 C 384 396 378 436 369 458 C 362 472 352 476 340 476 C 328 476 318 472 311 458 C 302 436 296 396 298 360 C 300 326 314 310 340 308 Z"/>
+        </g>
+      </g>
+      <g id="cg-arms" stroke="none">
+        <path id="cg-armL-body" d="M 270 432 C 268 474 274 528 282 559" fill="none" stroke="#f7f2e8" stroke-width="34" stroke-linecap="round"/>
+        <ellipse id="cg-pawL" cx="282" cy="559" rx="30" ry="17" fill="#f7f2e8"/>
+        <path id="cg-armR-body" d="M 410 432 C 412 474 406 528 398 559" fill="none" stroke="#f7f2e8" stroke-width="34" stroke-linecap="round"/>
+        <ellipse id="cg-pawR" cx="398" cy="559" rx="30" ry="17" fill="#f7f2e8"/>
+      </g>
+      <g id="cg-head">
+        <g id="cg-earL">
+          <path fill="#e29a4e" d="M 256 142 C 246 96 256 48 280 32 C 300 46 314 88 318 132 C 300 146 276 150 256 142 Z"/>
+          <path fill="#d8a3ae" opacity=".85" d="M 272 122 C 269 98 274 68 282 58 C 290 68 297 92 300 112 C 292 119 281 123 272 122 Z"/>
+        </g>
+        <g id="cg-earR">
+          <path fill="#e29a4e" d="M 424 142 C 434 96 424 48 400 32 C 380 46 366 88 362 132 C 380 146 404 150 424 142 Z"/>
+          <path fill="#d8a3ae" opacity=".85" d="M 408 122 C 411 98 406 68 398 58 C 390 68 383 92 380 112 C 388 119 399 123 408 122 Z"/>
+        </g>
+        <path fill="#e29a4e" d="M 340 92 C 420 92 448 140 448 196 C 448 252 404 288 340 288 C 276 288 232 252 232 196 C 232 140 260 92 340 92 Z"/>
+        <!-- 额头小白斑：短水滴形，只到眼睛上方，不是独角 -->
+        <path fill="#f7f2e8" d="M 340 96 C 333 112 330 132 332 152 C 334 166 346 166 348 152 C 350 132 347 112 340 96 Z" opacity=".95"/>
+        <g id="cg-eyeL">
+          <circle cx="298" cy="196" r="15" fill="#2e2620"/>
+          <g id="cg-glintL"><circle cx="293.5" cy="191.5" r="5" fill="#ffffff" opacity=".9"/></g>
+        </g>
+        <g id="cg-eyeR">
+          <circle cx="382" cy="196" r="15" fill="#2e2620"/>
+          <g id="cg-glintR"><circle cx="377.5" cy="191.5" r="5" fill="#ffffff" opacity=".9"/></g>
+        </g>
+        <!-- 白口鼻 + 鼻嘴 -->
+        <ellipse cx="340" cy="242" rx="44" ry="26" fill="#f7f2e8"/>
+        <path d="M 326 232 L 354 232 L 340 246 Z" fill="#3a2f28"/>
+        <path d="M 340 246 Q 340 256 328 254 M 340 246 Q 340 256 352 254" stroke="#5b4a3a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      </g>
+      <g id="cg-tongue" transform="translate(340 268)" opacity="0">
+        <path d="M -9 0 C -12 10 -7 20 0 20 C 7 20 12 10 9 0 Z" fill="#e8889b"/>
+      </g>
+    </g>
+    <g id="cg-zzz" fill="#5a6670" font-family="Segoe UI, sans-serif" font-weight="700">
+      <text x="278" y="70" font-size="12">z</text>
+      <text x="292" y="56" font-size="16">Z</text>
+      <text x="310" y="38" font-size="20">Z</text>
+    </g>
+  </svg>
+  </div>
+
+  <!-- v0.3 平台脚本（顺序敏感：共享常量 → 核心 → 服务 → 适配器 → 宿主 → 入口） -->
+  <script src="src/shared/event-types.js"></script>
+  <script src="src/renderer/core/event-bus.js"></script>
+  <script src="src/renderer/core/animation-scheduler.js"></script>
+  <script src="src/renderer/core/pet-runtime.js"></script>
+  <script src="src/renderer/services/keyboard-props.js"></script>
+  <script src="src/renderer/adapters/cat/cat-adapter.js"></script>
+  <script src="src/renderer/adapters/corgi/corgi-adapter.js"></script>
+  <script src="src/renderer/core/pet-host.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

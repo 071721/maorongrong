@@ -1,9 +1,15 @@
-/* 仅用于本地验证：给 index.html 一个假的 window.cat，用指定参数离屏渲染猫，
-   用来检查眼睛高光的夹取/大小。用法:
-   electron tools/glint_shot.js gx gy size out.png  */
+/* 仅用于本地验证：给 index.html 一个假的 window.cat，用指定参数离屏渲染宠物。
+   v0.3 渲染端需要 onPetLoad 才会挂载宠物；TEST_MANIFEST 可指定 adapter。
+   挂载后可用 window.__emitEvent(event) 注入标准事件（模拟打字等）。 */
 const { contextBridge } = require('electron');
 const p = JSON.parse(process.env.TEST_PROPS || '{}');
+const manifest = JSON.parse(process.env.TEST_MANIFEST ||
+  '{"manifestVersion":1,"id":"official.cat.default","name":{"zh-CN":"毛茸茸"},"version":"1.0.0","author":"t","runtime":{"adapter":"cat","minVersion":"0.3.0"},"appearance":{"type":"svg"},"animations":{"idle":{"type":"native"}},"capabilities":["keyboard.activity"]}');
 const noop = () => {};
+let eventCb = null;
+contextBridge.exposeInMainWorld('__test', {
+  emitEvent: (json) => { if (eventCb) { try { eventCb(JSON.parse(json)); } catch (e) { console.error(e); } } }
+});
 contextBridge.exposeInMainWorld('cat', {
   getSettings: (cb) => cb(Object.assign({
     fur: '#1c1c1c', iris: '#c9d97d', irisR: '#c9d97d', oddEyes: false,
@@ -14,6 +20,9 @@ contextBridge.exposeInMainWorld('cat', {
     kbColor: '#33363a', kbHiColor: '#f2a851', mouseColor: '#f4f0e1', mouseHiColor: '#f0a35a',
     privacy: false, showTypedLetter: true, privacyBadge: true, lock: false, green: false
   }, p)),
-  onState: noop, onKey: noop, onKeyError: noop, onWheel: noop, onMouseMove: noop,
-  setInteractive: noop, openSettings: noop, dragBegin: noop, dragEnd: noop
+  onState: noop, onKeyError: noop, onShortcut: noop, onVisibility: noop,
+  onEvent: (cb) => { eventCb = cb; },
+  onPetLoad: (cb) => setTimeout(() => cb({ manifest }), 50),
+  setInteractive: noop, openSettings: noop, dragBegin: noop, dragEnd: noop,
+  checkUpdate: noop, saveSettings: noop, setSetting: noop, quit: noop
 });

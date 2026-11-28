@@ -1,10 +1,12 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+// v0.3：保留 window.cat 兼容层；新增 onEvent（标准事件流）与 onPetLoad（宠物装载）
 contextBridge.exposeInMainWorld('cat', {
-  onKey: (cb) => ipcRenderer.on('key', (_e, payload) => cb(payload)),
+  // ---- v0.3 标准事件与宠物 ----
+  onEvent: (cb) => ipcRenderer.on('platform:event', (_e, event) => cb(event)),
+  onPetLoad: (cb) => ipcRenderer.on('pet:load', (_e, data) => cb(data)),
+  // ---- 旧通道（兼容层；部分设置窗口仍在用） ----
   onKeyError: (cb) => ipcRenderer.on('key-error', (_e, msg) => cb(msg)),
-  onWheel: (cb) => ipcRenderer.on('wheel', (_e) => cb()),
-  onMouseMove: (cb) => ipcRenderer.on('mouse-move', (_e, p) => cb(p)),
   onShortcut: (cb) => ipcRenderer.on('shortcut', (_e, action) => cb(action)),
   onState: (cb) => ipcRenderer.on('settings-state', (_e, state) => cb(state)),
   onVisibility: (cb) => ipcRenderer.on('visibility', (_e, v) => cb(v)),
