@@ -315,7 +315,14 @@ function createSettingsWindow() {
   settingsWin.webContents.on('did-finish-load', () => {
     settingsWin.webContents.send(CH.SETTINGS_DATA, settings);
   });
-  settingsWin.on('closed', () => { settingsWin = null; });
+  settingsWin.on('closed', () => {
+    settingsWin = null;
+    // P0-1：设置窗口关闭后同步清空 InputManager 里的引用，别让它拿着已销毁窗口的旧引用。
+    if (input) input.setWindows({ settingsWin: null });
+  });
+  // P0-1：设置窗口创建后立刻同步给 InputManager——settingsFocused() 靠这个引用判断焦点，
+  // 不同步的话（v0.3.0 的 bug）在设置窗口里打字会让宠物跟着一起敲键盘。
+  if (input) input.setWindows({ settingsWin });
 }
 
 function broadcast(data) {
@@ -436,16 +443,68 @@ function refreshTrayMenu() {
   ]));
 }
 
-// 切换宠物：托盘菜单 -> PetPackageManager 记录 -> 向渲染层下发新 manifest
+// 切换宠物：托盘菜单 -> PetPackageManager 记录 -> 向渲染层下发新 manifest。
+// P1-1：activePetId 不再立即写盘（persist:false），等渲染层回报装载成功后才
+// saveInstalled()；失败则 revertActive 回滚，并重发上一只宠物的 manifest。
+let pendingPetSwitch = null;   // { prevId, newId, resent } 当前未确认的切换
+let petLoadFailRetried = null; // 启动首装失败后已重发过一次备胎，防止两个坏宠物互踢死循环
 function switchPet(id) {
   if (!petManager) return;
-  const active = petManager.setActive(id);
+  const prevId = petManager.activeId;
+  const active = petManager.setActive(id, { persist: false });
   if (!active) return;
+  pendingPetSwitch = { prevId, newId: id, resent: false };
   if (win && !win.isDestroyed()) {
     win.webContents.send(CH.PET_LOAD, { manifest: active.manifest });
+  } else {
+    // 窗口不在（比如托盘切换时窗口被销毁）：没有渲染层确认，直接按成功处理
+    pendingPetSwitch = null;
+    petManager.saveInstalled();
   }
   refreshTrayMenu();
 }
+
+// 渲染层装载结果回报：成功才持久化；失败回滚激活记录并重发上一只宠物
+ipcMain.on(CH.PET_LOAD_RESULT, (_event, res) => {
+  if (!petManager) return;
+  const ok = !!(res && res.ok);
+  const id = res && typeof res.id === 'string' ? res.id : null;
+  const pending = pendingPetSwitch;
+
+  // 切换流程中的确认：只有目标宠物本人回报成功才持久化
+  if (pending && ok && id === pending.newId) {
+    pendingPetSwitch = null;
+    petManager.saveInstalled();
+    refreshTrayMenu();
+    return;
+  }
+  // 切换流程中的失败：回滚激活记录；渲染层没自己回滚成功的话，重发上一只宠物
+  if (pending && !ok) {
+    petManager.revertActive(pending.prevId);
+    pendingPetSwitch = null;
+    refreshTrayMenu();
+    if (!res.rolledBack && !pending.resent && win && !win.isDestroyed()) {
+      pending.resent = true;
+      const prev = petManager.getActive();
+      if (prev) win.webContents.send(CH.PET_LOAD, { manifest: prev.manifest });
+    }
+    return;
+  }
+  // 渲染层自己回滚成功（ok 但 id 不是切换目标）：写盘固化回滚结果
+  if (ok) {
+    petManager.saveInstalled();
+    return;
+  }
+  // 启动首装失败（不在切换流程里）：激活 ID 不应指向装载失败的宠物，
+  // 换一只备胎重发一次；只重发一次，避免两只坏宠物互踢。
+  if (id && petManager.activeId === id && petLoadFailRetried !== id) {
+    petLoadFailRetried = id;
+    const fb = petManager.revertActive(null);
+    if (fb && fb.manifest.id !== id && win && !win.isDestroyed()) {
+      win.webContents.send(CH.PET_LOAD, { manifest: fb.manifest });
+    }
+  }
+});
 
 function togglePrivacy() {
   settings.privacy = !settings.privacy;
@@ -471,24 +530,41 @@ eventBus.onAny((event) => {
 });
 
 function registerIpc() {
-  ipcMain.on(CH.SET_INTERACTIVE, (_event, interactive) => {
+  // 发送者校验：只接受本应用两个窗口的 webContents 发来的 IPC。
+  // 外部页面/其它窗口无法通过这两个通道控制宠物或改设置。
+  const senderOk = (e) => {
+    const wc = e && e.sender;
+    if (!wc || wc.isDestroyed()) return false;
+    if (win && !win.isDestroyed() && wc === win.webContents) return true;
+    if (settingsWin && !settingsWin.isDestroyed() && wc === settingsWin.webContents) return true;
+    return false;
+  };
+  const guard = (handler) => (event, ...args) => {
+    if (!senderOk(event)) {
+      console.warn('[ipc] 拒绝来自未知发送者的请求:', event && event.type);
+      return;
+    }
+    handler(event, ...args);
+  };
+
+  ipcMain.on(CH.SET_INTERACTIVE, guard((_event, interactive) => {
     if (!win || win.isDestroyed()) return;
     if (settings.lock) { win.setIgnoreMouseEvents(true, { forward: true }); return; }
     win.setIgnoreMouseEvents(interactive !== true, { forward: true });
-  });
+  }));
 
-  ipcMain.on(CH.SET_SETTING, (_event, key, value) => {
+  ipcMain.on(CH.SET_SETTING, guard((_event, key, value) => {
     const clean = sanitizeSettings({ [String(key == null ? '' : key)]: value });
     if (Object.keys(clean).length) applySettings(clean);
-  });
-  ipcMain.on(CH.SAVE_SETTINGS, (_event, data) => saveSettings(sanitizeSettings(data)));
-  ipcMain.on(CH.APPLY_SETTINGS, (_event, data) => {
+  }));
+  ipcMain.on(CH.SAVE_SETTINGS, guard((_event, data) => saveSettings(sanitizeSettings(data))));
+  ipcMain.on(CH.APPLY_SETTINGS, guard((_event, data) => {
     const clean = sanitizeSettings(data);
     if (Object.keys(clean).length) applySettings(clean);
-  });
-  ipcMain.on(CH.CLOSE_SETTINGS, () => { if (settingsWin && !settingsWin.isDestroyed()) settingsWin.close(); });
-  ipcMain.on(CH.OPEN_SETTINGS, () => createSettingsWindow());
-  ipcMain.on(CH.REGISTER_SHORTCUT, (_event, acc) => {
+  }));
+  ipcMain.on(CH.CLOSE_SETTINGS, guard(() => { if (settingsWin && !settingsWin.isDestroyed()) settingsWin.close(); }));
+  ipcMain.on(CH.OPEN_SETTINGS, guard(() => createSettingsWindow()));
+  ipcMain.on(CH.REGISTER_SHORTCUT, guard((_event, acc) => {
     const prev = settings.privacyShortcut;
     const next = String(acc || '').trim().slice(0, 48);
     // 先校验快捷键格式，别把乱字符串喂给 globalShortcut
@@ -507,25 +583,25 @@ function registerIpc() {
     saveSettings({ privacyShortcut: settings.privacyShortcut });
     broadcast(settings);
     refreshTrayMenu();
-  });
+  }));
 
   // 猫窗口拖动：按下猫身时记录起点（用全局物理坐标）
-  ipcMain.on(CH.DRAG_BEGIN, () => { if (input) input.beginPetDrag(); });
-  ipcMain.on(CH.DRAG_END, () => {
+  ipcMain.on(CH.DRAG_BEGIN, guard(() => { if (input) input.beginPetDrag(); }));
+  ipcMain.on(CH.DRAG_END, guard(() => {
     if (input) input.endPetDrag();
     clearTimeout(posSaveTimer);
     rememberWinPos();
-  });
+  }));
 
-  ipcMain.on(CH.DRAG_SETTINGS, () => { if (input) input.beginSettingsDrag(); });
+  ipcMain.on(CH.DRAG_SETTINGS, guard(() => { if (input) input.beginSettingsDrag(); }));
 
-  ipcMain.on(CH.CHECK_UPDATE, () => checkUpdate());
-  ipcMain.on(CH.OPEN_FEEDBACK, () => shell.openExternal(REPO_URL + '/issues'));
-  ipcMain.on(CH.APP_QUIT, () => app.quit());
+  ipcMain.on(CH.CHECK_UPDATE, guard(() => checkUpdate()));
+  ipcMain.on(CH.OPEN_FEEDBACK, guard(() => shell.openExternal(REPO_URL + '/issues')));
+  ipcMain.on(CH.APP_QUIT, guard(() => app.quit()));
 
   // ================= 配置导入导出 =================
   // 导出整套设置为 JSON（可发给朋友）；导入时过白名单，只接受认识的字段。
-  ipcMain.handle(CH.EXPORT_CONFIG, async () => {
+  ipcMain.handle(CH.EXPORT_CONFIG, guard(async () => {
     try {
       const r = await dialog.showSaveDialog(settingsWin && !settingsWin.isDestroyed() ? settingsWin : undefined, {
         title: tr('cfgExportTitle'),
@@ -543,8 +619,8 @@ function registerIpc() {
     } catch (e) {
       return { ok: false, error: String(e && e.message ? e.message : e) };
     }
-  });
-  ipcMain.handle(CH.IMPORT_CONFIG, async () => {
+  }));
+  ipcMain.handle(CH.IMPORT_CONFIG, guard(async () => {
     try {
       const r = await dialog.showOpenDialog(settingsWin && !settingsWin.isDestroyed() ? settingsWin : undefined, {
         title: tr('cfgImportTitle'),
@@ -563,8 +639,8 @@ function registerIpc() {
     } catch (e) {
       return { ok: false, error: String(e && e.message ? e.message : e) };
     }
-  });
-  ipcMain.handle(CH.GET_TYPING_COUNT, () => ({ count: typeCount, enabled: !!settings.typingStats }));
+  }));
+  ipcMain.handle(CH.GET_TYPING_COUNT, guard(() => ({ count: typeCount, enabled: !!settings.typingStats })));
 }
 
 // 位置记忆：猫下次打开还要在原地（多显示器下按最近显示器恢复）

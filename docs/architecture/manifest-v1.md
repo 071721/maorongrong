@@ -35,11 +35,36 @@
 | runtime.minVersion | 是 | 最低运行时版本 |
 | appearance | 是 | `type: svg`；内置宠物的画布在应用 index.html |
 | animations | 是 | 声明动画名与类型；v0.3 只支持 `type: "native"`（Adapter 内置实现） |
-| behaviors | 否 | 行为参数入口（behaviors/default.json） |
+| behaviors | 否 | 行为参数入口（behaviors/default.json）。**v0.3 预留**：字段会被校验（路径安全），但 Runtime 不加载执行；内置宠物的行为参数仍硬编码在 Adapter 里，接入计划见下 |
 | capabilities | 是 | 申请的能力，白名单见下 |
 
 合法动画名：`idle / typing / blink / sleep / groom / happy / wheel`。
 合法能力：`keyboard.activity / mouse.position / mouse.interaction`。
+
+## capabilities 的执行状态（v0.3.1）
+
+capabilities 不再只是声明：PetHost 在分发标准事件前会按 manifest.capabilities
+**门控**，未申请能力的宠物收不到相应事件。事件类型到能力的映射
+（src/shared/event-types.js `capabilityFor()`）：
+
+| 标准事件 | 所需 capability |
+| --- | --- |
+| `keyboard.activity` | `keyboard.activity` |
+| `mouse.moved` | `mouse.position` |
+| `mouse.wheel` | `mouse.interaction` |
+| `pet.clicked` / `pet.dragged` | `mouse.interaction` |
+| `runtime.*`（生命周期/可见性） | 无需申请，始终允许 |
+
+v0.3 内置宠物申请了全部三项，行为不变。这是能力系统的第一步；
+文件系统、网络、剪贴板等更高风险能力仍属预留，不在 v0.3 实现。
+
+## 预留功能（v0.3 未接入，仅为后续版本留位）
+
+- **behaviors/default.json**：内置宠物的行为参数（睡眠/眨眼/舔毛阈值等）目前
+  硬编码在各自 Adapter 中；manifest 里的 behaviors.entry 会被校验路径安全性，
+  但 Runtime 不会读取执行。参数外置计划在 v0.4 与宠物包格式一起落地。
+- **第三方宠物包**（.mrpet）与插件系统：未开发。当前只有 `pets/official/*`
+  内置宠物，事件隐私边界与能力门控已提前就位，为 v0.4 铺路。
 
 ## 校验（src/shared/pet-schema.js，主进程）
 

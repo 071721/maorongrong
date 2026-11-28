@@ -7,7 +7,7 @@
 
 | 类别 | 事件 | payload | 说明 |
 | --- | --- | --- | --- |
-| Keyboard | `keyboard.activity` | `{ hand, keyCategory, name, state }` | 键盘活动；`name` 仅服务于内置宠物的视觉反馈 |
+| Keyboard | `keyboard.activity` | 内部事件：`{ hand, keyCategory, name, state }`；通用事件：`{ hand, keyCategory, state }` | 键盘活动；`name` 仅官方内置宠物可见 |
 | Mouse | `mouse.moved` | `{ x, y, sx, sy, sw, sh }` | 窗口内局部坐标 + 所在屏幕工作区信息 |
 | Mouse | `mouse.wheel` | `{}` | 滚轮 |
 | Runtime | `runtime.visibility` | `{ visible }` | 窗口显隐（暂停/恢复渲染循环） |
@@ -16,8 +16,24 @@
 
 ```json
 { "type": "keyboard.activity", "timestamp": 1795850000000,
-  "source": "platform", "payload": { "hand": "left", "keyCategory": "letter" } }
+  "source": "platform", "payload": { "hand": "left", "keyCategory": "letter", "state": "down" } }
 ```
+
+## 内部事件 vs 通用事件（P0-2 边界）
+
+`keyboard.activity` 存在两种形态：
+
+- **通用事件**（所有宠物）：`payload = { hand, keyCategory, state }`。第三方实现
+  只知道「左手按了一个字母键」，拿不到具体按键。
+- **内部事件**（官方内置宠物）：额外带 `name`（具体按键名）。只有 id 以
+  `official.` 开头的宠物在键帽高亮、弹出按键等视觉反馈里使用。
+
+边界由 **PetHost 在分发前强制执行**（`src/renderer/core/pet-host.js`）：非官方
+宠物的 `keyboard.activity` 事件会被 `MRREvents.stripKeyDetail()` 剥掉 `name`
+再交给 Adapter。主进程隐私截断（见下）不受影响，且永远优先于这层剥离。
+
+此外 PetHost 会按 manifest 的 `capabilities` 门控事件分发：未申请对应能力的
+宠物收不到相应事件（映射见 manifest-v1.md）。
 
 ## 隐私边界（重要）
 
@@ -27,7 +43,8 @@
 - 打字计数是本机独立功能（只记次数、不记内容），隐私模式下照常计。
 - 事件**不允许写入日志**，不落盘。
 - `name`（具体按键）只供内置 Adapter 做键帽高亮/弹出字用；
-  通用 payload 只带 `hand` + `keyCategory`。v0.4 第三方宠物将拿不到具体按键。
+  通用 payload 只带 `hand` + `keyCategory` + `state`。v0.4 第三方宠物拿不到
+  具体按键——这个边界已由 PetHost 在代码里强制执行（见上节），不只是文档约定。
 
 ## 流转路径
 

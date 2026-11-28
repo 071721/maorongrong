@@ -11,6 +11,8 @@ module.exports = {
   KEY_ERROR: 'key-error',
   // 平台 -> 渲染层（宠物）
   PET_LOAD: 'pet:load',
+  // 渲染层 -> 平台（装载结果回报：{ ok, id, error?, rolledBack? }，P1-1 回滚用）
+  PET_LOAD_RESULT: 'pet:load-result',
   // 渲染层 -> 平台
   SET_INTERACTIVE: 'set-interactive',
   SET_SETTING: 'set-setting',

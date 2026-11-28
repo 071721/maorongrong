@@ -94,13 +94,38 @@ class PetPackageManager {
   }
   get(id) { return this.pets.get(id) || null; }
 
-  // 切换宠物：只接受已扫描登记过的 id（校验过的 manifest）
-  setActive(id) {
+  // 切换宠物：只接受已扫描登记过的 id（校验过的 manifest）。
+  // persist=false：先不写盘，等渲染层确认装载成功后再 saveInstalled()（P1-1 回滚用）。
+  setActive(id, { persist = true } = {}) {
     if (!this.pets.has(id)) return null;
     this.activeId = id;
     this.installed.activePetId = id;
+    if (persist) this.saveInstalled();
+    return this.getActive();
+  }
+
+  // P1-1：装载失败回滚——把激活宠物退回 prevId；prevId 无效则退回另一只内置宠物。
+  // 总会写盘，保证 installed-pets.json 不指向装载失败的宠物。
+  revertActive(prevId) {
+    if (!prevId || !this.pets.has(prevId)) {
+      for (const id of this.pets.keys()) {
+        if (id !== this.activeId) { prevId = id; break; }
+      }
+    }
+    if (prevId && this.pets.has(prevId)) {
+      this.activeId = prevId;
+      this.installed.activePetId = prevId;
+    }
     this.saveInstalled();
     return this.getActive();
+  }
+
+  // P1-1：除 excludeId 外的第一只内置宠物（启动首装失败时找备胎用）
+  fallbackFrom(excludeId) {
+    for (const [id, rec] of this.pets) {
+      if (id !== excludeId) return { manifest: rec.manifest, dir: rec.dir };
+    }
+    return null;
   }
 }
 

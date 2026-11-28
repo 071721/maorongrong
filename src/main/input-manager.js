@@ -23,7 +23,13 @@ class InputManager {
     this.destroyed = false;
   }
 
-  setWindows({ win, settingsWin }) { this.win = win; this.settingsWin = settingsWin; }
+  // 部分更新窗口引用：只覆盖显式传入的字段（undefined = 保持不变）。
+  // 设置窗口创建/关闭时由 main.js 调用，同步 settingsWin；
+  // 显式传 null 表示窗口已关闭，settingsFocused() 会因此返回 false。
+  setWindows({ win, settingsWin } = {}) {
+    if (win !== undefined) this.win = win;
+    if (settingsWin !== undefined) this.settingsWin = settingsWin;
+  }
 
   // 设置面板有焦点时完全忽略按键——否则在设置里打字会让宠物跟着一起敲。
   settingsFocused() {

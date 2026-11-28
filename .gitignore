@@ -38,3 +38,8 @@ assets/paw-right.png
 Thumbs.db
 desktop.ini
 *.log
+/v031r-*.png
+/v031*_out.txt
+/v031*_err.txt
+/smoke_out.txt
+/smoke_err.txt

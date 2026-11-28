@@ -7,6 +7,12 @@
 })(typeof window !== 'undefined' ? window : globalThis, () => {
 
   // 四大类标准事件：keyboard / mouse / pet / runtime（system 空闲事件 v0.3 由睡眠逻辑代管）
+  //
+  // 【内部事件 vs 通用事件的边界】
+  // keyboard.activity 的 payload 带 name（具体按键名），属于【内部事件】：
+  //   只允许 id 以 official. 开头的官方内置宠物使用（键帽高亮/弹出按键）。
+  // 通用事件只含 hand + keyCategory + state，任何宠物都能拿到。
+  // PetHost 在分发前执行这个边界（见 stripKeyDetail）；主进程隐私截断不受影响。
   const TYPE = {
     KEYBOARD_ACTIVITY: 'keyboard.activity',   // payload: { hand, keyCategory, name, state }
     MOUSE_MOVED: 'mouse.moved',               // payload: { x, y, sx, sy, sw, sh }
@@ -46,5 +52,27 @@
     };
   }
 
-  return { TYPE, PRIORITY, keyCategory, makeEvent };
+  // P0-2：剥掉具体按键名，得到通用事件（不复制 payload 之外的字段引用）。
+  // 用于非官方宠物：保证第三方实现拿不到用户按了哪个键。
+  function stripKeyDetail(event) {
+    if (!event || event.type !== TYPE.KEYBOARD_ACTIVITY) return event;
+    const payload = Object.assign({}, event.payload);
+    delete payload.name;
+    return Object.assign({}, event, { payload });
+  }
+
+  // 标准事件 -> Manifest capability 的映射（PetHost 分发前按 manifest.capabilities 门控）。
+  // runtime.* 是平台生命周期事件，不属于能力申请范围，始终允许。
+  function capabilityFor(type) {
+    switch (type) {
+      case TYPE.KEYBOARD_ACTIVITY: return 'keyboard.activity';
+      case TYPE.MOUSE_MOVED: return 'mouse.position';
+      case TYPE.MOUSE_WHEEL: return 'mouse.interaction';
+      case TYPE.PET_CLICKED:
+      case TYPE.PET_DRAGGED: return 'mouse.interaction';
+      default: return null;
+    }
+  }
+
+  return { TYPE, PRIORITY, keyCategory, makeEvent, stripKeyDetail, capabilityFor };
 });

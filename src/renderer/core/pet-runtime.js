@@ -66,7 +66,10 @@
     }
 
     dispatch(event) {
-      if (this.state !== 'running' && this.state !== 'paused') return;
+      // P1-2：普通互动事件只在 running 状态分发。paused 期间宠物动画循环已停，
+      // 继续分发会让定时器/状态在后台堆积（如打字持续按下、入睡计时被反复打断），
+      // resume 后可能一口气涌出来。窗口可见性等 runtime 事件由 PetHost 单独处理，不经这里。
+      if (this.state !== 'running') return;
       if (!this.adapter || !this.adapter.handleEvent) return;
       try { this.adapter.handleEvent(event); }
       catch (e) { console.error('[runtime] 事件处理失败:', event.type, e); }
