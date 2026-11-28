@@ -12,4 +12,5 @@ contextBridge.exposeInMainWorld('cat', {
     x: x * (window.devicePixelRatio || 1), y: y * (window.devicePixelRatio || 1)
   }),
   checkUpdate: () => ipcRenderer.send('check-update'),
+  openFeedback: () => ipcRenderer.send('open-feedback'),
 });
