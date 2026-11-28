@@ -305,8 +305,8 @@
   let lookPoint = { x: 208, y: 400 }, lookUntil = 0;
   let lastActivity = performance.now();
   const ARM = {
-    L: { edge: $('armL-edge'), body: $('armL-body'), paw: $('paw-L') },
-    R: { edge: $('armR-edge'), body: $('armR-body'), paw: $('paw-R') }
+    L: { edge: $('armL-edge'), body: $('armL-body'), paw: $('paw-L'), wrist: $('wrist-L') },
+    R: { edge: $('armR-edge'), body: $('armR-body'), paw: $('paw-R'), wrist: $('wrist-R') }
   };
   const held = { L: new Set(), R: new Set() };
   let pawTarget = { L: { ...REST_BODY.L }, R: { ...REST_BODY.R } };
@@ -333,6 +333,13 @@
     ARM[side].body.setAttribute('d', d);
     ARM[side].edge.style.opacity = '';   // 交给 --arm-edge-opacity 控制，纯色毛不显手臂边
     ARM[side].body.style.opacity = '1';
+    // 下方凸起跟着手臂末端，不随爪子缩放；无描边、同色，和爪垫拼成两段式猫爪
+    const wrist = ARM[side].wrist;
+    if (wrist) {
+      wrist.setAttribute('cx', p.x.toFixed(1));
+      wrist.setAttribute('cy', (p.y + 5).toFixed(1));   // 比爪心低 5px，露出下方凸起
+      wrist.setAttribute('opacity', grooms ? '0' : '1');   // 抬爪舔毛时手臂藏起来，凸起也藏起来
+    }
     // 抬起来的爪子压在胸前／脸上，黑对黑会糊成一片：这条腿整体提亮一档（像在身体前面），
     // 再加一圈很淡的轮廓光，才能看出是"抬起来的爪子在前面"。
     const pawEl = $('pad-' + side);   // 爪垫：单个椭圆盖住前肢线帽，爪子与下方凸起一体
