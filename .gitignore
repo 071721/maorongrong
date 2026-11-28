@@ -43,3 +43,6 @@ desktop.ini
 /v031*_err.txt
 /smoke_out.txt
 /smoke_err.txt
+/v03*_out.txt
+/v03*_err.txt
+/v03*_rerun*.txt

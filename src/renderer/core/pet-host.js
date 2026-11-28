@@ -38,6 +38,9 @@
       this.currentContainer = null;
       this.manifest = null;            // 当前已装载宠物的 manifest（切换失败回滚用）
       this.errBox = document.getElementById('err');
+      // v0.3.2：装载流程串行化。任意时刻只有一个 _doMount 在跑，后续请求排队，
+      // 防止快速切换/失败回滚/主进程重发互相交叠造成重复 mount、重复 destroy。
+      this._mountChain = Promise.resolve();
       // 受限平台 API：适配器能做的只有这些，摸不到 IPC 和文件
       this.api = {
         setInteractive: (v) => window.cat.setInteractive(v),
@@ -104,19 +107,34 @@
       catch (_) { /* ignore */ }
     }
 
-    // 挂载（或切换到）一只宠物；切换时旧的先完整卸载，不残留动画和监听。
-    // 失败时自动回滚到上一只宠物（P1-1）：不留空白窗口，并回报失败结果。
-    // opts.rollback=true 表示本次本身就是回滚装载，失败后不再级联回滚。
-    async mount(manifest, opts = {}) {
+    // 挂载（或切换到）一只宠物：对外入口。串行化排队后交给 _doMount。
+    // 返回最终是否成功（排队中的请求按顺序依次执行，各自独立报告结果）。
+    mount(manifest, opts = {}) {
+      const run = this._mountChain.then(() => this._doMount(manifest, opts || {}));
+      // 链上吞掉异常，保证后续请求不因前一个失败而被卡死
+      this._mountChain = run.then(() => undefined, () => undefined);
+      return run;
+    }
+
+    // 实际装载流程。回滚责任单一化（v0.3.2）：
+    //  - 只有渲染层发起且只发起一次回滚（opts.rollback=true 的装载不再级联）；
+    //  - 每次装载只向主进程回报一次最终结果；回滚装载静默（silent），
+    //    其结果合并进失败报告的 rolledBack / activeId 字段，由主进程落盘；
+    //  - 主进程只在报告 rolledBack=false（渲染层确实恢复不了）时才重发旧宠物，
+    //    不再出现“渲染层刚恢复完又被重发一遍”的重复 mount。
+    async _doMount(manifest, opts) {
       const adapterId = manifest && manifest.runtime && manifest.runtime.adapter;
       const Adapter = window.MRRAdapters && window.MRRAdapters[adapterId];
+      const prevManifest = this.manifest;
+      const failId = manifest && manifest.id;
       if (!Adapter) {
         console.error('[host] 找不到适配器实现:', adapterId, '（可用：', Object.keys(window.MRRAdapters || {}).join('/'), '）');
-        this._showError(`宠物「${manifest && manifest.id}」的适配器不可用`);
-        this._reportLoad({ ok: false, id: manifest && manifest.id, error: 'adapter-not-found:' + adapterId, rolledBack: false });
+        this._showError(`宠物「${failId}」的适配器不可用`);
+        // 旧宠物没有被破坏，原样继续跑；把当前有效状态如实回报，主进程无需重发
+        this._reportLoad({ ok: false, id: failId, error: 'adapter-not-found:' + adapterId,
+          rolledBack: true, activeId: prevManifest ? prevManifest.id : null });
         return false;
       }
-      const prevManifest = this.manifest;
       try {
         if (this.runtime.adapter) await this.runtime.destroy();
         const newContainer = document.getElementById(Adapter.containerId);
@@ -133,20 +151,37 @@
         this.allowsKeyDetail = isOfficialId(manifest.id);
         this._hideError();
         console.log('[host] 宠物已挂载:', manifest.id, 'adapter:', adapterId);
-        this._reportLoad({ ok: true, id: manifest.id });
+        if (!opts.silent) this._reportLoad({ ok: true, id: manifest.id });
         return true;
       } catch (e) {
         console.error('[host] 挂载失败:', e);
-        const msg = '宠物装载失败：' + (e && e.message ? e.message : e);
-        this._reportLoad({ ok: false, id: manifest && manifest.id, error: String(e && e.message ? e.message : e), rolledBack: false });
-        // 回滚：重建上一只宠物，不留空白窗口（回滚装载本身失败就不再级联）
-        let rolledBack = false;
-        if (!opts.rollback && prevManifest && (!manifest || prevManifest.id !== manifest.id)) {
-          try { rolledBack = await this.mount(prevManifest, { rollback: true }); }
-          catch (_) { rolledBack = false; }
+        const errMsg = String(e && e.message ? e.message : e);
+        const msg = '宠物装载失败：' + errMsg;
+
+        if (opts.rollback) {
+          // 回滚装载本身也失败：如实报告，绝不假装恢复成功
+          this._showError(msg + '；自动恢复上一只宠物也失败，请重启应用');
+          this._reportLoad({ ok: false, id: failId, error: errMsg, rolledBack: false, activeId: null });
+          return false;
         }
-        this._showError(rolledBack ? msg + '（已恢复上一只宠物）' : msg);
-        return rolledBack;
+
+        // 单一回滚：重建上一只宠物，不留空白窗口（静默装载，不单独报告）
+        let rolledBack = false, restoredId = null;
+        if (prevManifest && (!manifest || prevManifest.id !== manifest.id)) {
+          try {
+            rolledBack = await this._doMount(prevManifest, { rollback: true, silent: true });
+            restoredId = prevManifest.id;
+          } catch (_) { rolledBack = false; }
+        }
+        this._showError(rolledBack ? msg + '（已恢复上一只宠物）'
+                                   : msg + '（自动恢复失败，请重启应用）');
+        // 最终失败结果（一次切换只有这一条失败报告）：
+        // rolledBack=true 时 activeId 是渲染层实际恢复出的宠物，主进程以它落盘。
+        this._reportLoad({ ok: false, id: failId, error: errMsg,
+          rolledBack, activeId: rolledBack ? restoredId : null });
+        // 返回值语义：请求的宠物是否装载成功——回滚成功也返回 false，
+        // 回滚本身的结果只通过 rolledBack/activeId 字段向主进程表达。
+        return false;
       }
     }
 

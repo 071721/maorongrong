@@ -444,8 +444,8 @@ function refreshTrayMenu() {
 }
 
 // 切换宠物：托盘菜单 -> PetPackageManager 记录 -> 向渲染层下发新 manifest。
-// P1-1：activePetId 不再立即写盘（persist:false），等渲染层回报装载成功后才
-// saveInstalled()；失败则 revertActive 回滚，并重发上一只宠物的 manifest。
+// v0.3.1 起 activePetId 延迟写盘（persist:false）；v0.3.2 起失败回滚由渲染层
+// 统一执行并回报最终结果（见 registerIpc 里的 PET_LOAD_RESULT 处理器）。
 let pendingPetSwitch = null;   // { prevId, newId, resent } 当前未确认的切换
 let petLoadFailRetried = null; // 启动首装失败后已重发过一次备胎，防止两个坏宠物互踢死循环
 function switchPet(id) {
@@ -464,47 +464,13 @@ function switchPet(id) {
   refreshTrayMenu();
 }
 
-// 渲染层装载结果回报：成功才持久化；失败回滚激活记录并重发上一只宠物
-ipcMain.on(CH.PET_LOAD_RESULT, (_event, res) => {
-  if (!petManager) return;
-  const ok = !!(res && res.ok);
-  const id = res && typeof res.id === 'string' ? res.id : null;
-  const pending = pendingPetSwitch;
-
-  // 切换流程中的确认：只有目标宠物本人回报成功才持久化
-  if (pending && ok && id === pending.newId) {
-    pendingPetSwitch = null;
-    petManager.saveInstalled();
-    refreshTrayMenu();
-    return;
-  }
-  // 切换流程中的失败：回滚激活记录；渲染层没自己回滚成功的话，重发上一只宠物
-  if (pending && !ok) {
-    petManager.revertActive(pending.prevId);
-    pendingPetSwitch = null;
-    refreshTrayMenu();
-    if (!res.rolledBack && !pending.resent && win && !win.isDestroyed()) {
-      pending.resent = true;
-      const prev = petManager.getActive();
-      if (prev) win.webContents.send(CH.PET_LOAD, { manifest: prev.manifest });
-    }
-    return;
-  }
-  // 渲染层自己回滚成功（ok 但 id 不是切换目标）：写盘固化回滚结果
-  if (ok) {
-    petManager.saveInstalled();
-    return;
-  }
-  // 启动首装失败（不在切换流程里）：激活 ID 不应指向装载失败的宠物，
-  // 换一只备胎重发一次；只重发一次，避免两只坏宠物互踢。
-  if (id && petManager.activeId === id && petLoadFailRetried !== id) {
-    petLoadFailRetried = id;
-    const fb = petManager.revertActive(null);
-    if (fb && fb.manifest.id !== id && win && !win.isDestroyed()) {
-      win.webContents.send(CH.PET_LOAD, { manifest: fb.manifest });
-    }
-  }
-});
+// 渲染层装载结果回报（v0.3.2 起移入 registerIpc，统一走 senderOk/guard 校验）：
+// 回滚责任单一化——渲染层是唯一的回滚执行者，每次装载只报一次最终结果：
+//  - 成功：{ ok:true, id }；
+//  - 失败：{ ok:false, id, error, rolledBack, activeId }，activeId 是渲染层
+//    实际恢复出的宠物（恢复不了则为 null）。主进程只处理这条最终结果，
+//    以 activeId 回滚并落盘；仅当 rolledBack=false（渲染层确实恢复不了）
+//    时才重发旧宠物一次，不再产生重复回滚/重复 mount。
 
 function togglePrivacy() {
   settings.privacy = !settings.privacy;
@@ -546,6 +512,56 @@ function registerIpc() {
     }
     handler(event, ...args);
   };
+
+  // 宠物装载结果回报（v0.3.2：同样走 guard，只有本应用窗口能报告）。
+  // 只处理每次装载的最终结果；回滚已在渲染层完成，这里只负责落盘与兜底重发。
+  ipcMain.on(CH.PET_LOAD_RESULT, guard((_event, res) => {
+    if (!petManager) return;
+    const ok = !!(res && res.ok);
+    const id = res && typeof res.id === 'string' ? res.id : null;
+    const pending = pendingPetSwitch;
+
+    // 切换流程中的确认：只有目标宠物本人回报成功才持久化
+    if (pending && ok && id === pending.newId) {
+      pendingPetSwitch = null;
+      petManager.saveInstalled();
+      refreshTrayMenu();
+      return;
+    }
+    // 切换流程中的最终失败（id 必须是当前切换目标本人；陈旧报告直接忽略，
+    // 防止快速切换时旧结果污染新状态）：回滚激活记录。
+    // 回滚目标优先用渲染层实际恢复出的宠物（res.activeId），保证
+    // installed-pets.json、托盘与用户看到的宠物三者一致。
+    if (pending && !ok && id === pending.newId) {
+      const restoredId = res && typeof res.activeId === 'string' ? res.activeId : null;
+      petManager.revertActive(restoredId || pending.prevId);
+      pendingPetSwitch = null;
+      refreshTrayMenu();
+      // 渲染层明确说恢复不了（rolledBack=false）才重发旧宠物兜底，只发一次；
+      // 渲染层已恢复（rolledBack=true）时重发只会造成重复 mount。
+      if (res && !res.rolledBack && !pending.resent && win && !win.isDestroyed()) {
+        pending.resent = true;
+        const prev = petManager.getActive();
+        if (prev && prev.manifest.id !== id) {
+          win.webContents.send(CH.PET_LOAD, { manifest: prev.manifest });
+        }
+      }
+      return;
+    }
+    // 有未决切换时，其余报告都是陈旧的（渲染层串行化后按序到达），忽略
+    if (pending) return;
+    // 无未决切换的成功回报（启动首装）：激活记录本来就已写盘，无需动作
+    if (ok) return;
+    // 启动首装失败（不在切换流程里）：激活 ID 不应指向装载失败的宠物，
+    // 换一只备胎重发一次；只重发一次，避免两只坏宠物互踢。
+    if (id && petManager.activeId === id && petLoadFailRetried !== id) {
+      petLoadFailRetried = id;
+      const fb = petManager.revertActive(null);
+      if (fb && fb.manifest.id !== id && win && !win.isDestroyed()) {
+        win.webContents.send(CH.PET_LOAD, { manifest: fb.manifest });
+      }
+    }
+  }));
 
   ipcMain.on(CH.SET_INTERACTIVE, guard((_event, interactive) => {
     if (!win || win.isDestroyed()) return;
