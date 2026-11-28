@@ -341,6 +341,18 @@
   $('close').addEventListener('click', () => window.cat.closeSettings());
   $('feedback').addEventListener('click', () => window.cat.openFeedback());
 
+  // ---------- 配置导入导出 ----------
+  $('exportCfg').addEventListener('click', async () => {
+    const r = await window.cat.exportConfig();
+    if (r && r.ok) toast(T('toastCfgExported'));
+    else if (r && !r.canceled) toast(T('toastCfgFail'));
+  });
+  $('importCfg').addEventListener('click', async () => {
+    const r = await window.cat.importConfig();
+    if (r && r.ok) toast(T('toastCfgImported'));
+    else if (r && !r.canceled) toast(T('toastCfgFail'));
+  });
+
   applyLang();
   window.cat.getSettings((saved) => { if (saved) { s = { ...saved }; syncUI(); } });
   window.cat.onState((state) => { if (state) { s = { ...s, ...state }; syncUI(); } });

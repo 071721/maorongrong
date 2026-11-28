@@ -623,6 +623,7 @@
   };
   document.addEventListener('visibilitychange', syncLoop);
   if (window.cat && window.cat.onVisibility) window.cat.onVisibility((v) => { pageVisible = !!v; syncLoop(); });
+  syncLoop();   // 启动循环（之后由 visibility 事件接管暂停/恢复）
   function tick(now) {
     // 轻量模式：猫完全静止时隔 90ms 才画一帧（约 11fps），跳过的帧只排下一次
     if (settings.lightweight && restful(now) && now - lastDraw < 90) {
@@ -671,9 +672,31 @@
 
     updatePawTargets();
 
+    // ---- 摸头：悬停头部约半秒就蹭手；手离开（或停留太久没动也算离开）就结束 ----
+    const headInNow = headV && inHeadOnly(headV.x, headV.y) && (now - headSeenAt < 450);
+    if (headInNow) {
+      if (!headHoverSince) headHoverSince = now;
+      petSide = headV.x < HEAD.cx ? -1 : 1;
+      if (!hoverPet && !pressPet && !dragging && !body.classList.contains('sleeping')
+          && now - headHoverSince > 550) {
+        hoverPet = true;
+        stopGroom();
+        earTwitch = 12;
+        scheduleSleep();
+        syncPet();
+      }
+    } else if (headHoverSince) {
+      headHoverSince = 0;
+      if (hoverPet) { hoverPet = false; syncPet(); scheduleSleep(); }
+    }
+    const petActive = pressPet || hoverPet;
+    if (petActive) lastActivity = now;          // 摸着的时候不许睡着
+    petAmt += ((petActive ? 1 : 0) - petAmt) * (1 - Math.pow(0.008, dt / 1000));
+
     nuzzlePhase += dt / 1000 * 7;
     let tiltTarget = headTiltTarget;
-    if (body.classList.contains('petting')) tiltTarget += Math.sin(nuzzlePhase) * 4;
+    // 被摸：头往手的方向偠过去，并跟着呼吸的节奏轻轻蹭
+    if (petAmt > 0.01) tiltTarget += (Math.sin(nuzzlePhase) * 4 + petSide * 7) * petAmt;
     if (now < shakeUntil) tiltTarget += Math.sin(now / 22) * 5;
     headTilt += (tiltTarget - headTilt) * (1 - Math.pow(0.02, dt / 1000));
 
@@ -723,7 +746,8 @@
     earTwitch *= Math.pow(0.06, dt / 1000); tailWag *= Math.pow(0.25, dt / 1000);
 
     const blinking = now < blinkUntil;
-    const targetBlink = sleeping ? 1 : (blinking ? 1 : 0);
+    // 被摸的时候舒服地眯上眼（跟随 petAmt 平滑过渡，不和眨眼冲突）
+    const targetBlink = Math.max(sleeping ? 1 : 0, blinking ? 1 : 0, Math.min(1, petAmt * 1.4));
     blink.L += (targetBlink - blink.L) * (1 - Math.pow(0.0001, dt / 400));
     blink.R = blink.L;
 
@@ -762,7 +786,8 @@
   function goSleep() {
     if (settings.lock) return;
     stopGroom();
-    body.classList.remove('petting');
+    pressPet = false; hoverPet = false; headHoverSince = 0;
+    syncPet();
     body.classList.add('sleeping');
     headTiltTarget = 2;             // 再叠上 sleepAmt 的歪头，整体约歪 10°
     pupilTX = 0; pupilTY = 6;
@@ -881,12 +906,20 @@
     const b = ((x - BODY_HIT.cx) ** 2) / (BODY_HIT.rx ** 2) + ((y - BODY_HIT.cy) ** 2) / (BODY_HIT.ry ** 2);
     return a <= 1 || b <= 1;
   }
+  function inHeadOnly(x, y) {
+    return ((x - HEAD.cx) ** 2) / (HEAD.rx ** 2) + ((y - HEAD.cy) ** 2) / (HEAD.ry ** 2) <= 1;
+  }
   function inGear(x, y) { return Math.hypot(x - GEAR.cx, y - GEAR.cy) < GEAR.r; }
   // 窗口像素 -> viewBox：顶部可能多出一条透明区（放长耳朵），所以 y 要加回 VB_TOP
   const vx = (px) => px / VS;
   const vy = (py) => py / VS + VB_TOP;
 
   let lastGlobal = null;
+  // 摸头互动：光标在头上悬停约半秒，猫就闭眼歪头蹭手；按住拖动也算摸。
+  // pressPet=按着猫，hoverPet=悬停在头上；两个来源统一到 body.petting。
+  let pressPet = false, hoverPet = false, petAmt = 0, petSide = 0;
+  let headHoverSince = 0, headSeenAt = 0, headV = null;
+  const syncPet = () => body.classList.toggle('petting', pressPet || hoverPet);
   window.cat.onMouseMove((p) => {
     const v = { x: vx(p.x), y: vy(p.y) };     // 窗口像素 -> viewBox
     if (p.sw && p.sh) cursorInfo = { x: p.sx, y: p.sy, sw: p.sw, sh: p.sh };
@@ -899,6 +932,7 @@
       if (!held.L.size && !held.R.size && !dragging) mouseActiveUntil = performance.now() + 1500;
     } else if (!lastGlobal) { lastGlobal = v; mouseLocal = v; }
     if (settings.lock) return;
+    if (inHeadOnly(v.x, v.y)) { headV = v; headSeenAt = performance.now(); }
     const hit = inCat(v.x, v.y) || inGear(v.x, v.y);
     if (hit !== interactive) { interactive = hit; window.cat.setInteractive(hit); }
   });
@@ -913,7 +947,7 @@
     const v = { x: vx(e.clientX), y: vy(e.clientY) };
     if (inGear(v.x, v.y)) { window.cat.openSettings(); return; }
     if (inCat(v.x, v.y)) {
-      wakeUp(); stopGroom(); body.classList.add('petting'); earTwitch = 14; scheduleSleep();
+      wakeUp(); stopGroom(); pressPet = true; syncPet(); earTwitch = 14; scheduleSleep();
       if (!settings.lock) {
         dragging = true;
         window.cat.dragBegin(e.screenX, e.screenY);
@@ -921,7 +955,7 @@
     }
   });
   window.addEventListener('mouseup', () => {
-    body.classList.remove('petting');
+    pressPet = false; syncPet();
     if (dragging) { dragging = false; window.cat.dragEnd(); }
     scheduleSleep();
   });

@@ -74,7 +74,8 @@ const DEFAULT_SETTINGS = {
   showTypedLetter: true,
   privacyBadge: true,
   privacyShortcut: 'Control+Alt+P',
-  typingStats: false       // 打字计数（只记次数，不记内容）
+  typingStats: false,      // 打字计数（只记次数，不记内容）
+  winPos: null             // 猫窗口位置 {x,y}，多显示器下按最近显示器恢复
 };
 let settings = { ...DEFAULT_SETTINGS };
 
@@ -178,6 +179,14 @@ const SETTING_SCHEMA = {
   sleepMin: vEnum([0, 1, 5, 10, 30]),
   furName: (v) => (typeof v === 'string' ? v.slice(0, 40) : undefined),
   privacyShortcut: (v) => (typeof v === 'string' && v.length <= 48 ? v : undefined),
+  // 窗口位置：只接受有限范围内的整数坐标
+  winPos: (v) => {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+    const x = Number(v.x), y = Number(v.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
+    if (Math.abs(x) > 100000 || Math.abs(y) > 100000) return undefined;
+    return { x: Math.round(x), y: Math.round(y) };
+  },
   // 自定义毛色存档：只留名字和颜色/花纹字段，最多 50 套
   furCustoms: (v) => {
     if (!Array.isArray(v)) return undefined;
@@ -211,11 +220,23 @@ function sanitizeSettings(data) {
 function createWindow() {
   const { width, height } = screen.getPrimaryDisplay().workAreaSize;
   const { w, h } = sizeOf();
+  // 位置记忆：上次在哪台显示器上，这次还在那里；显示器不在了（拔掉/换主屏）
+  // 就迁移到最近的一块屏并收敛进工作区，绝不落在屏幕外。
+  let wx = Math.max(8, width - w - 16);
+  let wy = Math.max(8, height - h - 48);
+  if (settings.winPos && Number.isFinite(settings.winPos.x)) {
+    const near = screen.getDisplayMatching({
+      x: settings.winPos.x, y: settings.winPos.y, width: w, height: h
+    });
+    const wa = near.workArea;
+    wx = Math.max(wa.x + 4, Math.min(settings.winPos.x, wa.x + wa.width - w - 4));
+    wy = Math.max(wa.y + 4, Math.min(settings.winPos.y, wa.y + wa.height - h - 4));
+  }
   win = new BrowserWindow({
     width: w,
     height: h,
-    x: Math.max(8, width - w - 16),
-    y: Math.max(8, height - h - 48),
+    x: wx,
+    y: wy,
     transparent: true,
     frame: false,
     resizable: false,
@@ -238,6 +259,8 @@ function createWindow() {
   const sendVis = (v) => { if (win && !win.isDestroyed()) win.webContents.send('visibility', v); };
   win.on('hide', () => sendVis(false));
   win.on('show', () => sendVis(true));
+  // 位置记忆：拖动结束/移动停止时存一次，下次打开还在原地
+  win.on('moved', () => { clearTimeout(posSaveTimer); posSaveTimer = setTimeout(rememberWinPos, 400); });
   win.setIgnoreMouseEvents(true, { forward: true });
   if (settings.alwaysOnTop) win.setAlwaysOnTop(true, 'screen-saver');
   win.loadFile(path.join(__dirname, 'index.html'));
@@ -557,7 +580,15 @@ ipcMain.on('drag-begin', () => {
   const p = screen.getCursorScreenPoint();
   drag = { mx: p.x, my: p.y, wx: b.x, wy: b.y };
 });
-ipcMain.on('drag-end', () => { drag = null; });
+ipcMain.on('drag-end', () => { drag = null; clearTimeout(posSaveTimer); rememberWinPos(); });
+
+// 位置记忆：猫下次打开还要在原地（多显示器下按最近显示器恢复）
+let posSaveTimer = null;
+function rememberWinPos() {
+  if (!win || win.isDestroyed()) return;
+  const b = win.getBounds();
+  saveSettings({ winPos: { x: b.x, y: b.y } });
+}
 
 ipcMain.on('drag-settings', () => {
   if (!settingsWin || settingsWin.isDestroyed()) return;
@@ -643,6 +674,48 @@ async function checkUpdate() {
 ipcMain.on('check-update', () => checkUpdate());
 ipcMain.on('open-feedback', () => shell.openExternal(REPO_URL + '/issues'));
 ipcMain.on('app-quit', () => app.quit());
+
+// ================= 配置导入导出 =================
+// 导出整套设置为 JSON（可发给朋友）；导入时过白名单，只接受认识的字段。
+ipcMain.handle('export-config', async () => {
+  try {
+    const r = await dialog.showSaveDialog(settingsWin && !settingsWin.isDestroyed() ? settingsWin : undefined, {
+      title: tr('cfgExportTitle'),
+      defaultPath: 'maorongrong-config.json',
+      filters: [{ name: 'JSON', extensions: ['json'] }]
+    });
+    if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+    const data = {
+      app: 'maorongrong', kind: 'config', version: app.getVersion(),
+      exportedAt: new Date().toISOString(),
+      settings: sanitizeSettings(settings)
+    };
+    fs.writeFileSync(r.filePath, JSON.stringify(data, null, 2));
+    return { ok: true, path: r.filePath };
+  } catch (e) {
+    return { ok: false, error: String(e && e.message ? e.message : e) };
+  }
+});
+ipcMain.handle('import-config', async () => {
+  try {
+    const r = await dialog.showOpenDialog(settingsWin && !settingsWin.isDestroyed() ? settingsWin : undefined, {
+      title: tr('cfgImportTitle'),
+      properties: ['openFile'],
+      filters: [{ name: 'JSON', extensions: ['json'] }]
+    });
+    if (r.canceled || !r.filePaths.length) return { ok: false, canceled: true };
+    const data = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8'));
+    const raw = (data && typeof data === 'object' && data.settings && typeof data.settings === 'object')
+      ? data.settings : data;
+    const clean = sanitizeSettings(raw);
+    delete clean.winPos;                       // 位置是个人桌面环境，不跟着配置走
+    if (!Object.keys(clean).length) return { ok: false, error: 'no-valid-keys' };
+    applySettings(clean);
+    return { ok: true, count: Object.keys(clean).length };
+  } catch (e) {
+    return { ok: false, error: String(e && e.message ? e.message : e) };
+  }
+});
 ipcMain.handle('get-typing-count', () => ({ count: typeCount, enabled: !!settings.typingStats }));
 
 app.whenReady().then(() => {
@@ -670,6 +743,7 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', () => {
   if (typeCountTimer) saveTypeCount();
+  rememberWinPos();
   // shutdownListener 内部已 stop()+destroy() 全局键盘钩子；这里再兜底 stop 一次，
   // 确保即使启动失败或某条退出路径没走到 shutdownListener，也不会留下未释放的钩子。
   try {
