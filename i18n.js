@@ -22,6 +22,7 @@
     pattern: '花纹', patternSolid: '纯色', patternPaws: '只把爪子改成白色',
     patternBicolor: '双色（白爪 + 白胸）', patternTabby: '虎斑（条纹）', patternTabbyWhite: '虎斑 + 白胸',
     patternCalico: '三花（不规则色块）', patternPoint: '重点色（暹罗那种）',
+    patternMaine: '缅因猫（大体型 + 高耳尖 + 大尾巴）',
     mainFur: '主毛色', earColor: '耳朵', earInner: '耳朵内侧', tailColor: '尾巴', pawColor: '爪子',
     leftEye: '左边眼睛', rightEye: '右边眼睛', leftPupil: '左边瞳孔', rightPupil: '右边瞳孔',
     saveFur: '保存为我的毛色', furNamePh: '名字，比如：咪咪', save: '保存',
@@ -96,7 +97,17 @@
     aboutOk: '知道了',
     secFeedback: '帮助与反馈',
     feedback: '问题反馈',
-    feedbackHint: '遇到 bug 或想要新功能，欢迎去 GitHub 仓库的 Issues 提一条，点上面按钮直接打开。'
+    feedbackHint: '遇到 bug 或想要新功能，欢迎去 GitHub 仓库的 Issues 提一条，点上面按钮直接打开。',
+    secTyping: '打字计数', typingStats: '开启打字计数（只记次数，不记内容）',
+    typingHint: '从你开始使用毛茸茸起累计按键次数。数据只存在本机，不会上传。',
+    typingTotal: '已按', typingTimes: '次键', typingMore: '换一句比喻',
+    typingMetaphors: [
+      { n: 0, text: '刚起步，连一页书都还铺不满。' },
+      { n: 50000, text: '{n} 个字母，差不多是《小王子》正文的一半。' },
+      { n: 150000, text: '{n} 个字母，够写满一本《爱丽丝梦游仙境》。' },
+      { n: 900000, text: '{n} 个字，接近一整本《红楼梦》的篇幅。' },
+      { n: 2000000, text: '{n} 个字母，大约是半本《莎士比亚精选集》。' }
+    ]
   };
 
   const zhTW = {
@@ -114,6 +125,7 @@
     pattern: '花紋', patternSolid: '純色', patternPaws: '只把爪子改成白色',
     patternBicolor: '雙色（白爪 + 白胸）', patternTabby: '虎斑（條紋）', patternTabbyWhite: '虎斑 + 白胸',
     patternCalico: '三花（不規則色塊）', patternPoint: '重點色（暹羅那種）',
+    patternMaine: '緬因貓（大體型＋高耳尖＋大尾巴）',
     mainFur: '主毛色', earColor: '耳朵', earInner: '耳朵內側', tailColor: '尾巴', pawColor: '爪子',
     leftEye: '左邊眼睛', rightEye: '右邊眼睛', leftPupil: '左邊瞳孔', rightPupil: '右邊瞳孔',
     saveFur: '儲存為我的毛色', furNamePh: '名字，例如：咪咪', save: '儲存',
@@ -188,7 +200,17 @@
     aboutOk: '知道了',
     secFeedback: '說明與回饋',
     feedback: '問題回饋',
-    feedbackHint: '遇到 bug 或想要新功能，歡迎去 GitHub 儲存庫的 Issues 發一條，點上面按鈕直接開啟。'
+    feedbackHint: '遇到 bug 或想要新功能，歡迎去 GitHub 儲存庫的 Issues 發一條，點上面按鈕直接開啟。',
+    secTyping: '打字計數', typingStats: '開啟打字計數（只記次數，不記內容）',
+    typingHint: '從你開始使用毛茸茸起累計按鍵次數。資料只存在本機，不會上傳。',
+    typingTotal: '已按', typingTimes: '次鍵', typingMore: '換一句比喻',
+    typingMetaphors: [
+      { n: 0, text: '剛起步，連一頁書都還鋪不滿。' },
+      { n: 50000, text: '{n} 個字母，差不多是《小王子》正文的一半。' },
+      { n: 150000, text: '{n} 個字母，夠寫滿一本《愛麗絲夢遊仙境》。' },
+      { n: 900000, text: '{n} 個字，接近一整本《紅樓夢》的篇幅。' },
+      { n: 2000000, text: '{n} 個字母，大約是半本《莎士比亞精選集》。' }
+    ]
   };
 
   const ja = {
@@ -206,6 +228,7 @@
     pattern: '柄（模様）', patternSolid: '単色', patternPaws: '足だけ白',
     patternBicolor: '2色（白い足＋白い胸）', patternTabby: 'トラ縞', patternTabbyWhite: 'トラ縞＋白い胸',
     patternCalico: '三毛（不規則なぶち）', patternPoint: 'ポイントカラー（シャム風）',
+    patternMaine: 'メインクーン（大型＋高い耳＋太い尻尾）',
     mainFur: 'メインの毛色', earColor: '耳', earInner: '耳の内側', tailColor: 'しっぽ', pawColor: '足先',
     leftEye: '左目', rightEye: '右目', leftPupil: '左の瞳', rightPupil: '右の瞳',
     saveFur: 'マイ毛色として保存', furNamePh: '名前（例：ミミ）', save: '保存',
@@ -280,7 +303,16 @@
     aboutOk: '閉じる',
     secFeedback: 'ヘルプとフィードバック',
     feedback: '問題を報告する',
-    feedbackHint: 'バグやご要望がありましたら、GitHub の Issues に投稿してください。上のボタンから直接開けます。'
+    feedbackHint: 'バグやご要望がありましたら、GitHub の Issues に投稿してください。上のボタンから直接開けます。',
+    secTyping: 'タイピング回数', typingStats: 'タイピング回数を記録する（内容は記録しません）',
+    typingHint: '毛茸茸を使い始めてからのキー入力回数です。データはこの端末にだけ保存され、送信されません。',
+    typingTotal: '入力回数', typingTimes: '回', typingMore: 'たとえを替える',
+    typingMetaphors: [
+      { n: 0, text: 'まだ始めたばかり。1 ページにも届きません。' },
+      { n: 50000, text: '{n} 文字 — 夏目漱石『こころ』の半分ほど。' },
+      { n: 150000, text: '{n} 文字 — 『罪と罰』一冊分にだいたい相当します。' },
+      { n: 900000, text: '{n} 文字 — 『源氏物語』のかなりの分量に迫ります。' }
+    ]
   };
 
   const en = {
@@ -298,6 +330,7 @@
     pattern: 'Pattern', patternSolid: 'Solid', patternPaws: 'White paws only',
     patternBicolor: 'Two-tone (white paws + chest)', patternTabby: 'Tabby (stripes)', patternTabbyWhite: 'Tabby + white chest',
     patternCalico: 'Calico (patches)', patternPoint: 'Pointed (Siamese)',
+    patternMaine: 'Maine Coon (large + tall ears + big tail)',
     mainFur: 'Main fur', earColor: 'Ears', earInner: 'Inner ears', tailColor: 'Tail', pawColor: 'Paws',
     leftEye: 'Left eye', rightEye: 'Right eye', leftPupil: 'Left pupil', rightPupil: 'Right pupil',
     saveFur: 'Save as my fur', furNamePh: 'Name, e.g. Mimi', save: 'Save',
@@ -372,7 +405,17 @@
     aboutOk: 'Got it',
     secFeedback: 'Help & feedback',
     feedback: 'Report an issue',
-    feedbackHint: 'Found a bug or want a feature? Open an issue on GitHub - the button above takes you there.'
+    feedbackHint: 'Found a bug or want a feature? Open an issue on GitHub - the button above takes you there.',
+    secTyping: 'Typing count', typingStats: 'Count my keystrokes (number only, never the content)',
+    typingHint: 'Counts every keypress since you started using 毛茸茸. Stored only on this computer, never uploaded.',
+    typingTotal: 'Keys pressed', typingTimes: '', typingMore: 'Another comparison',
+    typingMetaphors: [
+      { n: 0, text: 'Just getting started - not even a full page yet.' },
+      { n: 50000, text: '{n} letters is roughly half of The Little Prince.' },
+      { n: 150000, text: '{n} letters would fill about one Alice in Wonderland.' },
+      { n: 900000, text: '{n} letters is close to the complete Sherlock Holmes.' },
+      { n: 2000000, text: '{n} letters, around half of Shakespeare’s collected works.' }
+    ]
   };
 
   const ko = {
@@ -390,6 +433,7 @@
     pattern: '무늬', patternSolid: '단색', patternPaws: '발만 흰색',
     patternBicolor: '투톤 (흰 발 + 흰 가슴)', patternTabby: '태비 (줄무늬)', patternTabbyWhite: '태비 + 흰 가슴',
     patternCalico: '삼색 (불규칙 무늬)', patternPoint: '포인트 컬러 (샴)',
+    patternMaine: '메인쿤 (대형 + 높은 귀 + 큰 꼬리)',
     mainFur: '메인 털색', earColor: '귀', earInner: '귀 안쪽', tailColor: '꼬리', pawColor: '발',
     leftEye: '왼쪽 눈', rightEye: '오른쪽 눈', leftPupil: '왼쪽 동공', rightPupil: '오른쪽 동공',
     saveFur: '내 털색으로 저장', furNamePh: '이름 (예: 미미)', save: '저장',
@@ -464,20 +508,29 @@
     aboutOk: '확인',
     secFeedback: '도움말 및 피드백',
     feedback: '문제 신고',
-    feedbackHint: '버그나 기능 제안이 있으면 GitHub 저장소에 이슈를 남겨 주세요. 위 버튼에서 바로 열립니다.'
+    feedbackHint: '버그나 기능 제안이 있으면 GitHub 저장소에 이슈를 남겨 주세요. 위 버튼에서 바로 열립니다.',
+    secTyping: '타이핑 횟수', typingStats: '타이핑 횟수 기록하기 (내용은 기록하지 않음)',
+    typingHint: '毛茸茸를 사용하기 시작한 뒤부터의 키 입력 횟수입니다. 데이터는 이 컴퓨터에만 저장되며 전송되지 않습니다.',
+    typingTotal: '입력 횟수', typingTimes: '회', typingMore: '비유 바꾸기',
+    typingMetaphors: [
+      { n: 0, text: '이제 막 시작했어요. 한 페이지도 안 돼요.' },
+      { n: 50000, text: '{n}자 — 『어린 왕자』 절반 정도.' },
+      { n: 150000, text: '{n}자 — 『이상한 나라의 앨리스』 한 권 분량.' },
+      { n: 900000, text: '{n}자 — 『토지』 한 권에 맞먹는 분량.' }
+    ]
   };
 
   const FUR = {
     'zh-CN': ['黑猫', '奶牛猫', '橘猫', '狸花猫', '三花猫', '白猫',
-      '蓝灰猫', '汤姆猫', '橘白猫', '奶油猫', '银渐层', '暹罗猫'],
+      '蓝灰猫', '汤姆猫', '橘白猫', '奶油猫', '银渐层', '暹罗猫', '缅因猫'],
     'zh-TW': ['黑貓', '乳牛貓', '橘貓', '狸花貓', '三花貓', '白貓',
-      '藍灰貓', '湯姆貓', '橘白貓', '奶油貓', '銀漸層', '暹羅貓'],
+      '藍灰貓', '湯姆貓', '橘白貓', '奶油貓', '銀漸層', '暹羅貓', '緬因貓'],
     ja: ['黒猫', 'ぶち猫', '茶トラ', 'サバトラ', '三毛猫', '白猫',
-      'ブルーグレー', 'トム', '茶白', 'クリーム', 'シルバーシャドウ', 'シャム'],
+      'ブルーグレー', 'トム', '茶白', 'クリーム', 'シルバーシャドウ', 'シャム', 'メインクーン'],
     en: ['Black', 'Tuxedo', 'Orange tabby', 'Brown tabby', 'Calico', 'White',
-      'Blue gray', 'Tom', 'Orange white', 'Cream', 'Silver shaded', 'Siamese'],
+      'Blue gray', 'Tom', 'Orange white', 'Cream', 'Silver shaded', 'Siamese', 'Maine Coon'],
     ko: ['검은 고양이', '젖소 고양이', '치즈태비', '브라운 태비', '삼색이', '흰 고양이',
-      '블루 그레이', '톰', '치즈 화이트', '크림', '실버 쉐이드', '샴']
+      '블루 그레이', '톰', '치즈 화이트', '크림', '실버 쉐이드', '샴', '메인쿤']
   };
 
 
