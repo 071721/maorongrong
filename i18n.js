@@ -93,7 +93,10 @@
     aboutVersion: '当前版本 {v}',
     aboutDetail: '一只跟着你打字的桌面猫。全部用 SVG 画成，没有一张位图，所以任意放大都清晰。\n交互思路参考了 LittleOne，代码是独立实现的。',
     aboutSite: '打开 GitHub 仓库',
-    aboutOk: '知道了'
+    aboutOk: '知道了',
+    secFeedback: '帮助与反馈',
+    feedback: '问题反馈',
+    feedbackHint: '遇到 bug 或想要新功能，欢迎去 GitHub 仓库的 Issues 提一条，点上面按钮直接打开。'
   };
 
   const zhTW = {
@@ -182,7 +185,10 @@
     aboutVersion: '目前版本 {v}',
     aboutDetail: '一隻跟著你打字的桌面貓。全部用 SVG 畫成，沒有一張點陣圖，所以任意放大都清晰。\n互動思路參考了 LittleOne，程式碼是獨立實作的。',
     aboutSite: '開啟 GitHub 儲存庫',
-    aboutOk: '知道了'
+    aboutOk: '知道了',
+    secFeedback: '說明與回饋',
+    feedback: '問題回饋',
+    feedbackHint: '遇到 bug 或想要新功能，歡迎去 GitHub 儲存庫的 Issues 發一條，點上面按鈕直接開啟。'
   };
 
   const ja = {
@@ -271,7 +277,10 @@
     aboutVersion: 'バージョン {v}',
     aboutDetail: 'タイピングに合わせて動くデスクトップ猫です。すべて SVG で描いているので、拡大しても綺麗です。\n操作感は LittleOne を参考にしましたが、コードは独自実装です。',
     aboutSite: 'GitHub リポジトリを開く',
-    aboutOk: '閉じる'
+    aboutOk: '閉じる',
+    secFeedback: 'ヘルプとフィードバック',
+    feedback: '問題を報告する',
+    feedbackHint: 'バグやご要望がありましたら、GitHub の Issues に投稿してください。上のボタンから直接開けます。'
   };
 
   const en = {
@@ -360,7 +369,10 @@
     aboutVersion: 'Version {v}',
     aboutDetail: 'A desktop cat that types along with you. Drawn entirely in SVG — no bitmaps — so it stays sharp at any size.\nInteraction ideas inspired by LittleOne; the code is an independent implementation.',
     aboutSite: 'Open GitHub repo',
-    aboutOk: 'Got it'
+    aboutOk: 'Got it',
+    secFeedback: 'Help & feedback',
+    feedback: 'Report an issue',
+    feedbackHint: 'Found a bug or want a feature? Open an issue on GitHub - the button above takes you there.'
   };
 
   const ko = {
@@ -449,7 +461,10 @@
     aboutVersion: '버전 {v}',
     aboutDetail: '타이핑에 맞춰 움직이는 데스크톱 고양이예요. 전부 SVG로 그려서 얼마든지 확대해도 선명해요.\n조작감은 LittleOne을 참고했고 코드는 직접 구현했어요.',
     aboutSite: 'GitHub 저장소 열기',
-    aboutOk: '확인'
+    aboutOk: '확인',
+    secFeedback: '도움말 및 피드백',
+    feedback: '문제 신고',
+    feedbackHint: '버그나 기능 제안이 있으면 GitHub 저장소에 이슈를 남겨 주세요. 위 버튼에서 바로 열립니다.'
   };
 
   const FUR = {
