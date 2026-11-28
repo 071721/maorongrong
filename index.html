@@ -172,6 +172,13 @@
             </g>
             <path id="mark-white-body" opacity="0" fill="var(--paw)"
               d="M 310 278 C 328 262 352 262 370 278 C 380 312 384 356 380 398 C 376 434 368 462 358 474 C 350 482 330 482 322 474 C 312 462 304 434 300 398 C 296 356 300 312 310 278 Z"/>
+            <!-- 三花色块：画在前肢下层，主体落在手臂起点之上并延伸到身体两侧，
+                 手臂自然盖在色块上，不会被前肢轮廓切出直线 -->
+            <g id="mark-calico-body" opacity="0" clip-path="url(#bodyClip)">
+              <path d="M 212 342 C 208 306 238 282 274 290 C 312 300 326 332 310 360 C 294 382 258 388 232 380 C 216 372 210 358 212 342 Z" fill="var(--fur3, #2b2825)" opacity=".92"/>
+              <path d="M 468 336 C 472 300 442 278 406 288 C 370 300 356 332 372 358 C 388 382 424 390 450 382 C 464 372 470 354 468 336 Z" fill="var(--fur2)" opacity=".95"/>
+              <path d="M 344 474 C 370 470 386 488 378 506 C 370 524 344 532 326 520 C 312 510 310 490 320 480 C 327 473 335 473 344 474 Z" fill="var(--fur2)" opacity=".85"/>
+            </g>
           </g>
           <g id="ears">
             <g id="ear-L">
@@ -220,10 +227,9 @@
         <g id="arm-L">
           <path id="armL-edge" d="M 274 407 C 268 463 272 526 282 559" fill="none" stroke="url(#armEdge)" stroke-width="51" stroke-linecap="round"/>
           <path id="armL-body" class="fur-stroke" d="M 274 407 C 268 463 272 526 282 559" fill="none" stroke-width="46" stroke-linecap="round"/>
-          <!-- 前肢末端的圆头线帽会露出毛色：盖一块不随爪子缩放的爪色腕垫 -->
-          <ellipse id="wrist-L" class="paw-fill" cx="282" cy="563" rx="24" ry="20"/>
           <g id="paw-L">
-            <ellipse id="pad-L" class="paw-fill" cx="282" cy="559" rx="34" ry="19"/>
+            <!-- 单个椭圆同时盖住前肢圆头线帽，爪子和下方凸起融为一块，没有接缝 -->
+            <ellipse id="pad-L" class="paw-fill" cx="282" cy="559" rx="34" ry="24"/>
             <!-- 舔毛抬起来时才显示的爪趾分缝 -->
             <g id="toes-L" opacity="0" fill="none" stroke="rgba(0,0,0,.42)" stroke-width="2.2" stroke-linecap="round">
               <path d="M 271 553 Q 271 546 274 543"/>
@@ -235,24 +241,14 @@
         <g id="arm-R">
           <path id="armR-edge" d="M 406 407 C 412 463 408 526 398 559" fill="none" stroke="url(#armEdge)" stroke-width="51" stroke-linecap="round"/>
           <path id="armR-body" class="fur-stroke" d="M 406 407 C 412 463 408 526 398 559" fill="none" stroke-width="46" stroke-linecap="round"/>
-          <ellipse id="wrist-R" class="paw-fill" cx="398" cy="563" rx="24" ry="20"/>
           <g id="paw-R">
-            <ellipse id="pad-R" class="paw-fill" cx="398" cy="559" rx="34" ry="19"/>
+            <ellipse id="pad-R" class="paw-fill" cx="398" cy="559" rx="34" ry="24"/>
             <g id="toes-R" opacity="0" fill="none" stroke="rgba(0,0,0,.42)" stroke-width="2.2" stroke-linecap="round">
               <path d="M 387 553 Q 387 546 390 543"/>
               <path d="M 398 552 Q 398 544 398 541"/>
               <path d="M 409 553 Q 409 546 406 543"/>
             </g>
           </g>
-        </g>
-      </g>
-
-      <!-- 三花身体色块画在前肢之上：色块连成整片，不会被手臂轮廓切成直线 -->
-      <g id="marks-body-front" clip-path="url(#bodyClip)">
-        <g id="mark-calico-body" opacity="0">
-          <path d="M 176 378 C 188 350 224 346 250 364 C 278 384 292 412 286 442 C 280 472 254 494 228 486 C 204 478 184 448 178 416 C 174 400 172 388 176 378 Z" fill="var(--fur3, #2b2825)" opacity=".92"/>
-          <path d="M 502 352 C 492 324 456 318 434 338 C 408 360 396 390 402 420 C 408 450 434 472 458 460 C 482 448 498 414 500 382 C 501 370 501 360 502 352 Z" fill="var(--fur2)" opacity=".95"/>
-          <path d="M 344 474 C 370 470 386 488 378 506 C 370 524 344 532 326 520 C 312 510 310 490 320 480 C 327 473 335 473 344 474 Z" fill="var(--fur2)" opacity=".85"/>
         </g>
       </g>
 
