@@ -435,6 +435,7 @@ function checkUpdate() {
   });
 }
 ipcMain.on('check-update', () => checkUpdate());
+ipcMain.on('open-feedback', () => shell.openExternal(REPO_URL + '/issues'));
 ipcMain.on('app-quit', () => app.quit());
 
 app.whenReady().then(() => {
