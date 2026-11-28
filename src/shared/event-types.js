@@ -16,6 +16,7 @@
   const TYPE = {
     KEYBOARD_ACTIVITY: 'keyboard.activity',   // payload: { hand, keyCategory, name, state }
     MOUSE_MOVED: 'mouse.moved',               // payload: { x, y, sx, sy, sw, sh }
+    MOUSE_BUTTON: 'mouse.button',             // payload: { button: 'left'|'right'|..., state: 'down'|'up' }
     MOUSE_WHEEL: 'mouse.wheel',               // payload: {}
     PET_CLICKED: 'pet.clicked',               // payload: { x, y }
     PET_DRAGGED: 'pet.dragged',               // payload: { x, y }
@@ -67,6 +68,7 @@
     switch (type) {
       case TYPE.KEYBOARD_ACTIVITY: return 'keyboard.activity';
       case TYPE.MOUSE_MOVED: return 'mouse.position';
+      case TYPE.MOUSE_BUTTON:
       case TYPE.MOUSE_WHEEL: return 'mouse.interaction';
       case TYPE.PET_CLICKED:
       case TYPE.PET_DRAGGED: return 'mouse.interaction';

@@ -8,6 +8,7 @@ const { app, BrowserWindow } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const { TYPE } = require('../src/shared/event-types');
 
 const results = [];
 const check = (name, ok, detail) => {
@@ -34,6 +35,37 @@ app.whenReady().then(async () => {
     im.setWindows({ settingsWin: null });
     h.down({ keycode: 30 });
     check('焦点: 失去焦点后键盘事件恢复', got.length === 1, `got=${got.length}`);
+
+    // ---- T9a: 鼠标左右/中键事件（libuiohook 键码 1=左 2=右 4=中） ----
+    h.mousedown({ button: 1 }); h.mouseup({ button: 1 });
+    h.mousedown({ button: 2 }); h.mouseup({ button: 4 });
+    check('T9a: 鼠标左/右/中键 down/up 正确上报（mouse.button）',
+      got.length === 5 && got[1].t === TYPE.MOUSE_BUTTON
+      && got[1].p.button === 'left' && got[1].p.state === 'down'
+      && got[2].p.button === 'left' && got[2].p.state === 'up'
+      && got[3].p.button === 'right' && got[3].p.state === 'down'
+      && got[4].p.button === 'middle' && got[4].p.state === 'up', JSON.stringify(got.slice(1)));
+
+    // ---- T9b: 隐私/设置窗口焦点下鼠标按键事件截断 ----
+    const settings2 = { privacy: false };
+    const got2 = [];
+    const im2 = new InputManager({ eventBus: { emit: (t, p) => got2.push({ t, p }) }, win: null,
+      settingsWin: null, getSettings: () => settings2, bumpTypeCount: () => {} });
+    im2.startKeyListener();
+    const h2 = im2.handlers;
+    settings2.privacy = true;
+    h2.mousedown({ button: 1 }); h2.mouseup({ button: 1 }); h2.wheel({});
+    check('T9b: 隐私模式下鼠标按键事件源头截断', got2.length === 0, `got2=${got2.length}`);
+    settings2.privacy = false;
+    im2.setWindows({ settingsWin: { isDestroyed: () => false, isFocused: () => true } });
+    h2.mousedown({ button: 1 }); h2.mouseup({ button: 1 });
+    check('T9b: 设置窗口有焦点时鼠标按键事件截断', got2.length === 0, `got2=${got2.length}`);
+    im2.setWindows({ settingsWin: null });
+    h2.mousedown({ button: 2 }); h2.mouseup({ button: 2 });
+    check('T9b: 恢复后鼠标按键事件恢复上报',
+      got2.length === 2 && got2[0].t === TYPE.MOUSE_BUTTON && got2[0].p.button === 'right'
+      && got2[1].p.state === 'up', JSON.stringify(got2));
+    im2.stop();
     im.stop();
   }
 
@@ -342,6 +374,30 @@ app.whenReady().then(async () => {
     n: window.__mrrHost.runtime.adapter.events.length }))()`);
   check('T7: paused 不分发普通事件，resume 后恢复', t7a.state === 'paused' && t7a.n === 0
     && t7b.state === 'running' && t7b.n === 1, JSON.stringify({ a: t7a, b: t7b }));
+
+  // ---- T10: mouse.button 走 mouse.interaction 能力门控 ----
+  await evalJs(`(async () => {
+    const h = window.__mrrHost;
+    await h.mount(JSON.parse(${JSON.stringify(JSON.stringify(mkManifest('thirdparty.rec4', 'recorder', ['keyboard.activity'])))}));
+  })()`);
+  await new Promise((r) => setTimeout(r, 300));
+  await evalJs(`window.__test.emitEvent(JSON.stringify({type:'mouse.button',timestamp:Date.now(),source:'mouse',payload:{button:'left',state:'down'}}))`);
+  await new Promise((r) => setTimeout(r, 300));
+  const t10a = await evalJs(`(() => ({ n: window.__mrrHost.runtime.adapter.events.length,
+    caps: window.__mrrHost.manifest.capabilities }))()`);
+  check('T10: 未申请 mouse.interaction 的宠物收不到 mouse.button 事件',
+    t10a.n === 0 && t10a.caps.join() === 'keyboard.activity', JSON.stringify(t10a));
+  await evalJs(`(async () => {
+    const h = window.__mrrHost;
+    await h.mount(JSON.parse(${JSON.stringify(JSON.stringify(mkManifest('thirdparty.rec5', 'recorder', ['mouse.interaction'])))}));
+  })()`);
+  await new Promise((r) => setTimeout(r, 300));
+  await evalJs(`window.__test.emitEvent(JSON.stringify({type:'mouse.button',timestamp:Date.now(),source:'mouse',payload:{button:'right',state:'up'}}))`);
+  await new Promise((r) => setTimeout(r, 300));
+  const t10b = await evalJs(`(() => { const evs = window.__mrrHost.runtime.adapter.events;
+    return { n: evs.length, payload: evs.length ? evs[0].payload : null }; })()`);
+  check('T10: 申请 mouse.interaction 后收到 mouse.button（含按键名与状态）',
+    t10b.n === 1 && t10b.payload.button === 'right' && t10b.payload.state === 'up', JSON.stringify(t10b));
 
   // ---- T8 官方宠物键帽高亮不受影响（name 剥离边界不误伤官方） ----
   await evalJs(`(async () => { await window.__mrrHost.mount(JSON.parse(${JSON.stringify(JSON.stringify(CAT()))})); })()`);

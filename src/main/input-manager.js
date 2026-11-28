@@ -1,7 +1,7 @@
 /* 毛茸茸 v0.3 — Input Manager（主进程）
    统一接收操作系统输入（uiohook 键盘钩子 + 光标轮询），转成标准事件后
    交给 MainEventBus。渲染层不再直接接触原始输入对象。
-   隐私模式在源头截断：keyboard.activity / mouse.wheel 根本不发出去；
+   隐私模式在源头截断：keyboard.activity / mouse.wheel / mouse.button 根本不发出去；
    打字计数是本机独立功能（只记次数、不记内容），隐私模式下照常计。 */
 'use strict';
 const { screen } = require('electron');
@@ -74,11 +74,23 @@ class InputManager {
           if (this.settingsFocused() || priv()) return;
           this.bus.emit(TYPE.MOUSE_WHEEL, {}, 'mouse');
         },
-        mouseup: () => { this.drag = null; this.settingsDrag = null; }
+        // v0.3.2：鼠标左右键监控（libuiohook 键码：1=左、2=右、4=中键）。
+        // 与键盘/滚轮同策略：设置窗口有焦点或隐私模式下截断；
+        // 鼠标拖拽状态重置照旧，不受截断影响。
+        mousedown: (e) => {
+          if (this.settingsFocused() || priv()) return;
+          this.bus.emit(TYPE.MOUSE_BUTTON, { button: buttonName(e.button), state: 'down' }, 'mouse');
+        },
+        mouseup: (e) => {
+          this.drag = null; this.settingsDrag = null;
+          if (this.settingsFocused() || priv()) return;
+          this.bus.emit(TYPE.MOUSE_BUTTON, { button: buttonName(e.button), state: 'up' }, 'mouse');
+        }
       };
       uIOhook.on('keydown', this.handlers.down);
       uIOhook.on('keyup', this.handlers.up);
       uIOhook.on('wheel', this.handlers.wheel);
+      uIOhook.on('mousedown', this.handlers.mousedown);
       uIOhook.on('mouseup', this.handlers.mouseup);
       uIOhook.start();
     } catch (err) {
@@ -156,6 +168,7 @@ class InputManager {
           this.hook.off('keydown', this.handlers.down);
           this.hook.off('keyup', this.handlers.up);
           this.hook.off('wheel', this.handlers.wheel);
+          this.hook.off('mousedown', this.handlers.mousedown);
           this.hook.off('mouseup', this.handlers.mouseup);
         }
         this.hook.stop();
@@ -165,6 +178,11 @@ class InputManager {
       this.handlers = null;
     }
   }
+}
+
+// 鼠标键码 -> 名称（libuiohook：1=左、2=右、4=中；其余侧键原样编号）
+function buttonName(code) {
+  return code === 1 ? 'left' : code === 2 ? 'right' : code === 4 ? 'middle' : 'button' + code;
 }
 
 // 按键大致分左右手（v0.3 标准事件的 hand 字段；键盘转 180° 的镜像由适配器自己处理）

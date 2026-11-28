@@ -52,6 +52,7 @@ capabilities 不再只是声明：PetHost 在分发标准事件前会按 manifes
 | `keyboard.activity` | `keyboard.activity` |
 | `mouse.moved` | `mouse.position` |
 | `mouse.wheel` | `mouse.interaction` |
+| `mouse.button`（v0.3.2 新增，鼠标左右键） | `mouse.interaction` |
 | `pet.clicked` / `pet.dragged` | `mouse.interaction` |
 | `runtime.*`（生命周期/可见性） | 无需申请，始终允许 |
 

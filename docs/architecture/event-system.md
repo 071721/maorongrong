@@ -9,6 +9,7 @@
 | --- | --- | --- | --- |
 | Keyboard | `keyboard.activity` | 内部事件：`{ hand, keyCategory, name, state }`；通用事件：`{ hand, keyCategory, state }` | 键盘活动；`name` 仅官方内置宠物可见 |
 | Mouse | `mouse.moved` | `{ x, y, sx, sy, sw, sh }` | 窗口内局部坐标 + 所在屏幕工作区信息 |
+| Mouse | `mouse.button` | `{ button, state }` | 鼠标按键（`left/right/middle/...`）按下/释放；与键盘同受隐私/焦点截断 |
 | Mouse | `mouse.wheel` | `{}` | 滚轮 |
 | Runtime | `runtime.visibility` | `{ visible }` | 窗口显隐（暂停/恢复渲染循环） |
 
@@ -38,13 +39,16 @@
 ## 隐私边界（重要）
 
 - **隐私模式在主进程源头截断**（InputManager）：`keyboard.activity` /
-  `mouse.wheel` 根本不会进入事件流，渲染层无论怎么改都拿不到按键。
+  `mouse.wheel` / `mouse.button` 根本不会进入事件流，渲染层无论怎么改都拿不到按键。
 - 设置面板有焦点时输入完全被忽略。
 - 打字计数是本机独立功能（只记次数、不记内容），隐私模式下照常计。
 - 事件**不允许写入日志**，不落盘。
 - `name`（具体按键）只供内置 Adapter 做键帽高亮/弹出字用；
   通用 payload 只带 `hand` + `keyCategory` + `state`。v0.4 第三方宠物拿不到
   具体按键——这个边界已由 PetHost 在代码里强制执行（见上节），不只是文档约定。
+- `mouse.button`（鼠标左右键按下/释放，v0.3.2 新增）：payload 只含
+  `button` + `state`，不携带坐标；capability 为 `mouse.interaction`。
+  与键盘/滚轮同受主进程源头截断策略（见上）。
 
 ## 流转路径
 
