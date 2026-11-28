@@ -39,7 +39,7 @@ APP_FILES = [
     "index.html",
     "i18n.js",
 ]
-ASSET_FILES = ["tray.png"]   # 只带真正被加载的图标，早期图片版残留不打包
+ASSET_FILES = ["tray.png", "icon.ico"]   # 只带真正被加载的图标和快捷方式图标
 
 KEEP_LOCALES = {"zh-CN.pak", "zh-TW.pak", "en-US.pak", "en-GB.pak", "ja.pak", "ko.pak"}
 
