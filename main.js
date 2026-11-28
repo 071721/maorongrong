@@ -1,4 +1,5 @@
 const { app, BrowserWindow, ipcMain, screen, Menu, Tray, globalShortcut, dialog, shell, nativeImage } = require('electron');
+const https = require('https');
 const path = require('path');
 const fs = require('fs');
 const I18N = require('./i18n.js');
@@ -452,17 +453,79 @@ ipcMain.on('drag-settings', () => {
   settingsDrag = { mx: p.x, my: p.y, wx: b.x, wy: b.y };
 });
 
-function checkUpdate() {
-  dialog.showMessageBox({
-    type: 'info',
-    title: tr('appName'),
-    message: tr('aboutVersion').replace('{v}', app.getVersion()),
-    detail: tr('aboutDetail'),
-    buttons: [tr('aboutSite'), tr('aboutOk')],
-    defaultId: 1
-  }).then(({ response }) => {
-    if (response === 0) shell.openExternal(REPO_URL);
+// 检查更新：只在用户主动点击时请求一次 GitHub Release，绝不自动下载或安装。
+function fetchLatestRelease() {
+  return new Promise((resolve, reject) => {
+    const req = https.get(
+      'https://api.github.com/repos/071721/maorongrong/releases/latest',
+      {
+        headers: {
+          'User-Agent': 'maorongrong-update-check',
+          'Accept': 'application/vnd.github+json'
+        },
+        timeout: 8000
+      },
+      (res) => {
+        if (res.statusCode !== 200) {
+          res.resume();
+          return reject(new Error('HTTP ' + res.statusCode));
+        }
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk) => { body += chunk; });
+        res.on('end', () => {
+          try {
+            const info = JSON.parse(body);
+            resolve({
+              version: String(info.tag_name || '').replace(/^v/i, '').trim(),
+              page: info.html_url || (REPO_URL + '/releases/latest'),
+              notes: String(info.body || '').split('\n').slice(0, 12).join('\n')
+            });
+          } catch (e) { reject(e); }
+        });
+      }
+    );
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', reject);
   });
+}
+function newerVersion(latest, current) {
+  const parse = (v) => String(v).split(/[.\-]/).map((x) => parseInt(x, 10) || 0);
+  const a = parse(latest), b = parse(current);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if ((a[i] || 0) > (b[i] || 0)) return true;
+    if ((a[i] || 0) < (b[i] || 0)) return false;
+  }
+  return false;
+}
+async function checkUpdate() {
+  try {
+    const info = await fetchLatestRelease();
+    if (!info.version) throw new Error('no version');
+    if (!newerVersion(info.version, app.getVersion())) {
+      dialog.showMessageBox({
+        type: 'info', title: tr('appName'),
+        message: tr('updateLatest').replace('{v}', app.getVersion()),
+        buttons: [tr('aboutOk')], defaultId: 0
+      });
+      return;
+    }
+    dialog.showMessageBox({
+      type: 'info', title: tr('checkUpdateBtn'),
+      message: tr('updateFound').replace('{v}', info.version),
+      detail: info.notes,
+      buttons: [tr('updateDownload'), tr('updateLater')], defaultId: 0
+    }).then(({ response }) => {
+      if (response === 0) shell.openExternal(info.page);
+    });
+  } catch (e) {
+    dialog.showMessageBox({
+      type: 'warning', title: tr('checkUpdateBtn'),
+      message: tr('updateFail'),
+      detail: String(e && e.message || e),
+      buttons: [tr('aboutOk')], defaultId: 0
+    });
+  }
 }
 ipcMain.on('check-update', () => checkUpdate());
 ipcMain.on('open-feedback', () => shell.openExternal(REPO_URL + '/issues'));
