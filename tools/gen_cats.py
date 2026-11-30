@@ -247,12 +247,14 @@ def blob(cx, cy, rx, ry, rot, jitter, seed, n=10):
 
 
 # ============ v0.3.6：后爪 + 实心后腿（新猫都补上） ============
-def cat_back_paws(p, col):
-    """像黑猫那样在身体两侧露出一对后爪，画在身体之前。"""
+def cat_back_paws(p, col, dx=0):
+    """像黑猫那样在身体两侧露出一对后爪。必须画在身体路径之前（身体盖在爪内侧之上，
+    透视才对：后爪在身体后面）。v0.3.6g：dx 让窄身猫（阿比）把爪往身体方向挪。"""
+    lx, rx_ = 224 + dx, 456 - dx
     return [
         f'        <g id="{p}-hindPaws" fill="{col}">',
-        f'          <ellipse cx="224" cy="514" rx="38" ry="24" transform="rotate(-58 224 514)"/>',
-        f'          <ellipse cx="456" cy="514" rx="38" ry="24" transform="rotate(58 456 514)"/>',
+        f'          <ellipse cx="{lx}" cy="514" rx="38" ry="24" transform="rotate(-58 {lx} 514)"/>',
+        f'          <ellipse cx="{rx_}" cy="514" rx="38" ry="24" transform="rotate(58 {rx_} 514)"/>',
         '        </g>',
     ]
 
@@ -450,6 +452,9 @@ def bengal_block():
     out.append('          </g>')
     out.append('        </g>')
     out.append(f'        <g id="{p}-bodyg">')
+    # v0.3.6g：后爪画在身体之前（身体盖在爪内侧上，透视才对；原先画在末尾浮在身体上面）
+    out.extend(cat_back_paws(p, BG['base2']))
+    out.extend(cat_hind_legs(p, BG['base2'], '.45'))
     out.append(f'          <path id="{p}-body" fill="{BG["base"]}" d="{bpath}"/>')
     out.append(f'          <rect x="180" y="240" width="320" height="340" fill="url(#{p}-bodyShade)" '
                f'clip-path="url(#{p}-bodyClip)"/>')
@@ -472,9 +477,6 @@ def bengal_block():
                    f'transform="rotate({rot} {cx} {cy})"/>')
     out.append('            </g>')
     out.append('          </g>')
-    # v0.3.6：后腿用淡色块 + 后爪画出来
-    out.extend(cat_back_paws(p, BG['base2']))
-    out.extend(cat_hind_legs(p, BG['base2'], '.45'))
     out.append('        </g>')
 
     def toe_marks(side, px):
@@ -607,6 +609,9 @@ def ragdoll_block():
     out.append('        </g>')
 
     out.append(f'        <g id="{p}-bodyg">')
+    # v0.3.6g：后爪画在身体之前（身体盖在爪内侧上，透视才对；原先画在末尾浮在身体上面）
+    out.extend(cat_back_paws(p, RD['point']))
+    out.extend(cat_hind_legs(p, RD['point'], '.38'))
     # 蓬松侧影：沿身体外缘铺几团奶白虚毛，轮廓柔和不呆板
     out.append(f'          <g fill="{RD["base"]}" opacity=".3">')
     for cx, cy, rx, ry in ((210, 380, 14, 22), (202, 430, 15, 26), (212, 490, 15, 22),
@@ -616,9 +621,6 @@ def ragdoll_block():
     out.append(f'          <path id="{p}-body" fill="{RD["base"]}" stroke="{RD["edgeLine"]}" '
                'stroke-width="2.2" d="%s"/>' % bpath)
     # 长毛：身体两侧的毛缕（比底色略深，只是让轮廓不呆板）
-    # v0.3.6：后腿实心淡色块 + 后爪
-    out.extend(cat_back_paws(p, RD['point']))
-    out.extend(cat_hind_legs(p, RD['point'], '.38'))
     out.append('        </g>')
 
     out.extend(arms_block(
@@ -738,16 +740,21 @@ def abyssinian_block():
                      defs=[clip] + fade_defs(p, AB['arm'], AB['base2']),
                      stage='abyssinian', stretch=AB['stretch'])
 
-    # 尾巴：细长，末端深色
+    # 尾巴：细长，末端深色；v0.3.6g 整体上移 28 —— 尾根 (444,472) 营进身体轮廓里
+    # （阿比身窄，原尾根 (444,500) 悬在身体边缘外，看着是断的；适配器 TAIL.pivot 同步改）
     out.append(f'        <g id="{p}-tailg">')
-    out.append(f'          <path id="{p}-tail" d="M 444 500 C 518 518 584 488 594 434 '
-               f'C 602 392 578 364 554 370" fill="none" stroke="{AB["base"]}" stroke-width="14" '
+    out.append(f'          <path id="{p}-tail" d="M 444 472 C 518 490 584 460 594 406 '
+               f'C 602 364 578 336 554 342" fill="none" stroke="{AB["base"]}" stroke-width="14" '
                'stroke-linecap="round"/>')
-    out.append(f'          <path d="M 586 460 C 598 426 586 390 558 370" fill="none" '
+    out.append(f'          <path d="M 586 432 C 598 398 586 362 558 342" fill="none" '
                f'stroke="{AB["tick"]}" stroke-width="14" stroke-linecap="round"/>')
     out.append('        </g>')
 
     out.append(f'        <g id="{p}-bodyg">')
+    # v0.3.6g：后爪画在身体之前 + 往身体挪（dx 28：阿比身子窄 kx 0.80，
+    # 原位 224/456 整只爪悬在身体外）；身体盖在爪内侧上
+    out.extend(cat_back_paws(p, AB['base2'], dx=28))
+    out.extend(cat_hind_legs(p, AB['base2'], '.45'))
     out.append(f'          <path id="{p}-body" fill="{AB["base"]}" d="{bpath}"/>')
     # 浅色胸腹（径向渐隐，不留硬边）
     out.append(f'          <rect x="262" y="272" width="156" height="208" fill="url(#{p}-bellyFade)"/>')
@@ -765,9 +772,6 @@ def abyssinian_block():
     for (x, y, r) in abi_speckles():
         out.append(f'            <circle cx="{x}" cy="{y}" r="{r}"/>')
     out.append('          </g>')
-    # v0.3.6：后腿实心淡色块 + 后爪
-    out.extend(cat_back_paws(p, AB['base2']))
-    out.extend(cat_hind_legs(p, AB['base2'], '.45'))
     out.append('        </g>')
 
     out.extend(arms_block(

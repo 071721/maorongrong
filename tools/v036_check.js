@@ -197,6 +197,19 @@ app.whenReady().then(async () => {
     && /stop offset="\.40" stop-color="#6b4423" stop-opacity="0"/.test(corgiFrag)
     && /stop offset="\.58" stop-color="#6b4423" stop-opacity="\.85"/.test(corgiFrag));
 
+  // ============ v0.3.6g：后爪图层在身体下层 / 阿比爪贴身+尾根入体 ============
+  for (const px of ['bg', 'rd', 'ab']) {
+    const frag = grab(px === 'ab' ? 'abyssinian' : px === 'bg' ? 'bengal' : 'ragdoll');
+    check(`C24: ${px} 后爪画在身体路径之前（hindPaws 在 ${px}-body 之前，身体盖住爪内侧）`,
+      frag.indexOf(`id="${px}-hindPaws"`) > 0
+      && frag.indexOf(`id="${px}-hindPaws"`) < frag.indexOf(`id="${px}-body"`));
+  }
+  check('C25: 阿比后爪往身体挪（dx=28 → cx 252/428）+ 尾根上移入体（M 444 472，适配器轴心同步）',
+    /cx="252" cy="514"/.test(grab('abyssinian')) && /cx="428" cy="514"/.test(grab('abyssinian'))
+    && /M 444 472 C 518 490/.test(grab('abyssinian'))
+    && /pivot: \{ x: 444, y: 472 \}/.test(
+      fs.readFileSync(path.join(ROOT, 'src/renderer/adapters/feline/feline-adapter.js'), 'utf8')));
+
   check('C22: 立耳降 1/3 后画布余量收紧（main.js PET_HEADROOM 狗 70，预览/缩略图脚本同步）',
     /shiba: 70, husky: 70/.test(fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8'))
     && /shiba: 70, husky: 70/.test(thumbsrc));

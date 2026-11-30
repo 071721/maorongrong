@@ -47,6 +47,13 @@ APP_FILES = [
 APP_DIRS = ["src", "pets"]
 ASSET_FILES = ["tray.png", "icon.ico"]   # 只带真正被加载的图标和快捷方式图标
 
+# v0.3.6g：本版只发「新猫 + 柯基」——十只狗还要调，下次再发。
+# 只拷这些宠物包（pets/official/<名字>）和对应缩略图；狗包不进安装包，
+# 渲染层里狗的 SVG stage 虽然还在但不激活就不会显示。
+RELEASE_PETS = {"cat", "corgi", "sphynx", "bengal", "ragdoll", "abyssinian"}
+# 花色卡缩略图（不是独立宠物包，跟 cat 包走）
+EXTRA_THUMBS = {"mainecoon"}
+
 KEEP_LOCALES = {"zh-CN.pak", "zh-TW.pak", "en-US.pak", "en-GB.pak", "ja.pak", "ko.pak"}
 
 # 运行时依赖：原生模块 + 它加载 .node 用的 node-gyp-build
@@ -112,7 +119,19 @@ def main():
     for name in APP_DIRS:
         src = os.path.join(ROOT, name)
         if os.path.isdir(src):
-            shutil.copytree(src, os.path.join(app, name))
+            if name == "pets":
+                # 只带本版发布的宠物包（狗包下次再发）
+                official_src = os.path.join(src, "official")
+                official_dst = os.path.join(app, "pets", "official")
+                os.makedirs(official_dst)
+                for pet in sorted(os.listdir(official_src)):
+                    if pet not in RELEASE_PETS:
+                        continue
+                    shutil.copytree(os.path.join(official_src, pet),
+                                    os.path.join(official_dst, pet))
+                log("  宠物包：" + ", ".join(sorted(RELEASE_PETS)))
+            else:
+                shutil.copytree(src, os.path.join(app, name))
         else:
             log("  缺少目录：" + name)
     assets = os.path.join(app, "assets")
@@ -122,9 +141,17 @@ def main():
         if os.path.exists(src):
             shutil.copy2(src, os.path.join(assets, name))
     # 设置页角色卡片的缩略图（settings.html 里按 assets/pets/<id>.png 加载）
+    # 只带发布宠物的缩略图 + 花色卡用的 mainecoon
     petsThumb = os.path.join(ROOT, "assets", "pets")
     if os.path.isdir(petsThumb):
-        shutil.copytree(petsThumb, os.path.join(assets, "pets"))
+        thumb_dst = os.path.join(assets, "pets")
+        os.makedirs(thumb_dst)
+        wanted = RELEASE_PETS | EXTRA_THUMBS
+        for fn in os.listdir(petsThumb):
+            stem = os.path.splitext(fn)[0]
+            if stem in wanted:
+                shutil.copy2(os.path.join(petsThumb, fn), os.path.join(thumb_dst, fn))
+        log("  缩略图：" + ", ".join(sorted(os.listdir(thumb_dst))))
     else:
         log("  缺少目录：assets/pets（设置页角色卡片缩略图）")
 
