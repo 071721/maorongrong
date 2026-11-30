@@ -74,7 +74,8 @@
       const SOCK = 16;               // 白袜从「爪心往上 18」开始，永远只盖住爪子上面一小截
       // v0.3.5：头整体下压 40 个单位（原 30，再往下 10），压进身体顶部——
       // 柯基没有脖子，头太高会像叠罗汉。
-      const HEAD_DROP = 40;
+      // v0.3.6c：按参考图再往下压 15（共 55），头和身体的衔接更紧。
+      const HEAD_DROP = 55;
       const HEAD_CENTER = { x: 340, y: 202 + HEAD_DROP };
       const EYE = { L: { cx: 272, cy: 204 }, R: { cx: 408, cy: 204 }, r: 13 };
       const mouseVisible = () => !!settings.showMouse && !settings.privacy;
@@ -341,7 +342,7 @@
           ? Math.sin(tailWagPhase) * 9 * Math.min(1, petAmt * 1.4)
           : tailWag;
         tailWag *= Math.pow(0.25, dt / 1000);
-        $('cg-tail').setAttribute('transform', `rotate(${wag.toFixed(2)} 438 506)`);
+        $('cg-tail').setAttribute('transform', `rotate(${wag.toFixed(2)} 448 478)`);
 
         // 舌头：开心时从嘴角交汇点吐出来（跟着头一起动，不再单独补偿 HEAD_DROP）
         const tongue = $('cg-tongue');
@@ -429,7 +430,7 @@
 
       // ================= 命中 / 互动 =================
       // 命中区沿用「头 + 身体」两个椭圆；v0.3.3 换身体后按新的轮廓重新贴合
-      const HEAD = { cx: 187, cy: 133, rx: 88, ry: 59 };
+      const HEAD = { cx: 187, cy: 141, rx: 88, ry: 59 };
       const BODY_HIT = { cx: 187, cy: 252, rx: 92, ry: 76 };
       const GEAR = { cx: 366, cy: 15, r: 11 };
       layoutCanvas();

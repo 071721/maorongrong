@@ -137,9 +137,8 @@ def fade_defs(p, arm, edge, y0=400, y1=440, e0=456, e1=496):
            f'      <linearGradient id="{p}-armEdgeStroke" gradientUnits="userSpaceOnUse" '
            f'x1="0" y1="398" x2="0" y2="584">',
            f'        <stop offset="0" stop-color="{edge}" stop-opacity="0"/>',
-           f'        <stop offset=".2" stop-color="{edge}" stop-opacity=".42"/>',
-           f'        <stop offset=".6" stop-color="{edge}" stop-opacity=".68"/>',
-           f'        <stop offset=".88" stop-color="{edge}" stop-opacity=".32"/>',
+           f'        <stop offset=".16" stop-color="{edge}" stop-opacity=".9"/>',
+           f'        <stop offset=".86" stop-color="{edge}" stop-opacity=".9"/>',
            f'        <stop offset="1" stop-color="{edge}" stop-opacity="0"/>',
            '      </linearGradient>']
     return out
@@ -147,8 +146,8 @@ def fade_defs(p, arm, edge, y0=400, y1=440, e0=456, e1=496):
 
 DOG_STRETCH = 1.22   # v0.3.6b：十只狗身体再拉长（柯基不在本生成器里，不动）
 HEAD_K = 1.28        # v0.3.6b：整个头按参考图放大（头组统一 scale，柯基除外）
-EAR_WW = 1.35        # 立耳向中间拉宽：耳宽倍率（最终视觉值）
-EAR_EW = 0.90        # 立耳向中间收：耳距倍率（最终视觉值）
+EAR_WW = 1.60        # 立耳向中间拉宽：耳宽倍率（最终视觉值；v0.3.6c 1.35 还嫌细）
+EAR_EW = 0.94        # 立耳向中间收：耳距倍率（最终视觉值）
 # 耳朵画在放大的头组内时，用这组上下文把「最终想要的视觉参数」反解回组内坐标
 _EAR_CTX = {'hy': 196.0, 'k': 1.0}
 
@@ -206,7 +205,7 @@ def arms_block(p, pal, sh, rest, w, pad, paw_rx, paw_ry, toe_marks=None, edge_op
         d = (f'M {s[0]:.0f} {s[1]:.0f} Q {mx:.1f} {my:.1f} {r[0]:.0f} {r[1]:.0f}')
         out.append(f'          <g id="{p}-arm{side}">')
         out.append(f'            <path id="{p}-arm{side}-edge" fill="none" '
-                   f'stroke="url(#{p}-armEdgeStroke)" stroke-width="{w+pad*2+6:.0f}" '
+                   f'stroke="url(#{p}-armEdgeStroke)" stroke-width="{w+7:.0f}" '
                    f'stroke-linecap="round" d="{d}"/>')
         out.append(f'            <path id="{p}-arm{side}-body" fill="none" '
                    f'stroke="url(#{p}-armBodyStroke)" stroke-width="{w:.0f}" '
@@ -452,8 +451,8 @@ def _tri(i, p):
 
 
 # 蓬松尾中心线（参考图 ref-grid：从臀后向右上方挑起的一片粗羽毛）+ 各站半宽
-PLUME_CTR = [(415, 548), (495, 530), (552, 486), (574, 432), (562, 380), (544, 348)]
-PLUME_HW = [26, 42, 50, 50, 40, 22]
+PLUME_CTR = [(432, 500), (502, 484), (556, 450), (578, 402), (568, 352), (550, 320)]
+PLUME_HW = [24, 42, 50, 50, 40, 22]
 
 
 def plume_tail(p, col, light=None):
@@ -498,7 +497,7 @@ def plume_tail(p, col, light=None):
     if light:
         # 尾尖浅色：直接用尾巴自己的轮廓做 clip，交界线跟着毛边走
         out.append(f'          <clipPath id="{p}-tailClip"><path d="{d}"/></clipPath>')
-        out.append(f'          <path d="M 400 318 H 680 V 444 H 400 Z" fill="{light}" '
+        out.append(f'          <path d="M 400 288 H 680 V 414 H 400 Z" fill="{light}" '
                    f'opacity=".92" clip-path="url(#{p}-tailClip)"/>')
     return out
 
@@ -513,7 +512,7 @@ def base_stage(cfg):
     bpath = cfg.get('body', DOG_BODY_D)
     clip = (f'      <clipPath id="{p}-bodyClip"><path d="{bpath}"/></clipPath>\n'
             f'      <clipPath id="{p}-headClip"><path d="{head_path(340, cfg["hy"], cfg["rx"], cfg["ry"])}"/></clipPath>')
-    defs = [clip] + fade_defs(p, pal['arm'], pal['edge'], y0=cfg.get('fade0', 402), y1=cfg.get('fade1', 442),
+    defs = [clip] + fade_defs(p, pal['arm'], pal.get('base2', pal['edge']), y0=cfg.get('fade0', 402), y1=cfg.get('fade1', 442),
                               e0=cfg.get('edge0', 458), e1=cfg.get('edge1', 498))
     defs += cfg.get('defs', [])
     out = stage_open(p, cfg['note'], defs=defs, root_extra=cfg.get('root_extra', ''),

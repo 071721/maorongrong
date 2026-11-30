@@ -179,9 +179,8 @@ def fade_defs(p, arm, edge, y0=398, y1=436, e0=456, e1=496):
         f'      <linearGradient id="{p}-armEdgeStroke" gradientUnits="userSpaceOnUse" '
         f'x1="0" y1="394" x2="0" y2="580">',
         f'        <stop offset="0" stop-color="{edge}" stop-opacity="0"/>',
-        f'        <stop offset=".2" stop-color="{edge}" stop-opacity=".42"/>',
-        f'        <stop offset=".6" stop-color="{edge}" stop-opacity=".68"/>',
-        f'        <stop offset=".88" stop-color="{edge}" stop-opacity=".32"/>',
+        f'        <stop offset=".16" stop-color="{edge}" stop-opacity=".9"/>',
+        f'        <stop offset=".86" stop-color="{edge}" stop-opacity=".9"/>',
         f'        <stop offset="1" stop-color="{edge}" stop-opacity="0"/>',
         '      </linearGradient>',
     ]
@@ -199,7 +198,7 @@ def arms_block(p, sh, rest, w, pad, arm, edge, edge_op=None, paw=None, toe=None,
         d = f'M {s[0]:.0f} {s[1]:.0f} Q {mx:.1f} {my:.1f} {r[0]:.0f} {r[1]:.0f}'
         out.append(f'          <g id="{p}-arm{side}">')
         out.append(f'            <path id="{p}-arm{side}-edge" fill="none" '
-                   f'stroke="url(#{p}-armEdgeStroke)" stroke-width="{w + pad * 2 + 6:.0f}" '
+                   f'stroke="url(#{p}-armEdgeStroke)" stroke-width="{w + 7:.0f}" '
                    f'stroke-linecap="round" d="{d}"/>')
         out.append(f'            <path id="{p}-arm{side}-body" fill="none" '
                    f'stroke="url(#{p}-armBodyStroke)" stroke-width="{w:.0f}" '
@@ -281,7 +280,7 @@ SP = dict(
 def sphynx_block():
     p = SP['p']
     out = stage_open(p, '无毛猫（v0.3.6）：皮肤粉、轮廓光滑、大耳、细长无毛尾',
-                     defs=fade_defs(p, SP['arm'], SP['edge']), stage='sphynx', stretch=SP['stretch'])
+                     defs=fade_defs(p, SP['arm'], SP['skin2']), stage='sphynx', stretch=SP['stretch'])
     out.append('        <!-- 尾巴：细长、无毛团感，从臀后向上外侧慢弯 -->')
     out.append(f'        <g id="{p}-tailg">')
     out.append(f'          <path id="{p}-tail" d="M 452 486 C 512 502 562 470 560 410 '
@@ -440,7 +439,7 @@ def bengal_block():
              f'        <stop offset="1" stop-color="{BG["base2"]}" stop-opacity=".55"/>\n'
              '      </linearGradient>')
     out = stage_open(p, '豹猫（v0.3.5）：暖金棕底 + 少量开放式玫瑰花斑、深色脸纹、带环的粗尾',
-                     defs=[clip, shade] + fade_defs(p, BG['arm'], BG['edge']),
+                     defs=[clip, shade] + fade_defs(p, BG['arm'], BG['base2']),
                      stage='bengal', stretch=BG['stretch'])
     # 尾巴：粗，带四道环
     out.append(f'        <g id="{p}-tailg">')
@@ -592,7 +591,7 @@ def ragdoll_block():
     clip = (f'      <clipPath id="{p}-bodyClip"><path d="{bpath}"/></clipPath>\n'
             f'      <clipPath id="{p}-headClip"><path d="{head_path(*RD_HEAD)}"/></clipPath>')
     out = stage_open(p, '布偶猫（v0.3.5）：奶白长毛、重点色耳面罩、蓝眼、开脸白鼻梁',
-                     defs=[clip] + fade_defs(p, RD['base'], RD['point']), stage='ragdoll')
+                     defs=[clip] + fade_defs(p, RD['base'], RD['base2']), stage='ragdoll')
 
     # 尾巴：蓬松，重点色，末端更淡一点
     out.append(f'        <g id="{p}-tailg">')
@@ -740,7 +739,7 @@ def abyssinian_block():
              f'        <stop offset="1" stop-color="{AB["tick2"]}" stop-opacity="0"/>\n'
              '      </linearGradient>')
     out = stage_open(p, '阿比西尼亚猫（v0.3.5）：纤细修长、暖棕渐层毛、大高耳、金杏眼',
-                     defs=[clip] + fade_defs(p, AB['arm'], AB['edge']),
+                     defs=[clip] + fade_defs(p, AB['arm'], AB['base2']),
                      stage='abyssinian', stretch=AB['stretch'])
 
     # 尾巴：细长，末端深色

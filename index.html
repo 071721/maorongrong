@@ -350,58 +350,69 @@
           <stop offset=".88" stop-color="#fdfaf3"/>
           <stop offset="1" stop-color="#fdfaf3"/>
         </linearGradient>
+        <!-- v0.3.6c：前臂深褐描边（objectBoundingBox 随腿旋转）；顶端渐隐=上不封顶 -->
+        <linearGradient id="cg-armOutline" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#6b4423" stop-opacity="0"/>
+          <stop offset=".28" stop-color="#6b4423" stop-opacity=".85"/>
+          <stop offset=".88" stop-color="#6b4423" stop-opacity=".85"/>
+          <stop offset="1" stop-color="#6b4423" stop-opacity="0"/>
+        </linearGradient>
       </defs>
       <g id="cg-torso">
         <!-- 短尾：埋在宽臀后侧，几乎看不出来（彭布罗克） -->
         <g id="cg-tail">
-          <path fill="#e29a4e" d="M 452 520 C 482 522 504 536 514 548
-            C 520 556 514 562 504 559 C 482 553 460 546 448 540
-            C 440 535 442 520 452 520 Z"/>
+          <!-- v0.3.6c：短圆尾根上移到臀部侧面（不再贴地盖后爪），参考图同款小圆尾 -->
+          <path fill="#e29a4e" d="M 446 470 C 478 462 506 476 514 500
+            C 520 518 510 532 494 527 C 472 519 454 502 448 486
+            C 445 477 440 472 446 470 Z"/>
         </g>
         <g id="cg-bodyg">
           <!-- 柯基躯干：宽胸、低重心、长身短腿，不是竖着的蛋 -->
+          <!-- v0.3.6c：身体宽度收窄 12%（参考图），柯基长身不变但不再臃肿 -->
           <path id="cg-body" fill="#e29a4e" d="M 340 334
-            C 430 334 490 366 508 420
-            C 524 470 520 526 502 556
-            C 486 580 446 590 416 594
-            C 384 602 296 602 264 594
-            C 234 590 194 580 178 556
-            C 160 526 156 470 172 420
-            C 190 366 250 334 340 334 Z"/>
+            C 398 334 462 366 485 420
+            C 495 470 491 526 477 556
+            C 466 580 430 590 406 594
+            C 376 602 304 602 274 594
+            C 266 590 230 580 215 556
+            C 199 526 195 470 210 420
+            C 226 366 278 334 340 334 Z"/>
           <path fill="#e29a4e" stroke="#cf8a3e" stroke-width="2.2" stroke-opacity=".16"
-            d="M 190 508 C 186 466 206 438 236 444 C 260 450 270 480 268 516
-               C 266 544 250 560 226 558 C 204 556 192 532 190 508 Z"/>
+            d="M 226 508 C 222 466 240 438 266 444 C 288 450 296 480 295 516
+               C 293 544 278 560 256 558 C 237 556 228 532 226 508 Z"/>
           <path fill="#e29a4e" stroke="#cf8a3e" stroke-width="2.2" stroke-opacity=".16"
-            d="M 490 508 C 494 466 474 438 444 444 C 420 450 410 480 412 516
-               C 414 544 430 560 454 558 C 476 556 488 532 490 508 Z"/>
+            d="M 454 508 C 458 466 440 438 414 444 C 392 450 384 480 385 516
+               C 387 544 402 560 424 558 C 443 556 452 532 454 508 Z"/>
         </g>
         <g id="cg-feet">
-          <ellipse id="cg-pawB-L" cx="244" cy="578" rx="27" ry="14" fill="#f2e6d0"/>
-          <ellipse id="cg-pawB-R" cx="436" cy="578" rx="27" ry="14" fill="#f2e6d0"/>
-          <path d="M 234 583 L 234 574 M 250 584 L 250 575" stroke="#e3d5bb" stroke-width="2" stroke-linecap="round"/>
-          <path d="M 426 584 L 426 575 M 442 583 L 442 574" stroke="#e3d5bb" stroke-width="2" stroke-linecap="round"/>
+          <ellipse id="cg-pawB-L" cx="272" cy="578" rx="27" ry="14" fill="#f2e6d0"/>
+          <ellipse id="cg-pawB-R" cx="408" cy="578" rx="27" ry="14" fill="#f2e6d0"/>
+          <path d="M 266 583 L 266 574 M 280 584 L 280 575" stroke="#e3d5bb" stroke-width="2" stroke-linecap="round"/>
+          <path d="M 400 584 L 400 575 M 414 583 L 414 574" stroke="#e3d5bb" stroke-width="2" stroke-linecap="round"/>
         </g>
-        <!-- 胸口白毛：宽而短，从下巴垂到两腿之间 -->
+        <!-- 胸口白毛：v0.3.6c 随身体收窄同步变窄，从下巴垂到两腿之间 -->
         <g id="cg-chest">
-          <path fill="#fdfaf3" d="M 276 334
-            C 268 358 256 392 254 428
-            C 252 478 262 522 272 554
-            C 286 552 310 560 340 560
-            C 370 560 394 552 408 554
-            C 418 522 428 478 426 428
-            C 424 392 412 358 404 334 Z"/>
+          <path fill="#fdfaf3" d="M 301 334
+            C 294 358 283 392 282 428
+            C 280 478 289 522 297 554
+            C 310 552 331 560 340 560
+            C 349 560 370 552 382 554
+            C 391 522 399 478 397 428
+            C 396 392 385 358 379 334 Z"/>
         </g>
         <!-- 前腿：短、直、粗，没有肩部外凸也没有肌肉块；D 由 Adapter 实时生成 -->
         <g id="cg-arms" stroke="none">
           <g id="cg-armL">
-            <path id="cg-armL-body" fill="url(#cg-legFadeL)" d="M -23 -16 L 23 -16 Z"/>
+            <path id="cg-armL-body" fill="url(#cg-legFadeL)" stroke="url(#cg-armOutline)"
+              stroke-width="4" d="M -23 -16 L 23 -16 Z"/>
             <g id="cg-pawL">
               <path d="M -9 5 L -9 1 M 0 6 L 0 1.5 M 9 5 L 9 1"
                 stroke="#e2d8c4" stroke-width="2.4" stroke-linecap="round" fill="none"/>
             </g>
           </g>
           <g id="cg-armR">
-            <path id="cg-armR-body" fill="url(#cg-legFadeR)" d="M -23 -16 L 23 -16 Z"/>
+            <path id="cg-armR-body" fill="url(#cg-legFadeR)" stroke="url(#cg-armOutline)"
+              stroke-width="4" d="M -23 -16 L 23 -16 Z"/>
             <g id="cg-pawR">
               <path d="M -9 5 L -9 1 M 0 6 L 0 1.5 M 9 5 L 9 1"
                 stroke="#e2d8c4" stroke-width="2.4" stroke-linecap="round" fill="none"/>
@@ -486,11 +497,10 @@
         <stop offset="1" stop-color="#f6d5d0" stop-opacity="1"/>
       </linearGradient>
       <linearGradient id="sp-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="394" x2="0" y2="580">
-        <stop offset="0" stop-color="#eab9b4" stop-opacity="0"/>
-        <stop offset=".2" stop-color="#eab9b4" stop-opacity=".42"/>
-        <stop offset=".6" stop-color="#eab9b4" stop-opacity=".68"/>
-        <stop offset=".88" stop-color="#eab9b4" stop-opacity=".32"/>
-        <stop offset="1" stop-color="#eab9b4" stop-opacity="0"/>
+        <stop offset="0" stop-color="#efc7c2" stop-opacity="0"/>
+        <stop offset=".16" stop-color="#efc7c2" stop-opacity=".9"/>
+        <stop offset=".86" stop-color="#efc7c2" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#efc7c2" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <g id="sp-root" transform="scale(0.55)">
@@ -518,7 +528,7 @@
         </g>
         <g id="sp-arms">
           <g id="sp-armL">
-            <path id="sp-armL-edge" fill="none" stroke="url(#sp-armEdgeStroke)" stroke-width="44" stroke-linecap="round" d="M 272 404 Q 271.5 489.8 282 552"/>
+            <path id="sp-armL-edge" fill="none" stroke="url(#sp-armEdgeStroke)" stroke-width="37" stroke-linecap="round" d="M 272 404 Q 271.5 489.8 282 552"/>
             <path id="sp-armL-body" fill="none" stroke="url(#sp-armBodyStroke)" stroke-width="30" stroke-linecap="round" d="M 272 404 Q 271.5 489.8 282 552"/>
             <g id="sp-pawL-g">
               <ellipse id="sp-pawL" cx="282" cy="552" rx="25" ry="17" fill="#fbe6e2"/>
@@ -526,7 +536,7 @@
             </g>
           </g>
           <g id="sp-armR">
-            <path id="sp-armR-edge" fill="none" stroke="url(#sp-armEdgeStroke)" stroke-width="44" stroke-linecap="round" d="M 408 404 Q 408.5 489.8 398 552"/>
+            <path id="sp-armR-edge" fill="none" stroke="url(#sp-armEdgeStroke)" stroke-width="37" stroke-linecap="round" d="M 408 404 Q 408.5 489.8 398 552"/>
             <path id="sp-armR-body" fill="none" stroke="url(#sp-armBodyStroke)" stroke-width="30" stroke-linecap="round" d="M 408 404 Q 408.5 489.8 398 552"/>
             <g id="sp-pawR-g">
               <ellipse id="sp-pawR" cx="398" cy="552" rx="25" ry="17" fill="#fbe6e2"/>
@@ -602,11 +612,10 @@
         <stop offset="1" stop-color="#d39b56" stop-opacity="1"/>
       </linearGradient>
       <linearGradient id="bg-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="394" x2="0" y2="580">
-        <stop offset="0" stop-color="#eed9af" stop-opacity="0"/>
-        <stop offset=".2" stop-color="#eed9af" stop-opacity=".42"/>
-        <stop offset=".6" stop-color="#eed9af" stop-opacity=".68"/>
-        <stop offset=".88" stop-color="#eed9af" stop-opacity=".32"/>
-        <stop offset="1" stop-color="#eed9af" stop-opacity="0"/>
+        <stop offset="0" stop-color="#c48c49" stop-opacity="0"/>
+        <stop offset=".16" stop-color="#c48c49" stop-opacity=".9"/>
+        <stop offset=".86" stop-color="#c48c49" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#c48c49" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <g id="bg-root" transform="scale(0.55)">
@@ -670,7 +679,7 @@
         </g>
         <g id="bg-arms">
           <g id="bg-armL">
-            <path id="bg-armL-edge" fill="none" stroke="url(#bg-armEdgeStroke)" stroke-width="53" stroke-linecap="round" d="M 272 402 Q 271.5 487.8 282 550"/>
+            <path id="bg-armL-edge" fill="none" stroke="url(#bg-armEdgeStroke)" stroke-width="45" stroke-linecap="round" d="M 272 402 Q 271.5 487.8 282 550"/>
             <path id="bg-armL-body" fill="none" stroke="url(#bg-armBodyStroke)" stroke-width="38" stroke-linecap="round" d="M 272 402 Q 271.5 487.8 282 550"/>
             <g id="bg-pawL-g">
               <path d="M 274 512 L 272 526 M 291 522 L 293 534" stroke="#7a4a26" stroke-width="4.6" stroke-linecap="round" opacity=".75"/>
@@ -678,7 +687,7 @@
             </g>
           </g>
           <g id="bg-armR">
-            <path id="bg-armR-edge" fill="none" stroke="url(#bg-armEdgeStroke)" stroke-width="53" stroke-linecap="round" d="M 408 402 Q 408.5 487.8 398 550"/>
+            <path id="bg-armR-edge" fill="none" stroke="url(#bg-armEdgeStroke)" stroke-width="45" stroke-linecap="round" d="M 408 402 Q 408.5 487.8 398 550"/>
             <path id="bg-armR-body" fill="none" stroke="url(#bg-armBodyStroke)" stroke-width="38" stroke-linecap="round" d="M 408 402 Q 408.5 487.8 398 550"/>
             <g id="bg-pawR-g">
               <path d="M 390 512 L 388 526 M 407 522 L 409 534" stroke="#7a4a26" stroke-width="4.6" stroke-linecap="round" opacity=".75"/>
@@ -758,11 +767,10 @@
         <stop offset="1" stop-color="#f9f2e7" stop-opacity="1"/>
       </linearGradient>
       <linearGradient id="rd-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="394" x2="0" y2="580">
-        <stop offset="0" stop-color="#6f5a56" stop-opacity="0"/>
-        <stop offset=".2" stop-color="#6f5a56" stop-opacity=".42"/>
-        <stop offset=".6" stop-color="#6f5a56" stop-opacity=".68"/>
-        <stop offset=".88" stop-color="#6f5a56" stop-opacity=".32"/>
-        <stop offset="1" stop-color="#6f5a56" stop-opacity="0"/>
+        <stop offset="0" stop-color="#eee3d3" stop-opacity="0"/>
+        <stop offset=".16" stop-color="#eee3d3" stop-opacity=".9"/>
+        <stop offset=".86" stop-color="#eee3d3" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#eee3d3" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <g id="rd-root" transform="scale(0.55)">
@@ -796,7 +804,7 @@
         </g>
         <g id="rd-arms">
           <g id="rd-armL">
-            <path id="rd-armL-edge" fill="none" stroke="url(#rd-armEdgeStroke)" stroke-width="51" stroke-linecap="round" d="M 274 402 Q 273.5 489.0 284 552"/>
+            <path id="rd-armL-edge" fill="none" stroke="url(#rd-armEdgeStroke)" stroke-width="43" stroke-linecap="round" d="M 274 402 Q 273.5 489.0 284 552"/>
             <path id="rd-armL-body" fill="none" stroke="url(#rd-armBodyStroke)" stroke-width="36" stroke-linecap="round" d="M 274 402 Q 273.5 489.0 284 552"/>
             <g id="rd-pawL-g">
               <ellipse id="rd-pawL" cx="284" cy="552" rx="27" ry="18" fill="#fefaf5"/>
@@ -804,7 +812,7 @@
             </g>
           </g>
           <g id="rd-armR">
-            <path id="rd-armR-edge" fill="none" stroke="url(#rd-armEdgeStroke)" stroke-width="51" stroke-linecap="round" d="M 406 402 Q 406.5 489.0 396 552"/>
+            <path id="rd-armR-edge" fill="none" stroke="url(#rd-armEdgeStroke)" stroke-width="43" stroke-linecap="round" d="M 406 402 Q 406.5 489.0 396 552"/>
             <path id="rd-armR-body" fill="none" stroke="url(#rd-armBodyStroke)" stroke-width="36" stroke-linecap="round" d="M 406 402 Q 406.5 489.0 396 552"/>
             <g id="rd-pawR-g">
               <ellipse id="rd-pawR" cx="396" cy="552" rx="27" ry="18" fill="#fefaf5"/>
@@ -894,11 +902,10 @@
         <stop offset="1" stop-color="#c98545" stop-opacity="1"/>
       </linearGradient>
       <linearGradient id="ab-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="394" x2="0" y2="580">
-        <stop offset="0" stop-color="#e5bd86" stop-opacity="0"/>
-        <stop offset=".2" stop-color="#e5bd86" stop-opacity=".42"/>
-        <stop offset=".6" stop-color="#e5bd86" stop-opacity=".68"/>
-        <stop offset=".88" stop-color="#e5bd86" stop-opacity=".32"/>
-        <stop offset="1" stop-color="#e5bd86" stop-opacity="0"/>
+        <stop offset="0" stop-color="#ad6c33" stop-opacity="0"/>
+        <stop offset=".16" stop-color="#ad6c33" stop-opacity=".9"/>
+        <stop offset=".86" stop-color="#ad6c33" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#ad6c33" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <g id="ab-root" transform="scale(0.55)">
@@ -983,7 +990,7 @@
         </g>
         <g id="ab-arms">
           <g id="ab-armL">
-            <path id="ab-armL-edge" fill="none" stroke="url(#ab-armEdgeStroke)" stroke-width="39" stroke-linecap="round" d="M 278 392 Q 276.6 484.8 286 552"/>
+            <path id="ab-armL-edge" fill="none" stroke="url(#ab-armEdgeStroke)" stroke-width="32" stroke-linecap="round" d="M 278 392 Q 276.6 484.8 286 552"/>
             <path id="ab-armL-body" fill="none" stroke="url(#ab-armBodyStroke)" stroke-width="25" stroke-linecap="round" d="M 278 392 Q 276.6 484.8 286 552"/>
             <g id="ab-pawL-g">
               <ellipse id="ab-pawL" cx="286" cy="552" rx="24" ry="16" fill="#e8c99c"/>
@@ -991,7 +998,7 @@
             </g>
           </g>
           <g id="ab-armR">
-            <path id="ab-armR-edge" fill="none" stroke="url(#ab-armEdgeStroke)" stroke-width="39" stroke-linecap="round" d="M 402 392 Q 403.4 484.8 394 552"/>
+            <path id="ab-armR-edge" fill="none" stroke="url(#ab-armEdgeStroke)" stroke-width="32" stroke-linecap="round" d="M 402 392 Q 403.4 484.8 394 552"/>
             <path id="ab-armR-body" fill="none" stroke="url(#ab-armBodyStroke)" stroke-width="25" stroke-linecap="round" d="M 402 392 Q 403.4 484.8 394 552"/>
             <g id="ab-pawR-g">
               <ellipse id="ab-pawR" cx="394" cy="552" rx="24" ry="16" fill="#e8c99c"/>
@@ -1066,20 +1073,19 @@
         <stop offset="1" stop-color="#d9914f" stop-opacity="1"/>
       </linearGradient>
       <linearGradient id="shiba-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
-        <stop offset="0" stop-color="#f0c79a" stop-opacity="0"/>
-        <stop offset=".2" stop-color="#f0c79a" stop-opacity=".42"/>
-        <stop offset=".6" stop-color="#f0c79a" stop-opacity=".68"/>
-        <stop offset=".88" stop-color="#f0c79a" stop-opacity=".32"/>
-        <stop offset="1" stop-color="#f0c79a" stop-opacity="0"/>
+        <stop offset="0" stop-color="#bf7434" stop-opacity="0"/>
+        <stop offset=".16" stop-color="#bf7434" stop-opacity=".9"/>
+        <stop offset=".86" stop-color="#bf7434" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#bf7434" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <g id="shiba-root" transform="scale(0.55)">
       <g id="shiba-rig">
       <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
         <g id="shiba-tailg">
-          <path id="shiba-tail" fill="#dc9350" d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/>
-          <clipPath id="shiba-tailClip"><path d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/></clipPath>
-          <path d="M 400 318 H 680 V 444 H 400 Z" fill="#fbf4e8" opacity=".92" clip-path="url(#shiba-tailClip)"/>
+          <path id="shiba-tail" fill="#dc9350" d="M 436.8 523.5 L 441.7 527.7 L 447.8 531.7 L 454.1 529.1 L 461.4 526.3 L 470.6 529.7 L 480.4 532.8 L 489.2 529.4 L 498.1 525.6 L 508.8 527.7 L 519.6 529.2 L 526.7 523.5 L 533.1 517.9 L 542.3 517.9 L 551.7 517.4 L 557.8 510.9 L 563.7 504.2 L 573.1 502.5 L 582.6 500.2 L 587.9 492.3 L 592.7 484.0 L 601.2 479.1 L 609.3 473.6 L 611.6 464.2 L 613.0 455.0 L 619.7 448.6 L 625.9 441.9 L 625.6 432.8 L 624.7 423.9 L 629.6 416.6 L 634.2 408.2 L 630.6 397.9 L 626.1 388.5 L 627.4 379.6 L 628.2 371.0 L 622.4 364.5 L 616.4 358.8 L 616.8 352.0 L 617.1 345.7 L 611.4 342.0 L 605.6 338.4 L 604.7 331.9 L 603.2 325.2 L 595.9 322.0 L 588.8 319.7 L 587.4 314.7 L 586.2 310.1 L 579.8 309.7 L 573.9 309.9 L 574.0 307.3 L 574.4 305.2 L 560.6 300.7 L 549.5 298.0 L 538.6 301.2 L 530.7 309.4 L 528.0 320.5 L 531.2 331.4 L 532.7 333.5 L 534.6 336.0 L 533.2 340.8 L 531.8 345.6 L 533.8 348.3 L 535.7 351.0 L 534.0 355.6 L 531.9 359.9 L 533.1 361.9 L 534.2 364.3 L 532.5 368.9 L 531.1 374.1 L 533.4 377.9 L 535.6 381.7 L 533.7 386.3 L 531.6 390.3 L 533.0 392.9 L 534.3 394.9 L 531.3 396.2 L 528.3 396.5 L 530.0 398.2 L 531.5 400.9 L 528.9 402.8 L 526.2 404.4 L 527.1 407.5 L 527.8 410.7 L 524.8 411.9 L 521.9 412.8 L 522.2 415.7 L 522.3 418.7 L 519.6 419.7 L 516.5 420.8 L 515.4 425.3 L 513.5 430.0 L 508.9 431.5 L 504.1 433.0 L 500.8 437.9 L 497.3 442.8 L 491.8 444.0 L 486.8 444.9 L 483.5 450.1 L 478.8 455.4 L 471.9 457.0 L 464.5 458.4 L 457.7 463.7 L 450.8 468.9 L 443.5 470.0 L 436.9 471.0 L 431.7 475.8 L 428.0 480.4 Z"/>
+          <clipPath id="shiba-tailClip"><path d="M 436.8 523.5 L 441.7 527.7 L 447.8 531.7 L 454.1 529.1 L 461.4 526.3 L 470.6 529.7 L 480.4 532.8 L 489.2 529.4 L 498.1 525.6 L 508.8 527.7 L 519.6 529.2 L 526.7 523.5 L 533.1 517.9 L 542.3 517.9 L 551.7 517.4 L 557.8 510.9 L 563.7 504.2 L 573.1 502.5 L 582.6 500.2 L 587.9 492.3 L 592.7 484.0 L 601.2 479.1 L 609.3 473.6 L 611.6 464.2 L 613.0 455.0 L 619.7 448.6 L 625.9 441.9 L 625.6 432.8 L 624.7 423.9 L 629.6 416.6 L 634.2 408.2 L 630.6 397.9 L 626.1 388.5 L 627.4 379.6 L 628.2 371.0 L 622.4 364.5 L 616.4 358.8 L 616.8 352.0 L 617.1 345.7 L 611.4 342.0 L 605.6 338.4 L 604.7 331.9 L 603.2 325.2 L 595.9 322.0 L 588.8 319.7 L 587.4 314.7 L 586.2 310.1 L 579.8 309.7 L 573.9 309.9 L 574.0 307.3 L 574.4 305.2 L 560.6 300.7 L 549.5 298.0 L 538.6 301.2 L 530.7 309.4 L 528.0 320.5 L 531.2 331.4 L 532.7 333.5 L 534.6 336.0 L 533.2 340.8 L 531.8 345.6 L 533.8 348.3 L 535.7 351.0 L 534.0 355.6 L 531.9 359.9 L 533.1 361.9 L 534.2 364.3 L 532.5 368.9 L 531.1 374.1 L 533.4 377.9 L 535.6 381.7 L 533.7 386.3 L 531.6 390.3 L 533.0 392.9 L 534.3 394.9 L 531.3 396.2 L 528.3 396.5 L 530.0 398.2 L 531.5 400.9 L 528.9 402.8 L 526.2 404.4 L 527.1 407.5 L 527.8 410.7 L 524.8 411.9 L 521.9 412.8 L 522.2 415.7 L 522.3 418.7 L 519.6 419.7 L 516.5 420.8 L 515.4 425.3 L 513.5 430.0 L 508.9 431.5 L 504.1 433.0 L 500.8 437.9 L 497.3 442.8 L 491.8 444.0 L 486.8 444.9 L 483.5 450.1 L 478.8 455.4 L 471.9 457.0 L 464.5 458.4 L 457.7 463.7 L 450.8 468.9 L 443.5 470.0 L 436.9 471.0 L 431.7 475.8 L 428.0 480.4 Z"/></clipPath>
+          <path d="M 400 288 H 680 V 414 H 400 Z" fill="#fbf4e8" opacity=".92" clip-path="url(#shiba-tailClip)"/>
         </g>
         <g id="shiba-bodyg">
           <g id="shiba-hindPaws" fill="#f0c79a">
@@ -1093,7 +1099,7 @@
         </g>
         <g id="shiba-arms">
           <g id="shiba-armL">
-            <path id="shiba-armL-edge" fill="none" stroke="url(#shiba-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="shiba-armL-edge" fill="none" stroke="url(#shiba-armEdgeStroke)" stroke-width="47" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <path id="shiba-armL-body" fill="none" stroke="url(#shiba-armBodyStroke)" stroke-width="40" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <g id="shiba-pawL-g">
               <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#6b4a33" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -1101,7 +1107,7 @@
             </g>
           </g>
           <g id="shiba-armR">
-            <path id="shiba-armR-edge" fill="none" stroke="url(#shiba-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="shiba-armR-edge" fill="none" stroke="url(#shiba-armEdgeStroke)" stroke-width="47" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <path id="shiba-armR-body" fill="none" stroke="url(#shiba-armBodyStroke)" stroke-width="40" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <g id="shiba-pawR-g">
               <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#6b4a33" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -1111,12 +1117,12 @@
         </g>
         <g id="shiba-head" transform="translate(340 196) scale(1.28) translate(-340 -196)">
           <g id="shiba-earL">
-            <path fill="#dc9350" d="M 333 171 Q 307 113 276 60 Q 268 99 276 163 Q 299 179 333 171 Z"/>
-            <path fill="#e8b6a4" opacity=".9" d="M 325 159 Q 299 121 284 80 Q 284 119 286 153 Z"/>
+            <path fill="#dc9350" d="M 338 171 Q 307 113 270 60 Q 262 99 270 163 Q 297 179 338 171 Z"/>
+            <path fill="#e8b6a4" opacity=".9" d="M 330 159 Q 295 121 278 80 Q 278 119 280 153 Z"/>
           </g>
           <g id="shiba-earR">
-            <path fill="#dc9350" d="M 347 171 Q 373 113 404 60 Q 412 99 404 163 Q 381 179 347 171 Z"/>
-            <path fill="#e8b6a4" opacity=".9" d="M 355 159 Q 381 121 396 80 Q 396 119 394 153 Z"/>
+            <path fill="#dc9350" d="M 342 171 Q 373 113 410 60 Q 418 99 410 163 Q 383 179 342 171 Z"/>
+            <path fill="#e8b6a4" opacity=".9" d="M 350 159 Q 385 121 402 80 Q 402 119 400 153 Z"/>
           </g>
           <path id="shiba-head-shape" fill="#dc9350" d="M 340 104 C 402 104 440 143 440 192 C 440 236 422 268 386 282 C 360 290 320 290 294 282 C 258 268 240 236 240 192 C 240 143 278 104 340 104 Z"/>
           <g clip-path="url(#shiba-headClip)" fill="#fbf4e8">
@@ -1172,20 +1178,19 @@
         <stop offset="1" stop-color="#e6e8e6" stop-opacity="1"/>
       </linearGradient>
       <linearGradient id="husky-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
-        <stop offset="0" stop-color="#b8c0c4" stop-opacity="0"/>
-        <stop offset=".2" stop-color="#b8c0c4" stop-opacity=".42"/>
-        <stop offset=".6" stop-color="#b8c0c4" stop-opacity=".68"/>
-        <stop offset=".88" stop-color="#b8c0c4" stop-opacity=".32"/>
-        <stop offset="1" stop-color="#b8c0c4" stop-opacity="0"/>
+        <stop offset="0" stop-color="#9aa3a8" stop-opacity="0"/>
+        <stop offset=".16" stop-color="#9aa3a8" stop-opacity=".9"/>
+        <stop offset=".86" stop-color="#9aa3a8" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#9aa3a8" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <g id="husky-root" transform="scale(0.55)">
       <g id="husky-rig">
       <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
         <g id="husky-tailg">
-          <path id="husky-tail" fill="#e8e9e7" d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/>
-          <clipPath id="husky-tailClip"><path d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/></clipPath>
-          <path d="M 400 318 H 680 V 444 H 400 Z" fill="#fbfcfa" opacity=".92" clip-path="url(#husky-tailClip)"/>
+          <path id="husky-tail" fill="#e8e9e7" d="M 436.8 523.5 L 441.7 527.7 L 447.8 531.7 L 454.1 529.1 L 461.4 526.3 L 470.6 529.7 L 480.4 532.8 L 489.2 529.4 L 498.1 525.6 L 508.8 527.7 L 519.6 529.2 L 526.7 523.5 L 533.1 517.9 L 542.3 517.9 L 551.7 517.4 L 557.8 510.9 L 563.7 504.2 L 573.1 502.5 L 582.6 500.2 L 587.9 492.3 L 592.7 484.0 L 601.2 479.1 L 609.3 473.6 L 611.6 464.2 L 613.0 455.0 L 619.7 448.6 L 625.9 441.9 L 625.6 432.8 L 624.7 423.9 L 629.6 416.6 L 634.2 408.2 L 630.6 397.9 L 626.1 388.5 L 627.4 379.6 L 628.2 371.0 L 622.4 364.5 L 616.4 358.8 L 616.8 352.0 L 617.1 345.7 L 611.4 342.0 L 605.6 338.4 L 604.7 331.9 L 603.2 325.2 L 595.9 322.0 L 588.8 319.7 L 587.4 314.7 L 586.2 310.1 L 579.8 309.7 L 573.9 309.9 L 574.0 307.3 L 574.4 305.2 L 560.6 300.7 L 549.5 298.0 L 538.6 301.2 L 530.7 309.4 L 528.0 320.5 L 531.2 331.4 L 532.7 333.5 L 534.6 336.0 L 533.2 340.8 L 531.8 345.6 L 533.8 348.3 L 535.7 351.0 L 534.0 355.6 L 531.9 359.9 L 533.1 361.9 L 534.2 364.3 L 532.5 368.9 L 531.1 374.1 L 533.4 377.9 L 535.6 381.7 L 533.7 386.3 L 531.6 390.3 L 533.0 392.9 L 534.3 394.9 L 531.3 396.2 L 528.3 396.5 L 530.0 398.2 L 531.5 400.9 L 528.9 402.8 L 526.2 404.4 L 527.1 407.5 L 527.8 410.7 L 524.8 411.9 L 521.9 412.8 L 522.2 415.7 L 522.3 418.7 L 519.6 419.7 L 516.5 420.8 L 515.4 425.3 L 513.5 430.0 L 508.9 431.5 L 504.1 433.0 L 500.8 437.9 L 497.3 442.8 L 491.8 444.0 L 486.8 444.9 L 483.5 450.1 L 478.8 455.4 L 471.9 457.0 L 464.5 458.4 L 457.7 463.7 L 450.8 468.9 L 443.5 470.0 L 436.9 471.0 L 431.7 475.8 L 428.0 480.4 Z"/>
+          <clipPath id="husky-tailClip"><path d="M 436.8 523.5 L 441.7 527.7 L 447.8 531.7 L 454.1 529.1 L 461.4 526.3 L 470.6 529.7 L 480.4 532.8 L 489.2 529.4 L 498.1 525.6 L 508.8 527.7 L 519.6 529.2 L 526.7 523.5 L 533.1 517.9 L 542.3 517.9 L 551.7 517.4 L 557.8 510.9 L 563.7 504.2 L 573.1 502.5 L 582.6 500.2 L 587.9 492.3 L 592.7 484.0 L 601.2 479.1 L 609.3 473.6 L 611.6 464.2 L 613.0 455.0 L 619.7 448.6 L 625.9 441.9 L 625.6 432.8 L 624.7 423.9 L 629.6 416.6 L 634.2 408.2 L 630.6 397.9 L 626.1 388.5 L 627.4 379.6 L 628.2 371.0 L 622.4 364.5 L 616.4 358.8 L 616.8 352.0 L 617.1 345.7 L 611.4 342.0 L 605.6 338.4 L 604.7 331.9 L 603.2 325.2 L 595.9 322.0 L 588.8 319.7 L 587.4 314.7 L 586.2 310.1 L 579.8 309.7 L 573.9 309.9 L 574.0 307.3 L 574.4 305.2 L 560.6 300.7 L 549.5 298.0 L 538.6 301.2 L 530.7 309.4 L 528.0 320.5 L 531.2 331.4 L 532.7 333.5 L 534.6 336.0 L 533.2 340.8 L 531.8 345.6 L 533.8 348.3 L 535.7 351.0 L 534.0 355.6 L 531.9 359.9 L 533.1 361.9 L 534.2 364.3 L 532.5 368.9 L 531.1 374.1 L 533.4 377.9 L 535.6 381.7 L 533.7 386.3 L 531.6 390.3 L 533.0 392.9 L 534.3 394.9 L 531.3 396.2 L 528.3 396.5 L 530.0 398.2 L 531.5 400.9 L 528.9 402.8 L 526.2 404.4 L 527.1 407.5 L 527.8 410.7 L 524.8 411.9 L 521.9 412.8 L 522.2 415.7 L 522.3 418.7 L 519.6 419.7 L 516.5 420.8 L 515.4 425.3 L 513.5 430.0 L 508.9 431.5 L 504.1 433.0 L 500.8 437.9 L 497.3 442.8 L 491.8 444.0 L 486.8 444.9 L 483.5 450.1 L 478.8 455.4 L 471.9 457.0 L 464.5 458.4 L 457.7 463.7 L 450.8 468.9 L 443.5 470.0 L 436.9 471.0 L 431.7 475.8 L 428.0 480.4 Z"/></clipPath>
+          <path d="M 400 288 H 680 V 414 H 400 Z" fill="#fbfcfa" opacity=".92" clip-path="url(#husky-tailClip)"/>
         </g>
         <g id="husky-bodyg">
           <g id="husky-hindPaws" fill="#b8c0c4">
@@ -1204,7 +1209,7 @@
         </g>
         <g id="husky-arms">
           <g id="husky-armL">
-            <path id="husky-armL-edge" fill="none" stroke="url(#husky-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="husky-armL-edge" fill="none" stroke="url(#husky-armEdgeStroke)" stroke-width="47" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <path id="husky-armL-body" fill="none" stroke="url(#husky-armBodyStroke)" stroke-width="40" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <g id="husky-pawL-g">
               <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#4a5054" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -1212,7 +1217,7 @@
             </g>
           </g>
           <g id="husky-armR">
-            <path id="husky-armR-edge" fill="none" stroke="url(#husky-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="husky-armR-edge" fill="none" stroke="url(#husky-armEdgeStroke)" stroke-width="47" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <path id="husky-armR-body" fill="none" stroke="url(#husky-armBodyStroke)" stroke-width="40" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <g id="husky-pawR-g">
               <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#4a5054" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -1222,12 +1227,12 @@
         </g>
         <g id="husky-head" transform="translate(340 194) scale(1.28) translate(-340 -194)">
           <g id="husky-earL">
-            <path fill="#e8e9e7" d="M 333 169 Q 306 111 274 58 Q 266 97 274 161 Q 298 177 333 169 Z"/>
-            <path fill="#d3aeb0" opacity=".9" d="M 325 157 Q 297 119 282 78 Q 282 117 284 151 Z"/>
+            <path fill="#e8e9e7" d="M 338 169 Q 306 111 268 58 Q 260 97 268 161 Q 296 177 338 169 Z"/>
+            <path fill="#d3aeb0" opacity=".9" d="M 330 157 Q 293 119 276 78 Q 276 117 278 151 Z"/>
           </g>
           <g id="husky-earR">
-            <path fill="#e8e9e7" d="M 347 169 Q 374 111 406 58 Q 414 97 406 161 Q 382 177 347 169 Z"/>
-            <path fill="#d3aeb0" opacity=".9" d="M 355 157 Q 383 119 398 78 Q 398 117 396 151 Z"/>
+            <path fill="#e8e9e7" d="M 342 169 Q 374 111 412 58 Q 420 97 412 161 Q 384 177 342 169 Z"/>
+            <path fill="#d3aeb0" opacity=".9" d="M 350 157 Q 387 119 404 78 Q 404 117 402 151 Z"/>
           </g>
           <path id="husky-head-shape" fill="#e8e9e7" d="M 340 98 C 404 98 444 138 444 190 C 444 236 425 269 388 284 C 361 292 319 292 292 284 C 255 269 236 236 236 190 C 236 138 276 98 340 98 Z"/>
           <g clip-path="url(#husky-headClip)">
@@ -1281,20 +1286,19 @@
         <stop offset="1" stop-color="#d89951" stop-opacity="1"/>
       </linearGradient>
       <linearGradient id="golden-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
-        <stop offset="0" stop-color="#f0c795" stop-opacity="0"/>
-        <stop offset=".2" stop-color="#f0c795" stop-opacity=".42"/>
-        <stop offset=".6" stop-color="#f0c795" stop-opacity=".68"/>
-        <stop offset=".88" stop-color="#f0c795" stop-opacity=".32"/>
-        <stop offset="1" stop-color="#f0c795" stop-opacity="0"/>
+        <stop offset="0" stop-color="#c07f38" stop-opacity="0"/>
+        <stop offset=".16" stop-color="#c07f38" stop-opacity=".9"/>
+        <stop offset=".86" stop-color="#c07f38" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#c07f38" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <g id="golden-root" transform="scale(0.55)">
       <g id="golden-rig">
       <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
         <g id="golden-tailg">
-          <path id="golden-tail" fill="#d99a4f" d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/>
-          <clipPath id="golden-tailClip"><path d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/></clipPath>
-          <path d="M 400 318 H 680 V 444 H 400 Z" fill="#f2d9b0" opacity=".92" clip-path="url(#golden-tailClip)"/>
+          <path id="golden-tail" fill="#d99a4f" d="M 436.8 523.5 L 441.7 527.7 L 447.8 531.7 L 454.1 529.1 L 461.4 526.3 L 470.6 529.7 L 480.4 532.8 L 489.2 529.4 L 498.1 525.6 L 508.8 527.7 L 519.6 529.2 L 526.7 523.5 L 533.1 517.9 L 542.3 517.9 L 551.7 517.4 L 557.8 510.9 L 563.7 504.2 L 573.1 502.5 L 582.6 500.2 L 587.9 492.3 L 592.7 484.0 L 601.2 479.1 L 609.3 473.6 L 611.6 464.2 L 613.0 455.0 L 619.7 448.6 L 625.9 441.9 L 625.6 432.8 L 624.7 423.9 L 629.6 416.6 L 634.2 408.2 L 630.6 397.9 L 626.1 388.5 L 627.4 379.6 L 628.2 371.0 L 622.4 364.5 L 616.4 358.8 L 616.8 352.0 L 617.1 345.7 L 611.4 342.0 L 605.6 338.4 L 604.7 331.9 L 603.2 325.2 L 595.9 322.0 L 588.8 319.7 L 587.4 314.7 L 586.2 310.1 L 579.8 309.7 L 573.9 309.9 L 574.0 307.3 L 574.4 305.2 L 560.6 300.7 L 549.5 298.0 L 538.6 301.2 L 530.7 309.4 L 528.0 320.5 L 531.2 331.4 L 532.7 333.5 L 534.6 336.0 L 533.2 340.8 L 531.8 345.6 L 533.8 348.3 L 535.7 351.0 L 534.0 355.6 L 531.9 359.9 L 533.1 361.9 L 534.2 364.3 L 532.5 368.9 L 531.1 374.1 L 533.4 377.9 L 535.6 381.7 L 533.7 386.3 L 531.6 390.3 L 533.0 392.9 L 534.3 394.9 L 531.3 396.2 L 528.3 396.5 L 530.0 398.2 L 531.5 400.9 L 528.9 402.8 L 526.2 404.4 L 527.1 407.5 L 527.8 410.7 L 524.8 411.9 L 521.9 412.8 L 522.2 415.7 L 522.3 418.7 L 519.6 419.7 L 516.5 420.8 L 515.4 425.3 L 513.5 430.0 L 508.9 431.5 L 504.1 433.0 L 500.8 437.9 L 497.3 442.8 L 491.8 444.0 L 486.8 444.9 L 483.5 450.1 L 478.8 455.4 L 471.9 457.0 L 464.5 458.4 L 457.7 463.7 L 450.8 468.9 L 443.5 470.0 L 436.9 471.0 L 431.7 475.8 L 428.0 480.4 Z"/>
+          <clipPath id="golden-tailClip"><path d="M 436.8 523.5 L 441.7 527.7 L 447.8 531.7 L 454.1 529.1 L 461.4 526.3 L 470.6 529.7 L 480.4 532.8 L 489.2 529.4 L 498.1 525.6 L 508.8 527.7 L 519.6 529.2 L 526.7 523.5 L 533.1 517.9 L 542.3 517.9 L 551.7 517.4 L 557.8 510.9 L 563.7 504.2 L 573.1 502.5 L 582.6 500.2 L 587.9 492.3 L 592.7 484.0 L 601.2 479.1 L 609.3 473.6 L 611.6 464.2 L 613.0 455.0 L 619.7 448.6 L 625.9 441.9 L 625.6 432.8 L 624.7 423.9 L 629.6 416.6 L 634.2 408.2 L 630.6 397.9 L 626.1 388.5 L 627.4 379.6 L 628.2 371.0 L 622.4 364.5 L 616.4 358.8 L 616.8 352.0 L 617.1 345.7 L 611.4 342.0 L 605.6 338.4 L 604.7 331.9 L 603.2 325.2 L 595.9 322.0 L 588.8 319.7 L 587.4 314.7 L 586.2 310.1 L 579.8 309.7 L 573.9 309.9 L 574.0 307.3 L 574.4 305.2 L 560.6 300.7 L 549.5 298.0 L 538.6 301.2 L 530.7 309.4 L 528.0 320.5 L 531.2 331.4 L 532.7 333.5 L 534.6 336.0 L 533.2 340.8 L 531.8 345.6 L 533.8 348.3 L 535.7 351.0 L 534.0 355.6 L 531.9 359.9 L 533.1 361.9 L 534.2 364.3 L 532.5 368.9 L 531.1 374.1 L 533.4 377.9 L 535.6 381.7 L 533.7 386.3 L 531.6 390.3 L 533.0 392.9 L 534.3 394.9 L 531.3 396.2 L 528.3 396.5 L 530.0 398.2 L 531.5 400.9 L 528.9 402.8 L 526.2 404.4 L 527.1 407.5 L 527.8 410.7 L 524.8 411.9 L 521.9 412.8 L 522.2 415.7 L 522.3 418.7 L 519.6 419.7 L 516.5 420.8 L 515.4 425.3 L 513.5 430.0 L 508.9 431.5 L 504.1 433.0 L 500.8 437.9 L 497.3 442.8 L 491.8 444.0 L 486.8 444.9 L 483.5 450.1 L 478.8 455.4 L 471.9 457.0 L 464.5 458.4 L 457.7 463.7 L 450.8 468.9 L 443.5 470.0 L 436.9 471.0 L 431.7 475.8 L 428.0 480.4 Z"/></clipPath>
+          <path d="M 400 288 H 680 V 414 H 400 Z" fill="#f2d9b0" opacity=".92" clip-path="url(#golden-tailClip)"/>
         </g>
         <g id="golden-bodyg">
           <g fill="#d99a4f" opacity=".45">
@@ -1316,7 +1320,7 @@
         </g>
         <g id="golden-arms">
           <g id="golden-armL">
-            <path id="golden-armL-edge" fill="none" stroke="url(#golden-armEdgeStroke)" stroke-width="57" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="golden-armL-edge" fill="none" stroke="url(#golden-armEdgeStroke)" stroke-width="49" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <path id="golden-armL-body" fill="none" stroke="url(#golden-armBodyStroke)" stroke-width="42" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <g id="golden-pawL-g">
               <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#89562c" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -1324,7 +1328,7 @@
             </g>
           </g>
           <g id="golden-armR">
-            <path id="golden-armR-edge" fill="none" stroke="url(#golden-armEdgeStroke)" stroke-width="57" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="golden-armR-edge" fill="none" stroke="url(#golden-armEdgeStroke)" stroke-width="49" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <path id="golden-armR-body" fill="none" stroke="url(#golden-armBodyStroke)" stroke-width="42" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <g id="golden-pawR-g">
               <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#89562c" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -1392,20 +1396,19 @@
         <stop offset="1" stop-color="#faf9f5" stop-opacity="1"/>
       </linearGradient>
       <linearGradient id="samoyed-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
-        <stop offset="0" stop-color="#e4ded4" stop-opacity="0"/>
-        <stop offset=".2" stop-color="#e4ded4" stop-opacity=".42"/>
-        <stop offset=".6" stop-color="#e4ded4" stop-opacity=".68"/>
-        <stop offset=".88" stop-color="#e4ded4" stop-opacity=".32"/>
-        <stop offset="1" stop-color="#e4ded4" stop-opacity="0"/>
+        <stop offset="0" stop-color="#e9e6de" stop-opacity="0"/>
+        <stop offset=".16" stop-color="#e9e6de" stop-opacity=".9"/>
+        <stop offset=".86" stop-color="#e9e6de" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#e9e6de" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <g id="samoyed-root" transform="scale(0.55)">
       <g id="samoyed-rig">
       <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
         <g id="samoyed-tailg">
-          <path id="samoyed-tail" fill="#fbfaf6" d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/>
-          <clipPath id="samoyed-tailClip"><path d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/></clipPath>
-          <path d="M 400 318 H 680 V 444 H 400 Z" fill="#ffffff" opacity=".92" clip-path="url(#samoyed-tailClip)"/>
+          <path id="samoyed-tail" fill="#fbfaf6" d="M 436.8 523.5 L 441.7 527.7 L 447.8 531.7 L 454.1 529.1 L 461.4 526.3 L 470.6 529.7 L 480.4 532.8 L 489.2 529.4 L 498.1 525.6 L 508.8 527.7 L 519.6 529.2 L 526.7 523.5 L 533.1 517.9 L 542.3 517.9 L 551.7 517.4 L 557.8 510.9 L 563.7 504.2 L 573.1 502.5 L 582.6 500.2 L 587.9 492.3 L 592.7 484.0 L 601.2 479.1 L 609.3 473.6 L 611.6 464.2 L 613.0 455.0 L 619.7 448.6 L 625.9 441.9 L 625.6 432.8 L 624.7 423.9 L 629.6 416.6 L 634.2 408.2 L 630.6 397.9 L 626.1 388.5 L 627.4 379.6 L 628.2 371.0 L 622.4 364.5 L 616.4 358.8 L 616.8 352.0 L 617.1 345.7 L 611.4 342.0 L 605.6 338.4 L 604.7 331.9 L 603.2 325.2 L 595.9 322.0 L 588.8 319.7 L 587.4 314.7 L 586.2 310.1 L 579.8 309.7 L 573.9 309.9 L 574.0 307.3 L 574.4 305.2 L 560.6 300.7 L 549.5 298.0 L 538.6 301.2 L 530.7 309.4 L 528.0 320.5 L 531.2 331.4 L 532.7 333.5 L 534.6 336.0 L 533.2 340.8 L 531.8 345.6 L 533.8 348.3 L 535.7 351.0 L 534.0 355.6 L 531.9 359.9 L 533.1 361.9 L 534.2 364.3 L 532.5 368.9 L 531.1 374.1 L 533.4 377.9 L 535.6 381.7 L 533.7 386.3 L 531.6 390.3 L 533.0 392.9 L 534.3 394.9 L 531.3 396.2 L 528.3 396.5 L 530.0 398.2 L 531.5 400.9 L 528.9 402.8 L 526.2 404.4 L 527.1 407.5 L 527.8 410.7 L 524.8 411.9 L 521.9 412.8 L 522.2 415.7 L 522.3 418.7 L 519.6 419.7 L 516.5 420.8 L 515.4 425.3 L 513.5 430.0 L 508.9 431.5 L 504.1 433.0 L 500.8 437.9 L 497.3 442.8 L 491.8 444.0 L 486.8 444.9 L 483.5 450.1 L 478.8 455.4 L 471.9 457.0 L 464.5 458.4 L 457.7 463.7 L 450.8 468.9 L 443.5 470.0 L 436.9 471.0 L 431.7 475.8 L 428.0 480.4 Z"/>
+          <clipPath id="samoyed-tailClip"><path d="M 436.8 523.5 L 441.7 527.7 L 447.8 531.7 L 454.1 529.1 L 461.4 526.3 L 470.6 529.7 L 480.4 532.8 L 489.2 529.4 L 498.1 525.6 L 508.8 527.7 L 519.6 529.2 L 526.7 523.5 L 533.1 517.9 L 542.3 517.9 L 551.7 517.4 L 557.8 510.9 L 563.7 504.2 L 573.1 502.5 L 582.6 500.2 L 587.9 492.3 L 592.7 484.0 L 601.2 479.1 L 609.3 473.6 L 611.6 464.2 L 613.0 455.0 L 619.7 448.6 L 625.9 441.9 L 625.6 432.8 L 624.7 423.9 L 629.6 416.6 L 634.2 408.2 L 630.6 397.9 L 626.1 388.5 L 627.4 379.6 L 628.2 371.0 L 622.4 364.5 L 616.4 358.8 L 616.8 352.0 L 617.1 345.7 L 611.4 342.0 L 605.6 338.4 L 604.7 331.9 L 603.2 325.2 L 595.9 322.0 L 588.8 319.7 L 587.4 314.7 L 586.2 310.1 L 579.8 309.7 L 573.9 309.9 L 574.0 307.3 L 574.4 305.2 L 560.6 300.7 L 549.5 298.0 L 538.6 301.2 L 530.7 309.4 L 528.0 320.5 L 531.2 331.4 L 532.7 333.5 L 534.6 336.0 L 533.2 340.8 L 531.8 345.6 L 533.8 348.3 L 535.7 351.0 L 534.0 355.6 L 531.9 359.9 L 533.1 361.9 L 534.2 364.3 L 532.5 368.9 L 531.1 374.1 L 533.4 377.9 L 535.6 381.7 L 533.7 386.3 L 531.6 390.3 L 533.0 392.9 L 534.3 394.9 L 531.3 396.2 L 528.3 396.5 L 530.0 398.2 L 531.5 400.9 L 528.9 402.8 L 526.2 404.4 L 527.1 407.5 L 527.8 410.7 L 524.8 411.9 L 521.9 412.8 L 522.2 415.7 L 522.3 418.7 L 519.6 419.7 L 516.5 420.8 L 515.4 425.3 L 513.5 430.0 L 508.9 431.5 L 504.1 433.0 L 500.8 437.9 L 497.3 442.8 L 491.8 444.0 L 486.8 444.9 L 483.5 450.1 L 478.8 455.4 L 471.9 457.0 L 464.5 458.4 L 457.7 463.7 L 450.8 468.9 L 443.5 470.0 L 436.9 471.0 L 431.7 475.8 L 428.0 480.4 Z"/></clipPath>
+          <path d="M 400 288 H 680 V 414 H 400 Z" fill="#ffffff" opacity=".92" clip-path="url(#samoyed-tailClip)"/>
         </g>
         <g id="samoyed-bodyg">
           <g fill="#fbfaf6" opacity=".55">
@@ -1427,7 +1430,7 @@
         </g>
         <g id="samoyed-arms">
           <g id="samoyed-armL">
-            <path id="samoyed-armL-edge" fill="none" stroke="url(#samoyed-armEdgeStroke)" stroke-width="59" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="samoyed-armL-edge" fill="none" stroke="url(#samoyed-armEdgeStroke)" stroke-width="51" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <path id="samoyed-armL-body" fill="none" stroke="url(#samoyed-armBodyStroke)" stroke-width="44" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <g id="samoyed-pawL-g">
               <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#8f8578" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -1435,7 +1438,7 @@
             </g>
           </g>
           <g id="samoyed-armR">
-            <path id="samoyed-armR-edge" fill="none" stroke="url(#samoyed-armEdgeStroke)" stroke-width="59" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="samoyed-armR-edge" fill="none" stroke="url(#samoyed-armEdgeStroke)" stroke-width="51" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <path id="samoyed-armR-body" fill="none" stroke="url(#samoyed-armBodyStroke)" stroke-width="44" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <g id="samoyed-pawR-g">
               <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#8f8578" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -1445,12 +1448,12 @@
         </g>
         <g id="samoyed-head" transform="translate(340 196) scale(1.28) translate(-340 -196)">
           <g id="samoyed-earL">
-            <path fill="#fbfaf6" d="M 326 157 Q 303 99 275 80 Q 267 85 275 149 Q 296 165 326 157 Z"/>
-            <path fill="#e8cfca" opacity=".9" d="M 318 145 Q 297 107 283 100 Q 283 105 285 139 Z"/>
+            <path fill="#fbfaf6" d="M 329 157 Q 302 99 270 80 Q 262 85 270 149 Q 294 165 329 157 Z"/>
+            <path fill="#e8cfca" opacity=".9" d="M 321 145 Q 293 107 278 100 Q 278 105 280 139 Z"/>
           </g>
           <g id="samoyed-earR">
-            <path fill="#fbfaf6" d="M 354 157 Q 377 99 405 80 Q 413 85 405 149 Q 384 165 354 157 Z"/>
-            <path fill="#e8cfca" opacity=".9" d="M 362 145 Q 383 107 397 100 Q 397 105 395 139 Z"/>
+            <path fill="#fbfaf6" d="M 351 157 Q 378 99 410 80 Q 418 85 410 149 Q 386 165 351 157 Z"/>
+            <path fill="#e8cfca" opacity=".9" d="M 359 145 Q 387 107 402 100 Q 402 105 400 139 Z"/>
           </g>
           <path id="samoyed-head-shape" fill="#fbfaf6" d="M 340 100 C 407 100 448 140 448 192 C 448 238 429 271 390 286 C 362 294 318 294 290 286 C 251 271 232 238 232 192 C 232 140 273 100 340 100 Z"/>
           <g fill="#fbfaf6" opacity=".6">
@@ -1508,20 +1511,19 @@
         <stop offset="1" stop-color="#33383c" stop-opacity="1"/>
       </linearGradient>
       <linearGradient id="bordercollie-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
-        <stop offset="0" stop-color="#5a6268" stop-opacity="0"/>
-        <stop offset=".2" stop-color="#5a6268" stop-opacity=".42"/>
-        <stop offset=".6" stop-color="#5a6268" stop-opacity=".68"/>
-        <stop offset=".88" stop-color="#5a6268" stop-opacity=".32"/>
-        <stop offset="1" stop-color="#5a6268" stop-opacity="0"/>
+        <stop offset="0" stop-color="#1c2023" stop-opacity="0"/>
+        <stop offset=".16" stop-color="#1c2023" stop-opacity=".9"/>
+        <stop offset=".86" stop-color="#1c2023" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#1c2023" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <g id="bordercollie-root" transform="scale(0.55)">
       <g id="bordercollie-rig">
       <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
         <g id="bordercollie-tailg">
-          <path id="bordercollie-tail" fill="#2f3438" d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/>
-          <clipPath id="bordercollie-tailClip"><path d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/></clipPath>
-          <path d="M 400 318 H 680 V 444 H 400 Z" fill="#f7f5ee" opacity=".92" clip-path="url(#bordercollie-tailClip)"/>
+          <path id="bordercollie-tail" fill="#2f3438" d="M 436.8 523.5 L 441.7 527.7 L 447.8 531.7 L 454.1 529.1 L 461.4 526.3 L 470.6 529.7 L 480.4 532.8 L 489.2 529.4 L 498.1 525.6 L 508.8 527.7 L 519.6 529.2 L 526.7 523.5 L 533.1 517.9 L 542.3 517.9 L 551.7 517.4 L 557.8 510.9 L 563.7 504.2 L 573.1 502.5 L 582.6 500.2 L 587.9 492.3 L 592.7 484.0 L 601.2 479.1 L 609.3 473.6 L 611.6 464.2 L 613.0 455.0 L 619.7 448.6 L 625.9 441.9 L 625.6 432.8 L 624.7 423.9 L 629.6 416.6 L 634.2 408.2 L 630.6 397.9 L 626.1 388.5 L 627.4 379.6 L 628.2 371.0 L 622.4 364.5 L 616.4 358.8 L 616.8 352.0 L 617.1 345.7 L 611.4 342.0 L 605.6 338.4 L 604.7 331.9 L 603.2 325.2 L 595.9 322.0 L 588.8 319.7 L 587.4 314.7 L 586.2 310.1 L 579.8 309.7 L 573.9 309.9 L 574.0 307.3 L 574.4 305.2 L 560.6 300.7 L 549.5 298.0 L 538.6 301.2 L 530.7 309.4 L 528.0 320.5 L 531.2 331.4 L 532.7 333.5 L 534.6 336.0 L 533.2 340.8 L 531.8 345.6 L 533.8 348.3 L 535.7 351.0 L 534.0 355.6 L 531.9 359.9 L 533.1 361.9 L 534.2 364.3 L 532.5 368.9 L 531.1 374.1 L 533.4 377.9 L 535.6 381.7 L 533.7 386.3 L 531.6 390.3 L 533.0 392.9 L 534.3 394.9 L 531.3 396.2 L 528.3 396.5 L 530.0 398.2 L 531.5 400.9 L 528.9 402.8 L 526.2 404.4 L 527.1 407.5 L 527.8 410.7 L 524.8 411.9 L 521.9 412.8 L 522.2 415.7 L 522.3 418.7 L 519.6 419.7 L 516.5 420.8 L 515.4 425.3 L 513.5 430.0 L 508.9 431.5 L 504.1 433.0 L 500.8 437.9 L 497.3 442.8 L 491.8 444.0 L 486.8 444.9 L 483.5 450.1 L 478.8 455.4 L 471.9 457.0 L 464.5 458.4 L 457.7 463.7 L 450.8 468.9 L 443.5 470.0 L 436.9 471.0 L 431.7 475.8 L 428.0 480.4 Z"/>
+          <clipPath id="bordercollie-tailClip"><path d="M 436.8 523.5 L 441.7 527.7 L 447.8 531.7 L 454.1 529.1 L 461.4 526.3 L 470.6 529.7 L 480.4 532.8 L 489.2 529.4 L 498.1 525.6 L 508.8 527.7 L 519.6 529.2 L 526.7 523.5 L 533.1 517.9 L 542.3 517.9 L 551.7 517.4 L 557.8 510.9 L 563.7 504.2 L 573.1 502.5 L 582.6 500.2 L 587.9 492.3 L 592.7 484.0 L 601.2 479.1 L 609.3 473.6 L 611.6 464.2 L 613.0 455.0 L 619.7 448.6 L 625.9 441.9 L 625.6 432.8 L 624.7 423.9 L 629.6 416.6 L 634.2 408.2 L 630.6 397.9 L 626.1 388.5 L 627.4 379.6 L 628.2 371.0 L 622.4 364.5 L 616.4 358.8 L 616.8 352.0 L 617.1 345.7 L 611.4 342.0 L 605.6 338.4 L 604.7 331.9 L 603.2 325.2 L 595.9 322.0 L 588.8 319.7 L 587.4 314.7 L 586.2 310.1 L 579.8 309.7 L 573.9 309.9 L 574.0 307.3 L 574.4 305.2 L 560.6 300.7 L 549.5 298.0 L 538.6 301.2 L 530.7 309.4 L 528.0 320.5 L 531.2 331.4 L 532.7 333.5 L 534.6 336.0 L 533.2 340.8 L 531.8 345.6 L 533.8 348.3 L 535.7 351.0 L 534.0 355.6 L 531.9 359.9 L 533.1 361.9 L 534.2 364.3 L 532.5 368.9 L 531.1 374.1 L 533.4 377.9 L 535.6 381.7 L 533.7 386.3 L 531.6 390.3 L 533.0 392.9 L 534.3 394.9 L 531.3 396.2 L 528.3 396.5 L 530.0 398.2 L 531.5 400.9 L 528.9 402.8 L 526.2 404.4 L 527.1 407.5 L 527.8 410.7 L 524.8 411.9 L 521.9 412.8 L 522.2 415.7 L 522.3 418.7 L 519.6 419.7 L 516.5 420.8 L 515.4 425.3 L 513.5 430.0 L 508.9 431.5 L 504.1 433.0 L 500.8 437.9 L 497.3 442.8 L 491.8 444.0 L 486.8 444.9 L 483.5 450.1 L 478.8 455.4 L 471.9 457.0 L 464.5 458.4 L 457.7 463.7 L 450.8 468.9 L 443.5 470.0 L 436.9 471.0 L 431.7 475.8 L 428.0 480.4 Z"/></clipPath>
+          <path d="M 400 288 H 680 V 414 H 400 Z" fill="#f7f5ee" opacity=".92" clip-path="url(#bordercollie-tailClip)"/>
         </g>
         <g id="bordercollie-bodyg">
           <g id="bordercollie-hindPaws" fill="#5a6268">
@@ -1538,7 +1540,7 @@
         </g>
         <g id="bordercollie-arms">
           <g id="bordercollie-armL">
-            <path id="bordercollie-armL-edge" fill="none" stroke="url(#bordercollie-armEdgeStroke)" stroke-width="53" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="bordercollie-armL-edge" fill="none" stroke="url(#bordercollie-armEdgeStroke)" stroke-width="45" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <path id="bordercollie-armL-body" fill="none" stroke="url(#bordercollie-armBodyStroke)" stroke-width="38" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <g id="bordercollie-pawL-g">
               <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#17191b" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -1546,7 +1548,7 @@
             </g>
           </g>
           <g id="bordercollie-armR">
-            <path id="bordercollie-armR-edge" fill="none" stroke="url(#bordercollie-armEdgeStroke)" stroke-width="53" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="bordercollie-armR-edge" fill="none" stroke="url(#bordercollie-armEdgeStroke)" stroke-width="45" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <path id="bordercollie-armR-body" fill="none" stroke="url(#bordercollie-armBodyStroke)" stroke-width="38" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <g id="bordercollie-pawR-g">
               <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#17191b" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -1617,20 +1619,19 @@
         <stop offset="1" stop-color="#a0a29f" stop-opacity="1"/>
       </linearGradient>
       <linearGradient id="australian-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
-        <stop offset="0" stop-color="#c8c6c0" stop-opacity="0"/>
-        <stop offset=".2" stop-color="#c8c6c0" stop-opacity=".42"/>
-        <stop offset=".6" stop-color="#c8c6c0" stop-opacity=".68"/>
-        <stop offset=".88" stop-color="#c8c6c0" stop-opacity=".32"/>
-        <stop offset="1" stop-color="#c8c6c0" stop-opacity="0"/>
+        <stop offset="0" stop-color="#555b5d" stop-opacity="0"/>
+        <stop offset=".16" stop-color="#555b5d" stop-opacity=".9"/>
+        <stop offset=".86" stop-color="#555b5d" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#555b5d" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <g id="australian-root" transform="scale(0.55)">
       <g id="australian-rig">
       <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
         <g id="australian-tailg">
-          <path id="australian-tail" fill="#9a9c99" d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/>
-          <clipPath id="australian-tailClip"><path d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/></clipPath>
-          <path d="M 400 318 H 680 V 444 H 400 Z" fill="#f4f0e7" opacity=".92" clip-path="url(#australian-tailClip)"/>
+          <path id="australian-tail" fill="#9a9c99" d="M 436.8 523.5 L 441.7 527.7 L 447.8 531.7 L 454.1 529.1 L 461.4 526.3 L 470.6 529.7 L 480.4 532.8 L 489.2 529.4 L 498.1 525.6 L 508.8 527.7 L 519.6 529.2 L 526.7 523.5 L 533.1 517.9 L 542.3 517.9 L 551.7 517.4 L 557.8 510.9 L 563.7 504.2 L 573.1 502.5 L 582.6 500.2 L 587.9 492.3 L 592.7 484.0 L 601.2 479.1 L 609.3 473.6 L 611.6 464.2 L 613.0 455.0 L 619.7 448.6 L 625.9 441.9 L 625.6 432.8 L 624.7 423.9 L 629.6 416.6 L 634.2 408.2 L 630.6 397.9 L 626.1 388.5 L 627.4 379.6 L 628.2 371.0 L 622.4 364.5 L 616.4 358.8 L 616.8 352.0 L 617.1 345.7 L 611.4 342.0 L 605.6 338.4 L 604.7 331.9 L 603.2 325.2 L 595.9 322.0 L 588.8 319.7 L 587.4 314.7 L 586.2 310.1 L 579.8 309.7 L 573.9 309.9 L 574.0 307.3 L 574.4 305.2 L 560.6 300.7 L 549.5 298.0 L 538.6 301.2 L 530.7 309.4 L 528.0 320.5 L 531.2 331.4 L 532.7 333.5 L 534.6 336.0 L 533.2 340.8 L 531.8 345.6 L 533.8 348.3 L 535.7 351.0 L 534.0 355.6 L 531.9 359.9 L 533.1 361.9 L 534.2 364.3 L 532.5 368.9 L 531.1 374.1 L 533.4 377.9 L 535.6 381.7 L 533.7 386.3 L 531.6 390.3 L 533.0 392.9 L 534.3 394.9 L 531.3 396.2 L 528.3 396.5 L 530.0 398.2 L 531.5 400.9 L 528.9 402.8 L 526.2 404.4 L 527.1 407.5 L 527.8 410.7 L 524.8 411.9 L 521.9 412.8 L 522.2 415.7 L 522.3 418.7 L 519.6 419.7 L 516.5 420.8 L 515.4 425.3 L 513.5 430.0 L 508.9 431.5 L 504.1 433.0 L 500.8 437.9 L 497.3 442.8 L 491.8 444.0 L 486.8 444.9 L 483.5 450.1 L 478.8 455.4 L 471.9 457.0 L 464.5 458.4 L 457.7 463.7 L 450.8 468.9 L 443.5 470.0 L 436.9 471.0 L 431.7 475.8 L 428.0 480.4 Z"/>
+          <clipPath id="australian-tailClip"><path d="M 436.8 523.5 L 441.7 527.7 L 447.8 531.7 L 454.1 529.1 L 461.4 526.3 L 470.6 529.7 L 480.4 532.8 L 489.2 529.4 L 498.1 525.6 L 508.8 527.7 L 519.6 529.2 L 526.7 523.5 L 533.1 517.9 L 542.3 517.9 L 551.7 517.4 L 557.8 510.9 L 563.7 504.2 L 573.1 502.5 L 582.6 500.2 L 587.9 492.3 L 592.7 484.0 L 601.2 479.1 L 609.3 473.6 L 611.6 464.2 L 613.0 455.0 L 619.7 448.6 L 625.9 441.9 L 625.6 432.8 L 624.7 423.9 L 629.6 416.6 L 634.2 408.2 L 630.6 397.9 L 626.1 388.5 L 627.4 379.6 L 628.2 371.0 L 622.4 364.5 L 616.4 358.8 L 616.8 352.0 L 617.1 345.7 L 611.4 342.0 L 605.6 338.4 L 604.7 331.9 L 603.2 325.2 L 595.9 322.0 L 588.8 319.7 L 587.4 314.7 L 586.2 310.1 L 579.8 309.7 L 573.9 309.9 L 574.0 307.3 L 574.4 305.2 L 560.6 300.7 L 549.5 298.0 L 538.6 301.2 L 530.7 309.4 L 528.0 320.5 L 531.2 331.4 L 532.7 333.5 L 534.6 336.0 L 533.2 340.8 L 531.8 345.6 L 533.8 348.3 L 535.7 351.0 L 534.0 355.6 L 531.9 359.9 L 533.1 361.9 L 534.2 364.3 L 532.5 368.9 L 531.1 374.1 L 533.4 377.9 L 535.6 381.7 L 533.7 386.3 L 531.6 390.3 L 533.0 392.9 L 534.3 394.9 L 531.3 396.2 L 528.3 396.5 L 530.0 398.2 L 531.5 400.9 L 528.9 402.8 L 526.2 404.4 L 527.1 407.5 L 527.8 410.7 L 524.8 411.9 L 521.9 412.8 L 522.2 415.7 L 522.3 418.7 L 519.6 419.7 L 516.5 420.8 L 515.4 425.3 L 513.5 430.0 L 508.9 431.5 L 504.1 433.0 L 500.8 437.9 L 497.3 442.8 L 491.8 444.0 L 486.8 444.9 L 483.5 450.1 L 478.8 455.4 L 471.9 457.0 L 464.5 458.4 L 457.7 463.7 L 450.8 468.9 L 443.5 470.0 L 436.9 471.0 L 431.7 475.8 L 428.0 480.4 Z"/></clipPath>
+          <path d="M 400 288 H 680 V 414 H 400 Z" fill="#f4f0e7" opacity=".92" clip-path="url(#australian-tailClip)"/>
         </g>
         <g id="australian-bodyg">
           <g fill="#9a9c99" opacity=".4">
@@ -1681,7 +1682,7 @@
         </g>
         <g id="australian-arms">
           <g id="australian-armL">
-            <path id="australian-armL-edge" fill="none" stroke="url(#australian-armEdgeStroke)" stroke-width="57" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="australian-armL-edge" fill="none" stroke="url(#australian-armEdgeStroke)" stroke-width="49" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <path id="australian-armL-body" fill="none" stroke="url(#australian-armBodyStroke)" stroke-width="42" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <g id="australian-pawL-g">
               <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#4a4038" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -1689,7 +1690,7 @@
             </g>
           </g>
           <g id="australian-armR">
-            <path id="australian-armR-edge" fill="none" stroke="url(#australian-armEdgeStroke)" stroke-width="57" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="australian-armR-edge" fill="none" stroke="url(#australian-armEdgeStroke)" stroke-width="49" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <path id="australian-armR-body" fill="none" stroke="url(#australian-armBodyStroke)" stroke-width="42" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <g id="australian-pawR-g">
               <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#4a4038" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -1757,20 +1758,19 @@
         <stop offset="1" stop-color="#c08a4a" stop-opacity="1"/>
       </linearGradient>
       <linearGradient id="germanshepherd-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
-        <stop offset="0" stop-color="#8a7358" stop-opacity="0"/>
-        <stop offset=".2" stop-color="#8a7358" stop-opacity=".42"/>
-        <stop offset=".6" stop-color="#8a7358" stop-opacity=".68"/>
-        <stop offset=".88" stop-color="#8a7358" stop-opacity=".32"/>
-        <stop offset="1" stop-color="#8a7358" stop-opacity="0"/>
+        <stop offset="0" stop-color="#3a322c" stop-opacity="0"/>
+        <stop offset=".16" stop-color="#3a322c" stop-opacity=".9"/>
+        <stop offset=".86" stop-color="#3a322c" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#3a322c" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <g id="germanshepherd-root" transform="scale(0.55)">
       <g id="germanshepherd-rig">
       <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
         <g id="germanshepherd-tailg">
-          <path id="germanshepherd-tail" fill="#c08a4a" d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/>
-          <clipPath id="germanshepherd-tailClip"><path d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/></clipPath>
-          <path d="M 400 318 H 680 V 444 H 400 Z" fill="#e3c69a" opacity=".92" clip-path="url(#germanshepherd-tailClip)"/>
+          <path id="germanshepherd-tail" fill="#c08a4a" d="M 436.8 523.5 L 441.7 527.7 L 447.8 531.7 L 454.1 529.1 L 461.4 526.3 L 470.6 529.7 L 480.4 532.8 L 489.2 529.4 L 498.1 525.6 L 508.8 527.7 L 519.6 529.2 L 526.7 523.5 L 533.1 517.9 L 542.3 517.9 L 551.7 517.4 L 557.8 510.9 L 563.7 504.2 L 573.1 502.5 L 582.6 500.2 L 587.9 492.3 L 592.7 484.0 L 601.2 479.1 L 609.3 473.6 L 611.6 464.2 L 613.0 455.0 L 619.7 448.6 L 625.9 441.9 L 625.6 432.8 L 624.7 423.9 L 629.6 416.6 L 634.2 408.2 L 630.6 397.9 L 626.1 388.5 L 627.4 379.6 L 628.2 371.0 L 622.4 364.5 L 616.4 358.8 L 616.8 352.0 L 617.1 345.7 L 611.4 342.0 L 605.6 338.4 L 604.7 331.9 L 603.2 325.2 L 595.9 322.0 L 588.8 319.7 L 587.4 314.7 L 586.2 310.1 L 579.8 309.7 L 573.9 309.9 L 574.0 307.3 L 574.4 305.2 L 560.6 300.7 L 549.5 298.0 L 538.6 301.2 L 530.7 309.4 L 528.0 320.5 L 531.2 331.4 L 532.7 333.5 L 534.6 336.0 L 533.2 340.8 L 531.8 345.6 L 533.8 348.3 L 535.7 351.0 L 534.0 355.6 L 531.9 359.9 L 533.1 361.9 L 534.2 364.3 L 532.5 368.9 L 531.1 374.1 L 533.4 377.9 L 535.6 381.7 L 533.7 386.3 L 531.6 390.3 L 533.0 392.9 L 534.3 394.9 L 531.3 396.2 L 528.3 396.5 L 530.0 398.2 L 531.5 400.9 L 528.9 402.8 L 526.2 404.4 L 527.1 407.5 L 527.8 410.7 L 524.8 411.9 L 521.9 412.8 L 522.2 415.7 L 522.3 418.7 L 519.6 419.7 L 516.5 420.8 L 515.4 425.3 L 513.5 430.0 L 508.9 431.5 L 504.1 433.0 L 500.8 437.9 L 497.3 442.8 L 491.8 444.0 L 486.8 444.9 L 483.5 450.1 L 478.8 455.4 L 471.9 457.0 L 464.5 458.4 L 457.7 463.7 L 450.8 468.9 L 443.5 470.0 L 436.9 471.0 L 431.7 475.8 L 428.0 480.4 Z"/>
+          <clipPath id="germanshepherd-tailClip"><path d="M 436.8 523.5 L 441.7 527.7 L 447.8 531.7 L 454.1 529.1 L 461.4 526.3 L 470.6 529.7 L 480.4 532.8 L 489.2 529.4 L 498.1 525.6 L 508.8 527.7 L 519.6 529.2 L 526.7 523.5 L 533.1 517.9 L 542.3 517.9 L 551.7 517.4 L 557.8 510.9 L 563.7 504.2 L 573.1 502.5 L 582.6 500.2 L 587.9 492.3 L 592.7 484.0 L 601.2 479.1 L 609.3 473.6 L 611.6 464.2 L 613.0 455.0 L 619.7 448.6 L 625.9 441.9 L 625.6 432.8 L 624.7 423.9 L 629.6 416.6 L 634.2 408.2 L 630.6 397.9 L 626.1 388.5 L 627.4 379.6 L 628.2 371.0 L 622.4 364.5 L 616.4 358.8 L 616.8 352.0 L 617.1 345.7 L 611.4 342.0 L 605.6 338.4 L 604.7 331.9 L 603.2 325.2 L 595.9 322.0 L 588.8 319.7 L 587.4 314.7 L 586.2 310.1 L 579.8 309.7 L 573.9 309.9 L 574.0 307.3 L 574.4 305.2 L 560.6 300.7 L 549.5 298.0 L 538.6 301.2 L 530.7 309.4 L 528.0 320.5 L 531.2 331.4 L 532.7 333.5 L 534.6 336.0 L 533.2 340.8 L 531.8 345.6 L 533.8 348.3 L 535.7 351.0 L 534.0 355.6 L 531.9 359.9 L 533.1 361.9 L 534.2 364.3 L 532.5 368.9 L 531.1 374.1 L 533.4 377.9 L 535.6 381.7 L 533.7 386.3 L 531.6 390.3 L 533.0 392.9 L 534.3 394.9 L 531.3 396.2 L 528.3 396.5 L 530.0 398.2 L 531.5 400.9 L 528.9 402.8 L 526.2 404.4 L 527.1 407.5 L 527.8 410.7 L 524.8 411.9 L 521.9 412.8 L 522.2 415.7 L 522.3 418.7 L 519.6 419.7 L 516.5 420.8 L 515.4 425.3 L 513.5 430.0 L 508.9 431.5 L 504.1 433.0 L 500.8 437.9 L 497.3 442.8 L 491.8 444.0 L 486.8 444.9 L 483.5 450.1 L 478.8 455.4 L 471.9 457.0 L 464.5 458.4 L 457.7 463.7 L 450.8 468.9 L 443.5 470.0 L 436.9 471.0 L 431.7 475.8 L 428.0 480.4 Z"/></clipPath>
+          <path d="M 400 288 H 680 V 414 H 400 Z" fill="#e3c69a" opacity=".92" clip-path="url(#germanshepherd-tailClip)"/>
         </g>
         <g id="germanshepherd-bodyg">
           <g id="germanshepherd-hindPaws" fill="#8a7358">
@@ -1788,7 +1788,7 @@
         </g>
         <g id="germanshepherd-arms">
           <g id="germanshepherd-armL">
-            <path id="germanshepherd-armL-edge" fill="none" stroke="url(#germanshepherd-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="germanshepherd-armL-edge" fill="none" stroke="url(#germanshepherd-armEdgeStroke)" stroke-width="47" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <path id="germanshepherd-armL-body" fill="none" stroke="url(#germanshepherd-armBodyStroke)" stroke-width="40" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <g id="germanshepherd-pawL-g">
               <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#332b24" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -1796,7 +1796,7 @@
             </g>
           </g>
           <g id="germanshepherd-armR">
-            <path id="germanshepherd-armR-edge" fill="none" stroke="url(#germanshepherd-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="germanshepherd-armR-edge" fill="none" stroke="url(#germanshepherd-armEdgeStroke)" stroke-width="47" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <path id="germanshepherd-armR-body" fill="none" stroke="url(#germanshepherd-armBodyStroke)" stroke-width="40" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <g id="germanshepherd-pawR-g">
               <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#332b24" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -1806,12 +1806,12 @@
         </g>
         <g id="germanshepherd-head" transform="translate(340 190) scale(1.28) translate(-340 -190)">
           <g id="germanshepherd-earL">
-            <path fill="#c08a4a" d="M 333 162 Q 305 104 272 52 Q 264 90 272 154 Q 296 170 333 162 Z"/>
-            <path fill="#a87258" opacity=".9" d="M 325 150 Q 295 112 280 72 Q 280 110 282 144 Z"/>
+            <path fill="#c08a4a" d="M 338 162 Q 305 104 265 52 Q 257 90 265 154 Q 294 170 338 162 Z"/>
+            <path fill="#a87258" opacity=".9" d="M 330 150 Q 291 112 273 72 Q 273 110 275 144 Z"/>
           </g>
           <g id="germanshepherd-earR">
-            <path fill="#c08a4a" d="M 347 162 Q 375 104 408 52 Q 416 90 408 154 Q 384 170 347 162 Z"/>
-            <path fill="#a87258" opacity=".9" d="M 355 150 Q 385 112 400 72 Q 400 110 398 144 Z"/>
+            <path fill="#c08a4a" d="M 342 162 Q 375 104 415 52 Q 423 90 415 154 Q 386 170 342 162 Z"/>
+            <path fill="#a87258" opacity=".9" d="M 350 150 Q 389 112 407 72 Q 407 110 405 144 Z"/>
           </g>
           <path id="germanshepherd-head-shape" fill="#c08a4a" d="M 340 96 C 400 96 436 135 436 186 C 436 231 419 263 384 278 C 359 286 321 286 296 278 C 261 263 244 231 244 186 C 244 135 280 96 340 96 Z"/>
           <g clip-path="url(#germanshepherd-headClip)">
@@ -1864,20 +1864,19 @@
         <stop offset="1" stop-color="#d7a569" stop-opacity="1"/>
       </linearGradient>
       <linearGradient id="rural-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
-        <stop offset="0" stop-color="#efd3aa" stop-opacity="0"/>
-        <stop offset=".2" stop-color="#efd3aa" stop-opacity=".42"/>
-        <stop offset=".6" stop-color="#efd3aa" stop-opacity=".68"/>
-        <stop offset=".88" stop-color="#efd3aa" stop-opacity=".32"/>
-        <stop offset="1" stop-color="#efd3aa" stop-opacity="0"/>
+        <stop offset="0" stop-color="#b98545" stop-opacity="0"/>
+        <stop offset=".16" stop-color="#b98545" stop-opacity=".9"/>
+        <stop offset=".86" stop-color="#b98545" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#b98545" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <g id="rural-root" transform="scale(0.55)">
       <g id="rural-rig">
       <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
         <g id="rural-tailg">
-          <path id="rural-tail" fill="#d9a866" d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/>
-          <clipPath id="rural-tailClip"><path d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/></clipPath>
-          <path d="M 400 318 H 680 V 444 H 400 Z" fill="#f5ead5" opacity=".92" clip-path="url(#rural-tailClip)"/>
+          <path id="rural-tail" fill="#d9a866" d="M 436.8 523.5 L 441.7 527.7 L 447.8 531.7 L 454.1 529.1 L 461.4 526.3 L 470.6 529.7 L 480.4 532.8 L 489.2 529.4 L 498.1 525.6 L 508.8 527.7 L 519.6 529.2 L 526.7 523.5 L 533.1 517.9 L 542.3 517.9 L 551.7 517.4 L 557.8 510.9 L 563.7 504.2 L 573.1 502.5 L 582.6 500.2 L 587.9 492.3 L 592.7 484.0 L 601.2 479.1 L 609.3 473.6 L 611.6 464.2 L 613.0 455.0 L 619.7 448.6 L 625.9 441.9 L 625.6 432.8 L 624.7 423.9 L 629.6 416.6 L 634.2 408.2 L 630.6 397.9 L 626.1 388.5 L 627.4 379.6 L 628.2 371.0 L 622.4 364.5 L 616.4 358.8 L 616.8 352.0 L 617.1 345.7 L 611.4 342.0 L 605.6 338.4 L 604.7 331.9 L 603.2 325.2 L 595.9 322.0 L 588.8 319.7 L 587.4 314.7 L 586.2 310.1 L 579.8 309.7 L 573.9 309.9 L 574.0 307.3 L 574.4 305.2 L 560.6 300.7 L 549.5 298.0 L 538.6 301.2 L 530.7 309.4 L 528.0 320.5 L 531.2 331.4 L 532.7 333.5 L 534.6 336.0 L 533.2 340.8 L 531.8 345.6 L 533.8 348.3 L 535.7 351.0 L 534.0 355.6 L 531.9 359.9 L 533.1 361.9 L 534.2 364.3 L 532.5 368.9 L 531.1 374.1 L 533.4 377.9 L 535.6 381.7 L 533.7 386.3 L 531.6 390.3 L 533.0 392.9 L 534.3 394.9 L 531.3 396.2 L 528.3 396.5 L 530.0 398.2 L 531.5 400.9 L 528.9 402.8 L 526.2 404.4 L 527.1 407.5 L 527.8 410.7 L 524.8 411.9 L 521.9 412.8 L 522.2 415.7 L 522.3 418.7 L 519.6 419.7 L 516.5 420.8 L 515.4 425.3 L 513.5 430.0 L 508.9 431.5 L 504.1 433.0 L 500.8 437.9 L 497.3 442.8 L 491.8 444.0 L 486.8 444.9 L 483.5 450.1 L 478.8 455.4 L 471.9 457.0 L 464.5 458.4 L 457.7 463.7 L 450.8 468.9 L 443.5 470.0 L 436.9 471.0 L 431.7 475.8 L 428.0 480.4 Z"/>
+          <clipPath id="rural-tailClip"><path d="M 436.8 523.5 L 441.7 527.7 L 447.8 531.7 L 454.1 529.1 L 461.4 526.3 L 470.6 529.7 L 480.4 532.8 L 489.2 529.4 L 498.1 525.6 L 508.8 527.7 L 519.6 529.2 L 526.7 523.5 L 533.1 517.9 L 542.3 517.9 L 551.7 517.4 L 557.8 510.9 L 563.7 504.2 L 573.1 502.5 L 582.6 500.2 L 587.9 492.3 L 592.7 484.0 L 601.2 479.1 L 609.3 473.6 L 611.6 464.2 L 613.0 455.0 L 619.7 448.6 L 625.9 441.9 L 625.6 432.8 L 624.7 423.9 L 629.6 416.6 L 634.2 408.2 L 630.6 397.9 L 626.1 388.5 L 627.4 379.6 L 628.2 371.0 L 622.4 364.5 L 616.4 358.8 L 616.8 352.0 L 617.1 345.7 L 611.4 342.0 L 605.6 338.4 L 604.7 331.9 L 603.2 325.2 L 595.9 322.0 L 588.8 319.7 L 587.4 314.7 L 586.2 310.1 L 579.8 309.7 L 573.9 309.9 L 574.0 307.3 L 574.4 305.2 L 560.6 300.7 L 549.5 298.0 L 538.6 301.2 L 530.7 309.4 L 528.0 320.5 L 531.2 331.4 L 532.7 333.5 L 534.6 336.0 L 533.2 340.8 L 531.8 345.6 L 533.8 348.3 L 535.7 351.0 L 534.0 355.6 L 531.9 359.9 L 533.1 361.9 L 534.2 364.3 L 532.5 368.9 L 531.1 374.1 L 533.4 377.9 L 535.6 381.7 L 533.7 386.3 L 531.6 390.3 L 533.0 392.9 L 534.3 394.9 L 531.3 396.2 L 528.3 396.5 L 530.0 398.2 L 531.5 400.9 L 528.9 402.8 L 526.2 404.4 L 527.1 407.5 L 527.8 410.7 L 524.8 411.9 L 521.9 412.8 L 522.2 415.7 L 522.3 418.7 L 519.6 419.7 L 516.5 420.8 L 515.4 425.3 L 513.5 430.0 L 508.9 431.5 L 504.1 433.0 L 500.8 437.9 L 497.3 442.8 L 491.8 444.0 L 486.8 444.9 L 483.5 450.1 L 478.8 455.4 L 471.9 457.0 L 464.5 458.4 L 457.7 463.7 L 450.8 468.9 L 443.5 470.0 L 436.9 471.0 L 431.7 475.8 L 428.0 480.4 Z"/></clipPath>
+          <path d="M 400 288 H 680 V 414 H 400 Z" fill="#f5ead5" opacity=".92" clip-path="url(#rural-tailClip)"/>
         </g>
         <g id="rural-bodyg">
           <g id="rural-hindPaws" fill="#efd3aa">
@@ -1891,7 +1890,7 @@
         </g>
         <g id="rural-arms">
           <g id="rural-armL">
-            <path id="rural-armL-edge" fill="none" stroke="url(#rural-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="rural-armL-edge" fill="none" stroke="url(#rural-armEdgeStroke)" stroke-width="47" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <path id="rural-armL-body" fill="none" stroke="url(#rural-armBodyStroke)" stroke-width="40" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <g id="rural-pawL-g">
               <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#6b5136" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -1899,7 +1898,7 @@
             </g>
           </g>
           <g id="rural-armR">
-            <path id="rural-armR-edge" fill="none" stroke="url(#rural-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="rural-armR-edge" fill="none" stroke="url(#rural-armEdgeStroke)" stroke-width="47" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <path id="rural-armR-body" fill="none" stroke="url(#rural-armBodyStroke)" stroke-width="40" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <g id="rural-pawR-g">
               <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#6b5136" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -1909,12 +1908,12 @@
         </g>
         <g id="rural-head" transform="translate(340 196) scale(1.28) translate(-340 -196)">
           <g id="rural-earL">
-            <path fill="#d9a866" d="M 334 168 Q 306 110 272 62 Q 264 96 272 160 Q 297 176 334 168 Z"/>
-            <path fill="#dba692" opacity=".9" d="M 326 156 Q 296 118 280 82 Q 280 116 282 150 Z"/>
+            <path fill="#d9a866" d="M 339 168 Q 306 110 266 62 Q 258 96 266 160 Q 295 176 339 168 Z"/>
+            <path fill="#dba692" opacity=".9" d="M 331 156 Q 292 118 274 82 Q 274 116 276 150 Z"/>
           </g>
           <g id="rural-earR">
-            <path fill="#d9a866" d="M 346 168 Q 374 110 408 62 Q 416 96 408 160 Q 383 176 346 168 Z"/>
-            <path fill="#dba692" opacity=".9" d="M 354 156 Q 384 118 400 82 Q 400 116 398 150 Z"/>
+            <path fill="#d9a866" d="M 341 168 Q 374 110 414 62 Q 422 96 414 160 Q 385 176 341 168 Z"/>
+            <path fill="#dba692" opacity=".9" d="M 349 156 Q 388 118 406 82 Q 406 116 404 150 Z"/>
           </g>
           <path id="rural-head-shape" fill="#d9a866" d="M 340 102 C 404 102 444 141 444 192 C 444 237 425 269 388 284 C 361 292 319 292 292 284 C 255 269 236 237 236 192 C 236 141 276 102 340 102 Z"/>
           <g clip-path="url(#rural-headClip)" fill="#f5ead5" opacity=".92">
@@ -1970,11 +1969,10 @@
         <stop offset="1" stop-color="#d99b5c" stop-opacity="1"/>
       </linearGradient>
       <linearGradient id="poodle-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
-        <stop offset="0" stop-color="#f0c99c" stop-opacity="0"/>
-        <stop offset=".2" stop-color="#f0c99c" stop-opacity=".42"/>
-        <stop offset=".6" stop-color="#f0c99c" stop-opacity=".68"/>
-        <stop offset=".88" stop-color="#f0c99c" stop-opacity=".32"/>
-        <stop offset="1" stop-color="#f0c99c" stop-opacity="0"/>
+        <stop offset="0" stop-color="#bd7e42" stop-opacity="0"/>
+        <stop offset=".16" stop-color="#bd7e42" stop-opacity=".9"/>
+        <stop offset=".86" stop-color="#bd7e42" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#bd7e42" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <g id="poodle-root" transform="scale(0.55)">
@@ -2027,7 +2025,7 @@
         </g>
         <g id="poodle-arms">
           <g id="poodle-armL">
-            <path id="poodle-armL-edge" fill="none" stroke="url(#poodle-armEdgeStroke)" stroke-width="61" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="poodle-armL-edge" fill="none" stroke="url(#poodle-armEdgeStroke)" stroke-width="53" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <path id="poodle-armL-body" fill="none" stroke="url(#poodle-armBodyStroke)" stroke-width="46" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <g id="poodle-pawL-g">
               <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#8b5e35" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -2035,7 +2033,7 @@
             </g>
           </g>
           <g id="poodle-armR">
-            <path id="poodle-armR-edge" fill="none" stroke="url(#poodle-armEdgeStroke)" stroke-width="61" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="poodle-armR-edge" fill="none" stroke="url(#poodle-armEdgeStroke)" stroke-width="53" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <path id="poodle-armR-body" fill="none" stroke="url(#poodle-armBodyStroke)" stroke-width="46" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <g id="poodle-pawR-g">
               <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#8b5e35" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -2108,11 +2106,10 @@
         <stop offset="1" stop-color="#fbfaf7" stop-opacity="1"/>
       </linearGradient>
       <linearGradient id="bichon-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
-        <stop offset="0" stop-color="#e2ddd3" stop-opacity="0"/>
-        <stop offset=".2" stop-color="#e2ddd3" stop-opacity=".42"/>
-        <stop offset=".6" stop-color="#e2ddd3" stop-opacity=".68"/>
-        <stop offset=".88" stop-color="#e2ddd3" stop-opacity=".32"/>
-        <stop offset="1" stop-color="#e2ddd3" stop-opacity="0"/>
+        <stop offset="0" stop-color="#ece9e2" stop-opacity="0"/>
+        <stop offset=".16" stop-color="#ece9e2" stop-opacity=".9"/>
+        <stop offset=".86" stop-color="#ece9e2" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#ece9e2" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <g id="bichon-root" transform="scale(0.55)">
@@ -2174,7 +2171,7 @@
         </g>
         <g id="bichon-arms">
           <g id="bichon-armL">
-            <path id="bichon-armL-edge" fill="none" stroke="url(#bichon-armEdgeStroke)" stroke-width="63" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="bichon-armL-edge" fill="none" stroke="url(#bichon-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <path id="bichon-armL-body" fill="none" stroke="url(#bichon-armBodyStroke)" stroke-width="48" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
             <g id="bichon-pawL-g">
               <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#8d8376" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -2182,7 +2179,7 @@
             </g>
           </g>
           <g id="bichon-armR">
-            <path id="bichon-armR-edge" fill="none" stroke="url(#bichon-armEdgeStroke)" stroke-width="63" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="bichon-armR-edge" fill="none" stroke="url(#bichon-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <path id="bichon-armR-body" fill="none" stroke="url(#bichon-armBodyStroke)" stroke-width="48" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
             <g id="bichon-pawR-g">
               <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#8d8376" stroke-width="2.2" stroke-linecap="round" fill="none"/>

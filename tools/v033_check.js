@@ -247,7 +247,7 @@ app.whenReady().then(async () => {
     && pet0.picks[0] === '当前使用' && pet0.picks[1] === '选择'
     && /assets\/pets\/cat\.png/.test(pet0.imgs[0]) && /assets\/pets\/corgi\.png/.test(pet0.imgs[1])
     && /猫咪/.test(pet0.states[0]) && /柯基/.test(pet0.states[1])
-    && pet0.breeds.join() === '猫咪,无毛猫,豹猫,布偶猫,阿比西尼亚猫'
+    && pet0.breeds.join() === '猫咪,无毛猫,豹猫,布偶猫,阿比西尼亚猫,缅因猫'
     && pet0.breedIds[0] === 'official.cat.default'
     && pet0.breedOn.length === 1 && pet0.breedOn[0] === 'official.cat.default',
     JSON.stringify(pet0));
@@ -259,7 +259,7 @@ app.whenReady().then(async () => {
   })()`);
   check('D3: 点狗狗卡 → 切到柯基（复用 switchPet），两处按钮都禁用',
     switched && JSON.parse(switched.sent)[0] === 'official.corgi.default'
-    && switched.disabled.length === 7 && switched.disabled.every(Boolean), JSON.stringify(switched));
+    && switched.disabled.length === 8 && switched.disabled.every(Boolean), JSON.stringify(switched));
 
   const afterAck = await sjs(`(() => {
     window.__stub.pushActiveJson(JSON.stringify({ activeId: 'official.corgi.default',

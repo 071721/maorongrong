@@ -192,6 +192,10 @@
       else furSel.value = 'custom';
     }
     $('pattern').value = s.pattern || 'solid';
+    if ($('pattern').selectedIndex < 0) $('pattern').value = 'solid';
+    // 缅因猫已不在花纹列表里（在花色预览卡），只有当前就是它时才短暂显示
+    const maineOpt = $('pattern').querySelector('option[value=mainecoon]');
+    if (maineOpt) maineOpt.hidden = s.pattern !== 'mainecoon';
     $('furMain').value = s.fur || '#1c1c1c';
     $('earColor').value = s.earColor || s.fur || '#1c1c1c';
     $('earInner').value = s.earInner || '#d8a3ae';
@@ -375,7 +379,9 @@
     }
     if (breeds) {
       [...breeds.children].forEach((b) => {
-        const on = b.dataset.id === activeId;
+        const on = b.dataset.id === activeId
+          || (b.dataset.id === 'pattern:mainecoon'
+              && activeId === 'official.cat.default' && s.pattern === 'mainecoon');
         b.classList.toggle('on', on);
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
         b.disabled = petSwitching;
@@ -423,7 +429,7 @@
     if (breeds) {
       const items = petList.filter((p) => speciesOf(p) === activeSpecies);
       const sig = activeSpecies + '#' + items.map((p) => p.id + ':' + (p.breedName || p.name)).join('|')
-        + '#' + T('petInUse') + T('petUse');
+        + '#' + T('petInUse') + T('petUse') + '#maine';
       if (breeds.dataset.sig !== sig) {
         breeds.textContent = '';
         items.forEach((p) => {
@@ -440,6 +446,20 @@
           chip.addEventListener('click', () => pickPet(p.id));
           breeds.appendChild(chip);
         });
+        // v0.3.6c：缅因猫从花纹下拉移到花色预览卡 —— 本体是猫咪包的 mainecoon 花纹
+        if (activeSpecies === 'cat') {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'breed-chip';
+          chip.dataset.id = 'pattern:mainecoon';
+          chip.dataset.name = T('breedMaine');
+          chip.title = T('breedMaine');
+          chip.innerHTML = '<span class="bthumb"></span><span class="bname"></span>';
+          chip.querySelector('.bthumb').style.backgroundImage = 'url("assets/pets/mainecoon.png")';
+          chip.querySelector('.bname').textContent = T('breedMaine');
+          chip.addEventListener('click', pickMaine);
+          breeds.appendChild(chip);
+        }
         breeds.dataset.sig = sig;
       }
     }
@@ -462,9 +482,29 @@
     toast(T('petSwitching'));
     window.cat.switchPet(id);
   }
+  // v0.3.6c：缅因猫卡 —— 当前是猫咪包就直接换花纹；否则先切包，切完再补花纹
+  let pendingMaine = false;
+  function pickMaine() {
+    if (petSwitching) return;
+    const activeId = lastPetInfo && lastPetInfo.activeId;
+    if (activeId === 'official.cat.default') {
+      window.cat.applySettings({ pattern: 'mainecoon' });
+      paintPetCards(activeId);
+      return;
+    }
+    pendingMaine = true;
+    pickPet('official.cat.default');
+  }
   window.cat.onPetActive((info) => {
     // 成功切到目标 / 失败回退 / 首次推送，都会走到这里
     if (info && info.activeId) petSwitching = false;
+    // v0.3.6c：从别的宠物切回猫咪包后补上缅因猫花纹
+    if (pendingMaine && info && info.activeId === 'official.cat.default') {
+      pendingMaine = false;
+      window.cat.applySettings({ pattern: 'mainecoon' });
+    } else if (pendingMaine && info && info.error) {
+      pendingMaine = false;   // 切换失败就不强改花纹
+    }
     renderPetCards(info);
   });
   petReady = true;

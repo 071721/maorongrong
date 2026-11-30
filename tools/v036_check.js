@@ -121,6 +121,27 @@ app.whenReady().then(async () => {
   check('C7: 柴犬尾巴是蓬松羽状填充轮廓（不再是一笔弧线）',
     /id="shiba-tail" fill="#dc9350" d="M [^"]{300,}"/.test(shibaFrag));
 
+  const tailM = shibaFrag.match(/id="shiba-tail"[^>]*d="M ([\d.]+) ([\d.]+)/) || [];
+  check('C8: 狗尾根上移不盖后爪（尾路径起点 y<530，旧版 543）',
+    Number(tailM[2]) > 0 && Number(tailM[2]) < 530, `start=(${tailM[1]},${tailM[2]})`);
+
+  check('C9: 立耳再加宽（EAR_WW 1.6 → 哈士奇耳 path 宽度特征）',
+    /EAR_WW = 1\.60/.test(fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8')));
+
+  check('C10: 前臂描边改细（shiba edge stroke-width 47 = 40+7，不再是 55 光晕）',
+    /id="shiba-armL-edge"[^>]*stroke-width="47"/.test(shibaFrag));
+
+  check('C11: 柯基手臂有深褐描边 + 身体收窄 + 头下移 55',
+    /id="cg-armL-body"[^>]*stroke="url\(#cg-armOutline\)"/.test(grab('corgi'))
+    && /C 398 334 462 366 485 420/.test(grab('corgi'))
+    && /HEAD_DROP = 55/.test(fs.readFileSync(path.join(ROOT, 'src/renderer/adapters/corgi/corgi-adapter.js'), 'utf8')));
+
+  const setjs2 = fs.readFileSync(path.join(ROOT, 'settings.js'), 'utf8');
+  const html2 = fs.readFileSync(path.join(ROOT, 'settings.html'), 'utf8');
+  check('C12: 缅因猫花色预览卡（pattern:mainecoon 芯片 + pickMaine + 花纹下拉隐藏）',
+    /pattern:mainecoon/.test(setjs2) && /pickMaine/.test(setjs2)
+    && /value="mainecoon"[^>]*hidden/.test(html2));
+
   const fails = results.filter((r) => !r.ok).length;
   console.log(`TOTAL ${results.length} PASS ${results.length - fails} FAIL ${fails}`);
   app.exit(fails ? 1 : 0);
