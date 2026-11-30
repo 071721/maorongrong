@@ -20,6 +20,7 @@
         armEdge: 1, armEdgeColor: '',
         glintShow: true, glintX: -100, glintY: -45, glintSize: 100,
         opacity: 100, scale: 'normal', catSize: 100, sleepMin: 5, whiteEdge: true,
+        showSettingsHandle: false,
         showKeyboard: true, showMouse: true, mouseLeft: true,
         highlight: true, holdKey: true, eyeFollow: true, gameFollow: false,
         showLetters: false, showMuzzle: true,
@@ -54,6 +55,7 @@
       // 初始设置
       window.cat.getSettings((saved) => {
         if (saved) Object.assign(this.settings, saved);
+        this.syncShell();
         const a = this.runtime.adapter;
         if (a && a.onSettingsChanged) a.onSettingsChanged({});
       });
@@ -62,6 +64,7 @@
         if (!state) return;
         const prev = { ...this.settings };
         Object.assign(this.settings, state);
+        this.syncShell();
         const a = this.runtime.adapter;
         if (a && a.onSettingsChanged) a.onSettingsChanged(prev);
       });
@@ -98,6 +101,14 @@
       });
       // 页面自身可见性（主进程 visibility 之外的双路保险）
       document.addEventListener('visibilitychange', () => this.scheduler.sync());
+    }
+
+    // 平台壳层开关：右上角设置入口（v0.3.6 默认关）。
+    // 用 body class 控制显示，适配器里的齿轮命中区也读同一个设置。
+    syncShell() {
+      try {
+        document.body.classList.toggle('show-settings-handle', !!this.settings.showSettingsHandle);
+      } catch (_) { /* 测试桩里没有 body 时静默跳过 */ }
     }
 
     // 装载结果回报（P1-1）：主进程据此决定是否持久化 activePetId / 回滚。
@@ -138,9 +149,12 @@
       try {
         if (this.runtime.adapter) await this.runtime.destroy();
         const newContainer = document.getElementById(Adapter.containerId);
-        if (this.currentContainer && this.currentContainer !== newContainer) {
-          this.currentContainer.style.display = 'none';
-        }
+        // v0.3.3：把所有宠物画布复位成"只显示目标那一块"。
+        // 之前只隐藏 currentContainer，首装（活动宠物是柯基）时 #pet-cat 的静态
+        // 标记仍是可见状态，会与柯基叠在一起。
+        document.querySelectorAll('.pet-stage').forEach((el) => {
+          if (el !== newContainer) el.style.display = 'none';
+        });
         if (newContainer) newContainer.style.display = '';
         this.currentContainer = newContainer;
         const adapter = new Adapter();

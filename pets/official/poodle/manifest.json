@@ -1,0 +1,50 @@
+{
+  "manifestVersion": 1,
+  "id": "official.poodle.default",
+  "name": {
+    "zh-CN": "贵宾犬",
+    "zh-TW": "貴賓犬",
+    "en-US": "Poodle",
+    "ja": "プードル",
+    "ko": "푸들"
+  },
+  "description": {
+    "zh-CN": "卷毛圆润、杏色的桌面贵宾犬",
+    "en-US": "卷毛圆润、杏色的桌面贵宾犬"
+  },
+  "version": "1.0.0",
+  "species": "dog",
+  "author": "Maorongrong",
+  "runtime": {
+    "minVersion": "0.3.0",
+    "adapter": "poodle"
+  },
+  "appearance": {
+    "type": "svg"
+  },
+  "animations": {
+    "idle": {
+      "type": "native"
+    },
+    "typing": {
+      "type": "native"
+    },
+    "blink": {
+      "type": "native"
+    },
+    "sleep": {
+      "type": "native"
+    },
+    "happy": {
+      "type": "native"
+    }
+  },
+  "behaviors": {
+    "entry": "behaviors/default.json"
+  },
+  "capabilities": [
+    "keyboard.activity",
+    "mouse.position",
+    "mouse.interaction"
+  ]
+}

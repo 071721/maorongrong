@@ -62,12 +62,21 @@
       kp.build();
 
       // ================= 骨骼 =================
-      const PAW_GEO = { L: { x: 282, y: 559 }, R: { x: 398, y: 559 } };
-      const REST_BODY = { L: { x: 282, y: 559 }, R: { x: 398, y: 559 } };
-      const SHOULDER = { L: { x: 274, y: 424 }, R: { x: 406, y: 424 } };
+      // v0.3.4：前腿是「肩 → 前爪」一整条形（见 legD），不是腿管子 + 单独一只爪子。
+      // 柯基是短腿：肩点压在身体下缘里，露在外面的只有很短一截；腿基本竖直（肩在爪正上方），
+      // 左右落点/肩点略不对称，避免机械感。爪子落在键盘后沿上。
+      const REST_BODY = { L: { x: 286, y: 590 }, R: { x: 394, y: 590 } };
+      const SHOULDER = { L: { x: 286, y: 538 }, R: { x: 394, y: 538 } };
       const TORSO_PIVOT = { x: 340, y: 540 };
-      const HEAD_CENTER = { x: 340, y: 190 };
-      const EYE = { L: { cx: 298, cy: 196 }, R: { cx: 382, cy: 196 }, r: 15 };
+      // 腿的横截面（局部坐标）：肩部略宽、脚踝收一点、爪垫只比脚踝宽一点点——
+      // 上宽下窄的「倒三角」会看成肌肉，所以整条腿基本等宽、只轻微收窄
+      const LEG = { top: 46, ankle: 46, paw: 52, pawH: 26 };
+      const SOCK = 16;               // 白袜从「爪心往上 18」开始，永远只盖住爪子上面一小截
+      // v0.3.5：头整体下压 40 个单位（原 30，再往下 10），压进身体顶部——
+      // 柯基没有脖子，头太高会像叠罗汉。
+      const HEAD_DROP = 40;
+      const HEAD_CENTER = { x: 340, y: 202 + HEAD_DROP };
+      const EYE = { L: { cx: 272, cy: 204 }, R: { cx: 408, cy: 204 }, r: 13 };
       const mouseVisible = () => !!settings.showMouse && !settings.privacy;
       const mouseSide = () => settings.mouseLeft ? 'L' : 'R';
       const toLocalX = (v) => v / 0.55;      // viewBox -> 内部坐标（scale 0.55）
@@ -91,10 +100,19 @@
       let headYaw = 0, headYawTarget = 0;
       let SLEEP_MS = 5 * 60 * 1000;
 
+      // 身体（含前腿）整体的倾斜角：歪头、睡觉松下来时都走这一个角度
+      function torsoTheta() { return lean * 0.05 - sleepAmt * 1.8; }
       function torsoPoint(p) {
         const x0 = p.x - TORSO_PIVOT.x, y0 = p.y - TORSO_PIVOT.y;
-        const r = lean * 0.05 * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+        const r = torsoTheta() * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
         return { x: x0 * c - y0 * s + TORSO_PIVOT.x + lean, y: x0 * s + y0 * c + TORSO_PIVOT.y };
+      }
+      // 反向：屏幕坐标 -> 身体局部坐标（前腿画在 #cg-torso 里，爪子要落到真的键位上）
+      function toTorsoPoint(p) {
+        const x = p.x - lean, y = p.y;
+        const x0 = x - TORSO_PIVOT.x, y0 = y - TORSO_PIVOT.y;
+        const r = -torsoTheta() * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+        return { x: x0 * c - y0 * s + TORSO_PIVOT.x, y: x0 * s + y0 * c + TORSO_PIVOT.y };
       }
       function restOf(side) {
         return torsoPoint(REST_BODY[side]);
@@ -105,7 +123,15 @@
           let target = restOf(side);
           if (codes.length) {
             const k = keyMap.get(codes[codes.length - 1]);
-            if (k) target = { x: toLocalX(k.x), y: toLocalY(k.y - 11) };
+            if (k) {
+              // 柯基腿短：按键时只让爪子在肩下小范围移动，不把整条腿拉成猫式斜前肢。
+              // 键帽照常高亮，视觉上仍是「在敲那个键」。
+              const sh = SHOULDER[side];
+              target = {
+                x: Math.max(sh.x - 48, Math.min(sh.x + 48, toLocalX(k.x))),
+                y: Math.max(sh.y + 34, Math.min(sh.y + 62, toLocalY(k.y - 11)))
+              };
+            }
           }
           pawTarget[side] = target;
         }
@@ -161,23 +187,57 @@
         typedTimer = setTimeout(() => typedEl.classList.remove('on'), 700);
       }
 
-      // ================= 前腿（短棍腿，没有舔毛动作） =================
+      // ================= 前腿（肩→爪一整条轮廓） =================
+      // 在「腿坐标系」里画：x 以腿中线为 0，y 从肩部 0 到爪子中心 len。
+      // 整条腿是一个轻微收窄的短柱，末端自己收成圆爪垫——不是「柱子 + 一只椭圆手」，
+      // 也不能上宽下窄做成倒三角（那会看成鼓起的肱二头肌）。
+      function legD(len) {
+        const y0 = -16;                       // 起点埋进身体里，不露出上沿
+        const ht = LEG.top / 2, ha = LEG.ankle / 2, hp = LEG.paw / 2;
+        const yA = len - LEG.pawH * 0.66;     // 脚踝：从这里开始圆成爪垫
+        const yB = len + LEG.pawH * 0.5;      // 爪底
+        const yW = yA + (yB - yA) * 0.55;     // 爪垫最宽处
+        const f = (v) => v.toFixed(1);
+        return `M ${-ht} ${y0}`
+          + ` C ${-ht} ${f(y0 + (yA - y0) * 0.55)} ${-ha} ${f(yA - (yA - y0) * 0.45)} ${-ha} ${f(yA)}`
+          + ` C ${f(-ha - 1)} ${f(yA + (yB - yA) * 0.2)} ${-hp} ${f(yA + (yB - yA) * 0.3)} ${-hp} ${f(yW)}`
+          + ` C ${-hp} ${f(yB - 1)} ${f(-hp * 0.56)} ${f(yB + 1)} 0 ${f(yB + 1)}`
+          + ` C ${f(hp * 0.56)} ${f(yB + 1)} ${hp} ${f(yB - 1)} ${hp} ${f(yW)}`
+          + ` C ${hp} ${f(yA + (yB - yA) * 0.3)} ${f(ha + 1)} ${f(yA + (yB - yA) * 0.2)} ${ha} ${f(yA)}`
+          + ` C ${ha} ${f(yA - (yA - y0) * 0.45)} ${ht} ${f(y0 + (yA - y0) * 0.55)} ${ht} ${y0}`
+          + ` Q 0 ${y0 - 14} ${-ht} ${y0} Z`;
+      }
+
+      // 白袜起点跟着腿长走：腿伸到哪，袜子都只包住爪子上面一小截，
+      // 不会因为腿变长就把整条腿刷白（那会看成一只白手套）
+      function setSock(id, len) {
+        const g = document.getElementById(id);
+        if (!g || g.children.length < 4) return;
+        const y0 = -16, yB = len + LEG.pawH * 0.5 + 1;
+        const o = Math.min(0.9, Math.max(0.08, ((len - SOCK) - y0) / (yB - y0)));
+        const st = g.children;
+        st[1].setAttribute('offset', o.toFixed(3));
+        st[2].setAttribute('offset', (o + 0.012).toFixed(3));
+        st[3].setAttribute('offset', (o + 0.028).toFixed(3));
+      }
+
       function drawArm(side) {
-        const p = pawNow[side];
-        const s = torsoPoint(SHOULDER[side]);
+        const p = toTorsoPoint(pawNow[side]);
+        const s = SHOULDER[side];
         const dx = p.x - s.x, dy = p.y - s.y;
-        const c1x = s.x + dx * 0.10, c1y = s.y + dy * 0.5;
-        const c2x = p.x - dx * 0.12, c2y = p.y - dy * 0.30;
+        const len = Math.max(46, Math.hypot(dx, dy));
+        const deg = Math.atan2(-dx, dy) * 180 / Math.PI;   // 0 = 垂直向下
+        const rig = $('cg-arm' + side);
+        if (rig) {
+          rig.setAttribute('transform',
+            `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${deg.toFixed(2)})`);
+        }
         const el = $('cg-arm' + side + '-body');
-        const d = `M ${s.x} ${s.y} C ${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
-        el.setAttribute('d', d);
+        if (el) el.setAttribute('d', legD(len));
+        setSock('cg-legFade' + side, len);
+        // 脚趾线跟着爪垫走（同一条腿坐标系，所以不用再纠正角度）
         const paw = $('cg-paw' + side);
-        const g = PAW_GEO[side];
-        const away = Math.min(1, Math.hypot(p.x - restOf(side).x, p.y - restOf(side).y) / 220);
-        const sc = 1 - away * 0.26;
-        paw.setAttribute('transform',
-          `translate(${(p.x - g.x).toFixed(1)},${(p.y - g.y).toFixed(1)}) translate(${g.x} ${g.y}) `
-          + `scale(${sc.toFixed(3)} ${sc.toFixed(3)}) translate(${-g.x} ${-g.y})`);
+        if (paw) paw.setAttribute('transform', `translate(0 ${len.toFixed(1)})`);
       }
 
       // ================= 每帧更新 =================
@@ -220,14 +280,15 @@
 
         // 身体 + 头变换
         const px = TORSO_PIVOT.x, py = TORSO_PIVOT.y;
+        const theta = torsoTheta();
         const torsoT = `translate(${lean.toFixed(2)} 0) translate(${px} ${py}) `
-          + `rotate(${(lean * 0.05 - sleepAmt * 1.8).toFixed(2)}) translate(${-px} ${-py})`;
+          + `rotate(${theta.toFixed(2)}) translate(${-px} ${-py})`;
         $('cg-torso').setAttribute('transform', torsoT);
         // 呼吸起伏加在身体上（头不受影响）
         $('cg-bodyg').setAttribute('transform',
           `translate(${px} 540) scale(1 ${(1 + breath * 0.004).toFixed(4)}) translate(${-px} -540)`);
 
-        const dyH = Math.abs(headYaw) * 3 + sleepAmt * 16 + petAmt * 2;
+        const dyH = Math.abs(headYaw) * 3 + sleepAmt * 16 + petAmt * 2 + HEAD_DROP;
         const dxH = headYaw * 14 + petAmt * (petSide * 4);
         const rot = (headTilt + headYaw * 12 - sleepAmt * 14).toFixed(2);
         const cx = HEAD_CENTER.x, cy = HEAD_CENTER.y;
@@ -238,9 +299,9 @@
         // 耳朵：平时抖一抖，开心立起（往外张开一点），睡觉耷拉
         const perk = petAmt * 6;
         $('cg-earL').setAttribute('transform',
-          `rotate(${(-earTwitch - headYaw * 4 - perk + sleepAmt * 14).toFixed(2)} 268 128)`);
+          `rotate(${(-earTwitch - headYaw * 4 - perk + sleepAmt * 14).toFixed(2)} 262 180)`);
         $('cg-earR').setAttribute('transform',
-          `rotate(${(earTwitch - headYaw * 4 + perk - sleepAmt * 14).toFixed(2)} 412 128)`);
+          `rotate(${(earTwitch - headYaw * 4 + perk - sleepAmt * 14).toFixed(2)} 418 180)`);
 
         // 眼睛：眨眼 / 睡觉闭眼 / 开心眯眼；瞳孔跟随
         const blinking = now < blinkUntil;
@@ -274,19 +335,20 @@
           drawArm(side);
         }
 
-        // 短尾摇摆：平时偶尔摆一下，开心时快摆
+        // 短尾摇摆：平时偶尔摆一下，开心时快摆（尾巴短，摆幅也收小，
+        // 否则一小截尾巴甩 20 度会看着像在抽动）
         const wag = happy || petAmt > 0.05
-          ? Math.sin(tailWagPhase) * 22 * Math.min(1, petAmt * 1.4)
+          ? Math.sin(tailWagPhase) * 9 * Math.min(1, petAmt * 1.4)
           : tailWag;
         tailWag *= Math.pow(0.25, dt / 1000);
-        $('cg-tail').setAttribute('transform', `rotate(${wag.toFixed(2)} 452 470)`);
+        $('cg-tail').setAttribute('transform', `rotate(${wag.toFixed(2)} 438 506)`);
 
-        // 舌头：开心时吐出来
+        // 舌头：开心时从嘴角交汇点吐出来（跟着头一起动，不再单独补偿 HEAD_DROP）
         const tongue = $('cg-tongue');
         if (tongue) {
           tongue.setAttribute('opacity', (petAmt * 0.9).toFixed(3));
           tongue.setAttribute('transform',
-            `translate(340 ${(268 + petAmt * 6).toFixed(1)}) scale(1 ${(0.4 + petAmt * 0.6).toFixed(3)})`);
+            `translate(340 ${(268 + petAmt * 2).toFixed(1)}) scale(1 ${(0.35 + petAmt * 0.65).toFixed(3)})`);
         }
 
         // 鼠标道具跟漂
@@ -366,8 +428,9 @@
       };
 
       // ================= 命中 / 互动 =================
-      const HEAD = { cx: 187, cy: 101, rx: 62, ry: 58 };
-      const BODY_HIT = { cx: 187, cy: 220, rx: 80, ry: 92 };
+      // 命中区沿用「头 + 身体」两个椭圆；v0.3.3 换身体后按新的轮廓重新贴合
+      const HEAD = { cx: 187, cy: 133, rx: 88, ry: 59 };
+      const BODY_HIT = { cx: 187, cy: 252, rx: 92, ry: 76 };
       const GEAR = { cx: 366, cy: 15, r: 11 };
       layoutCanvas();
       GEAR.cy = 15 + VB_TOP;
@@ -379,7 +442,11 @@
       function inHeadOnly(x, y) {
         return ((x - HEAD.cx) ** 2) / (HEAD.rx ** 2) + ((y - HEAD.cy) ** 2) / (HEAD.ry ** 2) <= 1;
       }
-      function inGear(x, y) { return Math.hypot(x - GEAR.cx, y - GEAR.cy) < GEAR.r; }
+      function inGear(x, y) {
+          // v0.3.6：设置入口关掉时，齿轮区域不再响应点击
+          if (!settings.showSettingsHandle) return false;
+          return Math.hypot(x - GEAR.cx, y - GEAR.cy) < GEAR.r;
+        }
       const vx = (px) => px / VS;
       const vy = (py) => py / VS + VB_TOP;
       let pressPet = false;

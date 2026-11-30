@@ -1,9 +1,10 @@
 {
   "manifestVersion": 1,
   "id": "official.cat.default",
-  "name": { "zh-CN": "毛茸茸", "zh-TW": "毛茸茸", "en-US": "Maorongrong Cat", "ja": "毛茸茸", "ko": "마오롱롱" },
+  "name": { "zh-CN": "猫咪", "zh-TW": "貓咪", "en-US": "Cat", "ja": "ねこ", "ko": "고양이" },
   "description": { "zh-CN": "一只跟着你打字的桌面猫", "en-US": "A desktop cat that follows your typing" },
   "version": "1.0.0",
+  "species": "cat",
   "author": "Maorongrong",
   "runtime": { "minVersion": "0.3.0", "adapter": "cat" },
   "appearance": { "type": "svg" },

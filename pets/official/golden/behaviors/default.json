@@ -1,0 +1,26 @@
+{
+  "sleep": {
+    "afterMs": 300000,
+    "wakeShakeMs": 300
+  },
+  "blink": {
+    "everyMs": [
+      2000,
+      5200
+    ],
+    "durationMs": 120
+  },
+  "idle": {
+    "everyMs": [
+      3200,
+      8000
+    ]
+  },
+  "happy": {
+    "tailWagMs": 1600
+  },
+  "typing": {
+    "lookMs": 1400,
+    "autoReleaseMs": 2000
+  }
+}

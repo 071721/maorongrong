@@ -1,0 +1,50 @@
+{
+  "manifestVersion": 1,
+  "id": "official.germanshepherd.default",
+  "name": {
+    "zh-CN": "德牧",
+    "zh-TW": "德牧",
+    "en-US": "German Shepherd",
+    "ja": "ジャーマン・シェパード",
+    "ko": "저먼 셰퍼드"
+  },
+  "description": {
+    "zh-CN": "尖耳长吻、黑褐背部的桌面德牧",
+    "en-US": "尖耳长吻、黑褐背部的桌面德牧"
+  },
+  "version": "1.0.0",
+  "species": "dog",
+  "author": "Maorongrong",
+  "runtime": {
+    "minVersion": "0.3.0",
+    "adapter": "germanshepherd"
+  },
+  "appearance": {
+    "type": "svg"
+  },
+  "animations": {
+    "idle": {
+      "type": "native"
+    },
+    "typing": {
+      "type": "native"
+    },
+    "blink": {
+      "type": "native"
+    },
+    "sleep": {
+      "type": "native"
+    },
+    "happy": {
+      "type": "native"
+    }
+  },
+  "behaviors": {
+    "entry": "behaviors/default.json"
+  },
+  "capabilities": [
+    "keyboard.activity",
+    "mouse.position",
+    "mouse.interaction"
+  ]
+}

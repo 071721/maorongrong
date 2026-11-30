@@ -121,6 +121,12 @@ def main():
         src = os.path.join(ROOT, "assets", name)
         if os.path.exists(src):
             shutil.copy2(src, os.path.join(assets, name))
+    # 设置页角色卡片的缩略图（settings.html 里按 assets/pets/<id>.png 加载）
+    petsThumb = os.path.join(ROOT, "assets", "pets")
+    if os.path.isdir(petsThumb):
+        shutil.copytree(petsThumb, os.path.join(assets, "pets"))
+    else:
+        log("  缺少目录：assets/pets（设置页角色卡片缩略图）")
 
     pkg = json.load(open(os.path.join(ROOT, "package.json"), encoding="utf-8"))
     pruned = {

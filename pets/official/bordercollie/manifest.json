@@ -1,0 +1,50 @@
+{
+  "manifestVersion": 1,
+  "id": "official.bordercollie.default",
+  "name": {
+    "zh-CN": "边牧",
+    "zh-TW": "邊牧",
+    "en-US": "Border Collie",
+    "ja": "ボーダーコリー",
+    "ko": "보더콜리"
+  },
+  "description": {
+    "zh-CN": "黑白聪明、活泼吐舌的桌面边牧",
+    "en-US": "黑白聪明、活泼吐舌的桌面边牧"
+  },
+  "version": "1.0.0",
+  "species": "dog",
+  "author": "Maorongrong",
+  "runtime": {
+    "minVersion": "0.3.0",
+    "adapter": "bordercollie"
+  },
+  "appearance": {
+    "type": "svg"
+  },
+  "animations": {
+    "idle": {
+      "type": "native"
+    },
+    "typing": {
+      "type": "native"
+    },
+    "blink": {
+      "type": "native"
+    },
+    "sleep": {
+      "type": "native"
+    },
+    "happy": {
+      "type": "native"
+    }
+  },
+  "behaviors": {
+    "entry": "behaviors/default.json"
+  },
+  "capabilities": [
+    "keyboard.activity",
+    "mouse.position",
+    "mouse.interaction"
+  ]
+}

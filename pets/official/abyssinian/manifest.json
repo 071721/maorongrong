@@ -1,0 +1,20 @@
+{
+  "manifestVersion": 1,
+  "id": "official.abyssinian.default",
+  "name": { "zh-CN": "阿比西尼亚猫", "zh-TW": "阿比西尼亞貓", "en-US": "Abyssinian", "ja": "アビシニアン", "ko": "아비시니안" },
+  "description": { "zh-CN": "一只身材纤细、暖棕渐层毛的桌面猫", "en-US": "A slender desktop cat with a warm ticked coat" },
+  "version": "1.0.0",
+  "species": "cat",
+  "author": "Maorongrong",
+  "runtime": { "minVersion": "0.3.0", "adapter": "abyssinian" },
+  "appearance": { "type": "svg" },
+  "animations": {
+    "idle": { "type": "native" },
+    "typing": { "type": "native" },
+    "blink": { "type": "native" },
+    "sleep": { "type": "native" },
+    "happy": { "type": "native" }
+  },
+  "behaviors": { "entry": "behaviors/default.json" },
+  "capabilities": ["keyboard.activity", "mouse.position", "mouse.interaction"]
+}

@@ -46,3 +46,62 @@ desktop.ini
 /v03*_out.txt
 /v03*_err.txt
 /v03*_rerun*.txt
+/corgi-*.png
+/v033-settings.png
+/v033_*_out.txt
+/v033_*_err.txt
+/probe_*.txt
+/cp*_out.txt
+/cp*_err.txt
+/smoke_out.txt
+/smoke_err.txt
+/run_out.txt
+/run_err.txt
+
+# v0.3.4 设置页改版期间的本地产物：局部放大图、真实窗口截图、测试输出
+/crop-*.png
+/shot-*.png
+/thumb-check.png
+/t_v03*.txt
+/th_*.txt
+/pv_*.txt
+/probe_s*.txt
+/docs_out.txt
+/docs_err.txt
+/probe_settings.png
+# 本轮外观迭代的临时补丁脚本（一次性，不入库）
+/patch_v*.py
+
+# v0.3.4：新宠物迭代预览（给用户看样用，不入库；正式截图在 docs/）
+/sphynx-*.png
+/bengal-*.png
+/ragdoll-*.png
+/abyssinian-*.png
+/cat-v*.png
+/corgi-v*.png
+/gm-*.png
+/柯基-四态.png
+/柯基-头部改版-前后对比.png
+/无毛猫-四态.png
+/豹猫-四态.png
+/布偶猫-四态.png
+/阿比西尼亚猫-四态.png
+/四只宠物-并列.png
+/六只宠物-并列.png
+/前腿-前后对比.png
+/.tmp-visual/
+
+# 本轮一次性补丁脚本（改完即弃）
+/tools/_patch_*.py
+/柯基-四态-v*.png
+__pycache__/
+
+# v0.3.5 迭代中间图（临时预览，交付图在 docs/ 与根目录汇总图）
+/*-v37-*.png
+/猫咪调整-*.png
+/布偶猫-调整*.png
+/十只狗-缩略并列.png
+/设置页-狗狗花色.png
+
+# 迭代中间图（每轮的 vNN 四态/并列临时图，交付图不放这里）
+/_迭代中间图/

@@ -7,6 +7,17 @@ const fs = require('fs');
 const { loadManifestFile } = require('../shared/pet-schema');
 
 const PETS_DIR = path.join(__dirname, '..', '..', 'pets');
+// 内置宠物的展示顺序（readdir 的字母序会把豹猫排到最前，默认宠物就变了）
+const PET_ORDER = [
+  // 猫（默认猫排第一，避免 readdir 字母序把别种花色设成默认）
+  'official.cat.default', 'official.sphynx.default', 'official.bengal.default',
+  'official.ragdoll.default', 'official.abyssinian.default',
+  // 狗（柯基排第一，其余按常见程度排）
+  'official.corgi.default', 'official.shiba.default', 'official.husky.default',
+  'official.golden.default', 'official.samoyed.default', 'official.bordercollie.default',
+  'official.australian.default', 'official.germanshepherd.default', 'official.rural.default',
+  'official.poodle.default', 'official.bichon.default'
+];
 const BUILTIN_DIR = path.join(PETS_DIR, 'official');
 
 class PetPackageManager {
@@ -39,6 +50,15 @@ class PetPackageManager {
     } catch (e) {
       console.error('[pets] 扫描内置宠物失败:', e);
     }
+    // 按 PET_ORDER 重排（不认识的排到最后，同序按 id）
+    const ordered = new Map();
+    Array.from(this.pets.keys())
+      .sort((a, b) => {
+        const ia = PET_ORDER.indexOf(a), ib = PET_ORDER.indexOf(b);
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (a < b ? -1 : a > b ? 1 : 0);
+      })
+      .forEach((id) => ordered.set(id, this.pets.get(id)));
+    this.pets = ordered;
     this.loadInstalled();
     return Array.from(this.pets.values()).map((p) => p.manifest);
   }

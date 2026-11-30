@@ -11,7 +11,11 @@ module.exports = {
   KEY_ERROR: 'key-error',
   // 平台 -> 渲染层（宠物）
   PET_LOAD: 'pet:load',
-  // 渲染层 -> 平台（装载结果回报：{ ok, id, error?, rolledBack? }，P1-1 回滚用）
+  // 平台 -> 两个窗口（当前宠物变化通知：{ activeId, pets, error? }）
+  PET_ACTIVE: 'pet:active',
+  // 设置窗口 -> 平台（请求切换宠物：id）
+  PET_SWITCH: 'pet:switch',
+  // 平台 -> 渲染层（装载结果回报：{ ok, id, error?, rolledBack? }，P1-1 回滚用）
   PET_LOAD_RESULT: 'pet:load-result',
   // 渲染层 -> 平台
   SET_INTERACTIVE: 'set-interactive',
@@ -28,6 +32,7 @@ module.exports = {
   OPEN_FEEDBACK: 'open-feedback',
   APP_QUIT: 'app-quit',
   // invoke/handle
+  PET_LIST: 'pet:list',
   EXPORT_CONFIG: 'export-config',
   IMPORT_CONFIG: 'import-config',
   GET_TYPING_COUNT: 'get-typing-count'

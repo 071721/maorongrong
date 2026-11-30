@@ -1,0 +1,50 @@
+{
+  "manifestVersion": 1,
+  "id": "official.bichon.default",
+  "name": {
+    "zh-CN": "比熊犬",
+    "zh-TW": "比熊犬",
+    "en-US": "Bichon Frise",
+    "ja": "ビション・フリーゼ",
+    "ko": "비숑 프리제"
+  },
+  "description": {
+    "zh-CN": "棉花糖一样白色的桌面比熊犬",
+    "en-US": "棉花糖一样白色的桌面比熊犬"
+  },
+  "version": "1.0.0",
+  "species": "dog",
+  "author": "Maorongrong",
+  "runtime": {
+    "minVersion": "0.3.0",
+    "adapter": "bichon"
+  },
+  "appearance": {
+    "type": "svg"
+  },
+  "animations": {
+    "idle": {
+      "type": "native"
+    },
+    "typing": {
+      "type": "native"
+    },
+    "blink": {
+      "type": "native"
+    },
+    "sleep": {
+      "type": "native"
+    },
+    "happy": {
+      "type": "native"
+    }
+  },
+  "behaviors": {
+    "entry": "behaviors/default.json"
+  },
+  "capabilities": [
+    "keyboard.activity",
+    "mouse.position",
+    "mouse.interaction"
+  ]
+}

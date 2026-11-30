@@ -1,0 +1,50 @@
+{
+  "manifestVersion": 1,
+  "id": "official.samoyed.default",
+  "name": {
+    "zh-CN": "萨摩耶",
+    "zh-TW": "薩摩耶",
+    "en-US": "Samoyed",
+    "ja": "サモエド",
+    "ko": "사모예드"
+  },
+  "description": {
+    "zh-CN": "雪白蓬松、一直微笑的桌面萨摩耶",
+    "en-US": "雪白蓬松、一直微笑的桌面萨摩耶"
+  },
+  "version": "1.0.0",
+  "species": "dog",
+  "author": "Maorongrong",
+  "runtime": {
+    "minVersion": "0.3.0",
+    "adapter": "samoyed"
+  },
+  "appearance": {
+    "type": "svg"
+  },
+  "animations": {
+    "idle": {
+      "type": "native"
+    },
+    "typing": {
+      "type": "native"
+    },
+    "blink": {
+      "type": "native"
+    },
+    "sleep": {
+      "type": "native"
+    },
+    "happy": {
+      "type": "native"
+    }
+  },
+  "behaviors": {
+    "entry": "behaviors/default.json"
+  },
+  "capabilities": [
+    "keyboard.activity",
+    "mouse.position",
+    "mouse.interaction"
+  ]
+}

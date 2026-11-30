@@ -20,6 +20,46 @@
     sleeping: { priority: PRIORITY.sleep,       loop: true,  interruptible: true }
   };
 
+  // ================= 品种形状 =================
+  // 缅因猫：整只猫等比放大一圈（含头/身体/四肢/尾巴），并同步修正坐标换算
+  const MC_GROW = 1.12;
+  const MC_PIVOT = { x: 190, y: 270 };       // viewBox 里的放大中心
+  const MC_TAIL_D = 'M 452 430 C 530 448 596 405 586 342 C 580 304 546 292 528 320';
+  const MC_TAIL_MARKS = [
+    'M 518 452 Q 540 448 552 432',
+    'M 568 402 Q 580 390 582 372',
+    'M 586 344 Q 588 328 578 316'
+  ];
+  const MC_EARS = {
+    L: 'M 244 154 C 232 110 250 44 283 6 C 285 1 290 2 293 9 C 310 44 314 74 316 90 C 342 112 366 124 376 130 C 352 150 322 160 244 154 Z',
+    Li: 'M 288 36 C 276 70 264 102 258 138 C 298 146 316 130 320 120 C 308 90 297 60 288 36 Z',
+    R: 'M 436 154 C 448 110 430 44 397 6 C 395 1 390 2 387 9 C 370 44 366 74 364 90 C 338 112 314 124 304 130 C 328 150 358 160 436 154 Z',
+    Ri: 'M 392 36 C 404 70 416 102 422 138 C 382 146 364 130 360 120 C 372 90 383 60 392 36 Z'
+  };
+  const MC_FEET = { L: { cx: 238, cy: 497 }, R: { cx: 442, cy: 497 } };
+
+  // 【v0.3.3 修复】默认形状只能在脚本加载时抓一次。
+  // 原因：本文件是 index.html 末尾的静态 <script>，此刻 DOM 还是原始标记；
+  // 一旦放到 Adapter.initialize 里抓，缅因猫状态下重挂载（切柯基再切回等）会把
+  // 已经被 applyBreedShape 改过的耳朵/尾巴/后爪当成"默认值"，之后切普通品种
+  // 就还原成缅因猫形状——表现就是"耳朵一直竖着，只有重启才恢复"。
+  const SHAPE_DEFAULT = (function captureShapeDefaults() {
+    const earL = $('ear-L') && $('ear-L').children;
+    const earR = $('ear-R') && $('ear-R').children;
+    const tailStroke = $('tail') && $('tail').querySelector('.tail-stroke');
+    const bL = $('pawB-L'), bR = $('pawB-R');
+    if (!earL || !earR || !tailStroke || !bL || !bR) return null;   // 非宠物页（如设置页）加载时没有这些节点
+    return {
+      tailD: tailStroke.getAttribute('d'),
+      tailW: tailStroke.getAttribute('stroke-width'),
+      tailMarks: Array.from($('mark-tabby-tail').querySelectorAll('path'), (p) => p.getAttribute('d')),
+      earL: earL[0].getAttribute('d'), earLi: earL[1].getAttribute('d'),
+      earR: earR[0].getAttribute('d'), earRi: earR[1].getAttribute('d'),
+      footL: { cx: bL.getAttribute('cx'), cy: bL.getAttribute('cy'), t: bL.getAttribute('transform') },
+      footR: { cx: bR.getAttribute('cx'), cy: bR.getAttribute('cy'), t: bR.getAttribute('transform') }
+    };
+  })();
+
   class CatAdapter {
     static id = 'cat';
     static containerId = 'pet-cat';
@@ -666,7 +706,11 @@
       function inHeadOnly(x, y) {
         return ((x - HEAD.cx) ** 2) / (HEAD.rx ** 2) + ((y - HEAD.cy) ** 2) / (HEAD.ry ** 2) <= 1;
       }
-      function inGear(x, y) { return Math.hypot(x - GEAR.cx, y - GEAR.cy) < GEAR.r; }
+      function inGear(x, y) {
+          // v0.3.6：设置入口关掉时，齿轮区域不再响应点击
+          if (!settings.showSettingsHandle) return false;
+          return Math.hypot(x - GEAR.cx, y - GEAR.cy) < GEAR.r;
+        }
       // 窗口像素 -> viewBox：顶部可能多出一条透明区（放长耳朵），所以 y 要加回 VB_TOP
       const vx = (px) => px / VS;
       const vy = (py) => py / VS + VB_TOP;
@@ -740,36 +784,11 @@
       const hasWhiteChest = () => ['bicolor', 'tabbyWhite', 'mainecoon'].indexOf(PAT()) >= 0;
       const hasTabby = () => ['tabby', 'tabbyWhite', 'mainecoon'].indexOf(PAT()) >= 0;
 
-      // 缅因猫：整只猫等比放大一圈（含头/身体/四肢/尾巴），并同步修正坐标换算
-      const MC_GROW = 1.12;
-      const MC_PIVOT = { x: 190, y: 270 };       // viewBox 里的放大中心
-      const MC_TAIL_D = 'M 452 430 C 530 448 596 405 586 342 C 580 304 546 292 528 320';
-      const MC_TAIL_MARKS = [
-        'M 518 452 Q 540 448 552 432',
-        'M 568 402 Q 580 390 582 372',
-        'M 586 344 Q 588 328 578 316'
-      ];
-      const MC_EARS = {
-        L: 'M 244 154 C 232 110 250 44 283 6 C 285 1 290 2 293 9 C 310 44 314 74 316 90 C 342 112 366 124 376 130 C 352 150 322 160 244 154 Z',
-        Li: 'M 288 36 C 276 70 264 102 258 138 C 298 146 316 130 320 120 C 308 90 297 60 288 36 Z',
-        R: 'M 436 154 C 448 110 430 44 397 6 C 395 1 390 2 387 9 C 370 44 366 74 364 90 C 338 112 314 124 304 130 C 328 150 358 160 436 154 Z',
-        Ri: 'M 392 36 C 404 70 416 102 422 138 C 382 146 364 130 360 120 C 372 90 383 60 392 36 Z'
-      };
-      const MC_FEET = { L: { cx: 238, cy: 497 }, R: { cx: 442, cy: 497 } };
-      const SHAPE_DEFAULT = (() => {
-        const earL = $('ear-L').children, earR = $('ear-R').children;
-        const bL = $('pawB-L'), bR = $('pawB-R');
-        return {
-          tailD: $('tail').querySelector('.tail-stroke').getAttribute('d'),
-          tailW: $('tail').querySelector('.tail-stroke').getAttribute('stroke-width'),
-          tailMarks: Array.from($('mark-tabby-tail').querySelectorAll('path'), (p) => p.getAttribute('d')),
-          earL: earL[0].getAttribute('d'), earLi: earL[1].getAttribute('d'),
-          earR: earR[0].getAttribute('d'), earRi: earR[1].getAttribute('d'),
-          footL: { cx: bL.getAttribute('cx'), cy: bL.getAttribute('cy'), t: bL.getAttribute('transform') },
-          footR: { cx: bR.getAttribute('cx'), cy: bR.getAttribute('cy'), t: bR.getAttribute('transform') }
-        };
-      })();
+      // 缅因猫常量（MC_*）与默认形状（SHAPE_DEFAULT）都在模块作用域：
+      // 默认形状只在脚本加载时抓一次，不能在这里从当前 DOM 抓——否则缅因猫
+      // 状态下重挂载会把缅因猫形状当成默认值（v0.3.3 修的耳朵残留 bug）。
       function applyBreedShape(pattern) {
+        if (!SHAPE_DEFAULT) return;               // 非宠物页加载时跳过（无宠物节点）
         const mc = pattern === 'mainecoon';
         catScale = CAT_SCALE * (mc ? MC_GROW : 1);
         catOffX = mc ? -(MC_GROW - 1) * MC_PIVOT.x : 0;
@@ -782,7 +801,8 @@
         tail.setAttribute('d', mc ? MC_TAIL_D : SHAPE_DEFAULT.tailD);
         tail.setAttribute('stroke-width', mc ? '48' : SHAPE_DEFAULT.tailW);
         Array.from($('mark-tabby-tail').querySelectorAll('path')).forEach((p, i) => {
-          p.setAttribute('d', mc ? MC_TAIL_MARKS[i] : SHAPE_DEFAULT.tailMarks[i]);
+          const d = mc ? MC_TAIL_MARKS[i] : SHAPE_DEFAULT.tailMarks[i];
+          if (d != null) p.setAttribute('d', d);
         });
         const earL = $('ear-L').children, earR = $('ear-R').children;
         earL[0].setAttribute('d', mc ? MC_EARS.L : SHAPE_DEFAULT.earL);

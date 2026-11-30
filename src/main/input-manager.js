@@ -47,12 +47,21 @@ class InputManager {
       const keyNameMap = buildKeyNameMap(UiohookKey);
       this.hook = uIOhook;
       const priv = () => !!this.getSettings().privacy;
+      // v0.3.6b：指定生效按键 —— 开启后只有列表里的键会触发宠物动作。
+      // 计数（bumpTypeCount）不受影响：按了多少次照实记，只是宠物不响应。
+      const activeOnly = () => !!this.getSettings().activeKeysOnly;
+      const activeKeys = () => {
+        const a = this.getSettings().activeKeys;
+        return Array.isArray(a) ? a.map(String) : [];
+      };
+      const inActive = (name) => !activeOnly() || activeKeys().includes(name);
       this.handlers = {
         down: (e) => {
           if (this.settingsFocused()) return;
           const name = keyNameMap.get(e.keycode) || ('key:' + e.keycode);
           this.bumpTypeCount();
           if (priv()) return;                       // 隐私：源头截断
+          if (!inActive(name)) return;              // 不在生效按键列表：宠物不动
           this.bus.emit(TYPE.KEYBOARD_ACTIVITY, {
             name,
             state: 'down',
@@ -63,6 +72,7 @@ class InputManager {
         up: (e) => {
           if (this.settingsFocused() || priv()) return;
           const name = keyNameMap.get(e.keycode) || ('key:' + e.keycode);
+          if (!inActive(name)) return;
           this.bus.emit(TYPE.KEYBOARD_ACTIVITY, {
             name,
             state: 'up',

@@ -16,4 +16,9 @@ contextBridge.exposeInMainWorld('cat', {
   getTypingCount: () => ipcRenderer.invoke('get-typing-count'),
   exportConfig: () => ipcRenderer.invoke('export-config'),
   importConfig: () => ipcRenderer.invoke('import-config'),
+  // 宠物切换（v0.3.3）：列表与切换都走主进程 PetPackageManager，和托盘菜单
+  // 同一套流程；切换结果由 pet:active 广播回来（成功/失败都会广播）。
+  getPets: () => ipcRenderer.invoke('pet:list'),
+  switchPet: (id) => ipcRenderer.send('pet:switch', id),
+  onPetActive: (cb) => ipcRenderer.on('pet:active', (_e, info) => cb(info)),
 });

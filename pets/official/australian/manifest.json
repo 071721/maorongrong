@@ -1,0 +1,50 @@
+{
+  "manifestVersion": 1,
+  "id": "official.australian.default",
+  "name": {
+    "zh-CN": "澳牧",
+    "zh-TW": "澳牧",
+    "en-US": "Australian Shepherd",
+    "ja": "オーストラリアン・シェパード",
+    "ko": "호주 셰퍼드"
+  },
+  "description": {
+    "zh-CN": "陨石色蓬松的桌面澳牧",
+    "en-US": "陨石色蓬松的桌面澳牧"
+  },
+  "version": "1.0.0",
+  "species": "dog",
+  "author": "Maorongrong",
+  "runtime": {
+    "minVersion": "0.3.0",
+    "adapter": "australian"
+  },
+  "appearance": {
+    "type": "svg"
+  },
+  "animations": {
+    "idle": {
+      "type": "native"
+    },
+    "typing": {
+      "type": "native"
+    },
+    "blink": {
+      "type": "native"
+    },
+    "sleep": {
+      "type": "native"
+    },
+    "happy": {
+      "type": "native"
+    }
+  },
+  "behaviors": {
+    "entry": "behaviors/default.json"
+  },
+  "capabilities": [
+    "keyboard.activity",
+    "mouse.position",
+    "mouse.interaction"
+  ]
+}

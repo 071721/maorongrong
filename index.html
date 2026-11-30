@@ -23,6 +23,8 @@
   body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; user-select: none; }
   body.green { background: #00b140; }
   .pet-stage { position: absolute; inset: 0; }
+  /* 柯基：键盘道具压一点存在感，别让透视抢过宠物本身（猫咪的键盘维持原样） */
+  #pet-corgi #cg-props { opacity: .94; }
   svg { width: 100%; height: 100%; overflow: visible; }
 
   /* 毛色统一用 CSS 变量，方便 15 色 + 自定义调色 */
@@ -83,7 +85,10 @@
     border-radius: 50%; background: rgba(70,70,70,.20); color: rgba(40,40,40,.55);
     font-size: 13px; line-height: 22px; text-align: center; cursor: pointer;
     opacity: .35; transition: opacity .18s ease, background .18s ease; z-index: 20;
+    /* v0.3.6：右上角设置入口默认关，只有开了开关才显示 */
+    display: none;
   }
+  body.show-settings-handle #settings-handle { display: block; }
   #settings-handle:hover { background: rgba(70,70,70,.55); color: #fff; opacity: 1; }
 
   #err {
@@ -330,62 +335,1914 @@
       <g id="cg-mouse"></g>
     </g>
     <g id="cg-root" transform="scale(0.55)">
+      <defs>
+        <linearGradient id="cg-legFadeL" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e29a4e"/>
+          <stop offset=".74" stop-color="#e29a4e"/>
+          <stop offset=".82" stop-color="#f2dfc0"/>
+          <stop offset=".88" stop-color="#fdfaf3"/>
+          <stop offset="1" stop-color="#fdfaf3"/>
+        </linearGradient>
+        <linearGradient id="cg-legFadeR" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e29a4e"/>
+          <stop offset=".74" stop-color="#e29a4e"/>
+          <stop offset=".82" stop-color="#f2dfc0"/>
+          <stop offset=".88" stop-color="#fdfaf3"/>
+          <stop offset="1" stop-color="#fdfaf3"/>
+        </linearGradient>
+      </defs>
       <g id="cg-torso">
+        <!-- 短尾：埋在宽臀后侧，几乎看不出来（彭布罗克） -->
         <g id="cg-tail">
-          <ellipse cx="472" cy="470" rx="28" ry="22" fill="#e29a4e" stroke="#cf8440" stroke-width="3"/>
-        </g>
-        <g id="cg-feet">
-          <ellipse id="cg-pawB-L" cx="216" cy="512" rx="38" ry="23" transform="rotate(-58 216 512)" fill="#f7f2e8"/>
-          <ellipse id="cg-pawB-R" cx="464" cy="512" rx="38" ry="23" transform="rotate(58 464 512)" fill="#f7f2e8"/>
+          <path fill="#e29a4e" d="M 452 520 C 482 522 504 536 514 548
+            C 520 556 514 562 504 559 C 482 553 460 546 448 540
+            C 440 535 442 520 452 520 Z"/>
         </g>
         <g id="cg-bodyg">
-          <!-- 柯基面包身体：比头宽一截，才是小短腿柯基不是雪人 -->
-          <path fill="#e29a4e" d="M 340 300 C 410 300 456 326 462 380 C 468 422 460 474 440 506 C 424 530 396 542 360 544 C 350 546 330 546 320 544 C 284 542 256 530 240 506 C 220 474 212 422 218 380 C 224 326 270 300 340 300 Z"/>
-          <path fill="#f7f2e8" d="M 340 308 C 366 310 380 326 382 360 C 384 396 378 436 369 458 C 362 472 352 476 340 476 C 328 476 318 472 311 458 C 302 436 296 396 298 360 C 300 326 314 310 340 308 Z"/>
+          <!-- 柯基躯干：宽胸、低重心、长身短腿，不是竖着的蛋 -->
+          <path id="cg-body" fill="#e29a4e" d="M 340 334
+            C 430 334 490 366 508 420
+            C 524 470 520 526 502 556
+            C 486 580 446 590 416 594
+            C 384 602 296 602 264 594
+            C 234 590 194 580 178 556
+            C 160 526 156 470 172 420
+            C 190 366 250 334 340 334 Z"/>
+          <path fill="#e29a4e" stroke="#cf8a3e" stroke-width="2.2" stroke-opacity=".16"
+            d="M 190 508 C 186 466 206 438 236 444 C 260 450 270 480 268 516
+               C 266 544 250 560 226 558 C 204 556 192 532 190 508 Z"/>
+          <path fill="#e29a4e" stroke="#cf8a3e" stroke-width="2.2" stroke-opacity=".16"
+            d="M 490 508 C 494 466 474 438 444 444 C 420 450 410 480 412 516
+               C 414 544 430 560 454 558 C 476 556 488 532 490 508 Z"/>
         </g>
-      </g>
-      <g id="cg-arms" stroke="none">
-        <path id="cg-armL-body" d="M 270 432 C 268 474 274 528 282 559" fill="none" stroke="#f7f2e8" stroke-width="34" stroke-linecap="round"/>
-        <ellipse id="cg-pawL" cx="282" cy="559" rx="30" ry="17" fill="#f7f2e8"/>
-        <path id="cg-armR-body" d="M 410 432 C 412 474 406 528 398 559" fill="none" stroke="#f7f2e8" stroke-width="34" stroke-linecap="round"/>
-        <ellipse id="cg-pawR" cx="398" cy="559" rx="30" ry="17" fill="#f7f2e8"/>
+        <g id="cg-feet">
+          <ellipse id="cg-pawB-L" cx="244" cy="578" rx="27" ry="14" fill="#f2e6d0"/>
+          <ellipse id="cg-pawB-R" cx="436" cy="578" rx="27" ry="14" fill="#f2e6d0"/>
+          <path d="M 234 583 L 234 574 M 250 584 L 250 575" stroke="#e3d5bb" stroke-width="2" stroke-linecap="round"/>
+          <path d="M 426 584 L 426 575 M 442 583 L 442 574" stroke="#e3d5bb" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <!-- 胸口白毛：宽而短，从下巴垂到两腿之间 -->
+        <g id="cg-chest">
+          <path fill="#fdfaf3" d="M 276 334
+            C 268 358 256 392 254 428
+            C 252 478 262 522 272 554
+            C 286 552 310 560 340 560
+            C 370 560 394 552 408 554
+            C 418 522 428 478 426 428
+            C 424 392 412 358 404 334 Z"/>
+        </g>
+        <!-- 前腿：短、直、粗，没有肩部外凸也没有肌肉块；D 由 Adapter 实时生成 -->
+        <g id="cg-arms" stroke="none">
+          <g id="cg-armL">
+            <path id="cg-armL-body" fill="url(#cg-legFadeL)" d="M -23 -16 L 23 -16 Z"/>
+            <g id="cg-pawL">
+              <path d="M -9 5 L -9 1 M 0 6 L 0 1.5 M 9 5 L 9 1"
+                stroke="#e2d8c4" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+            </g>
+          </g>
+          <g id="cg-armR">
+            <path id="cg-armR-body" fill="url(#cg-legFadeR)" d="M -23 -16 L 23 -16 Z"/>
+            <g id="cg-pawR">
+              <path d="M -9 5 L -9 1 M 0 6 L 0 1.5 M 9 5 L 9 1"
+                stroke="#e2d8c4" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+            </g>
+          </g>
+        </g>
       </g>
       <g id="cg-head">
+        <!-- 耳朵：宽根、圆尖、向两侧张开；不是细长等腰三角 -->
         <g id="cg-earL">
-          <path fill="#e29a4e" d="M 256 142 C 246 96 256 48 280 32 C 300 46 314 88 318 132 C 300 146 276 150 256 142 Z"/>
-          <path fill="#d8a3ae" opacity=".85" d="M 272 122 C 269 98 274 68 282 58 C 290 68 297 92 300 112 C 292 119 281 123 272 122 Z"/>
+          <path fill="#e29a4e"             d="M 196 184 C 168 152 152 98 162 58
+            C 168 36 188 26 210 36 C 246 54 292 104 320 154
+            C 292 184 240 196 196 184 Z"/>
+          <path fill="#f7f0dd" opacity=".92" d="M 216 170 C 192 140 182 100 188 70
+            C 192 52 206 48 218 58 C 251 82 288 122 304 150
+            C 282 170 242 176 216 170 Z"/>
         </g>
         <g id="cg-earR">
-          <path fill="#e29a4e" d="M 424 142 C 434 96 424 48 400 32 C 380 46 366 88 362 132 C 380 146 404 150 424 142 Z"/>
-          <path fill="#d8a3ae" opacity=".85" d="M 408 122 C 411 98 406 68 398 58 C 390 68 383 92 380 112 C 388 119 399 123 408 122 Z"/>
+          <path fill="#e29a4e"             d="M 484 184 C 512 152 528 98 518 58
+            C 512 36 492 26 470 36 C 434 54 388 104 360 154
+            C 388 184 440 196 484 184 Z"/>
+          <path fill="#f7f0dd" opacity=".92" d="M 464 170 C 488 140 498 100 492 70
+            C 488 52 474 48 462 58 C 429 82 392 122 376 150
+            C 398 170 438 176 464 170 Z"/>
         </g>
-        <path fill="#e29a4e" d="M 340 92 C 420 92 448 140 448 196 C 448 252 404 288 340 288 C 276 288 232 252 232 196 C 232 140 260 92 340 92 Z"/>
-        <!-- 额头小白斑：短水滴形，只到眼睛上方，不是独角 -->
-        <path fill="#f7f2e8" d="M 340 96 C 333 112 330 132 332 152 C 334 166 346 166 348 152 C 350 132 347 112 340 96 Z" opacity=".95"/>
+        <!-- 头：整张橘脸，颧骨宽、下颌短厚；白毛只在中下部留一块圆口鼻 -->
+        <path fill="#e29a4e" d="M 340 96
+          C 406 96 456 108 482 134
+          C 506 158 516 192 510 226
+          C 504 260 478 284 442 294
+          C 414 304 376 308 340 308
+          C 304 308 266 304 238 294
+          C 202 284 176 260 170 226
+          C 164 192 174 158 198 134
+          C 224 108 274 96 340 96 Z"/>
+        <!-- 短圆口鼻：微微探出脸的下缘，不像猫咪的小白下巴 -->
+        <path fill="#fdfaf3" d="M 340 218
+          C 370 218 392 234 392 258
+          C 392 282 370 302 340 306
+          C 310 302 288 282 288 258
+          C 288 234 310 218 340 218 Z"/>
+        <!-- 眼睛：小一点、间距拉开，减少猫咪式的大圆眼 -->
         <g id="cg-eyeL">
-          <circle cx="298" cy="196" r="15" fill="#2e2620"/>
-          <g id="cg-glintL"><circle cx="293.5" cy="191.5" r="5" fill="#ffffff" opacity=".9"/></g>
+          <circle cx="272" cy="204" r="13" fill="#2e2620"/>
+          <g id="cg-glintL"><circle cx="268" cy="200" r="4.2" fill="#ffffff" opacity=".9"/></g>
         </g>
         <g id="cg-eyeR">
-          <circle cx="382" cy="196" r="15" fill="#2e2620"/>
-          <g id="cg-glintR"><circle cx="377.5" cy="191.5" r="5" fill="#ffffff" opacity=".9"/></g>
+          <circle cx="408" cy="204" r="13" fill="#2e2620"/>
+          <g id="cg-glintR"><circle cx="404" cy="200" r="4.2" fill="#ffffff" opacity=".9"/></g>
         </g>
-        <!-- 白口鼻 + 鼻嘴 -->
-        <ellipse cx="340" cy="242" rx="44" ry="26" fill="#f7f2e8"/>
-        <path d="M 326 232 L 354 232 L 340 246 Z" fill="#3a2f28"/>
-        <path d="M 340 246 Q 340 256 328 254 M 340 246 Q 340 256 352 254" stroke="#5b4a3a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="238" cy="258" rx="20" ry="11" fill="#efa8b2" opacity=".28"/>
+        <ellipse cx="442" cy="258" rx="20" ry="11" fill="#efa8b2" opacity=".28"/>
+        <!-- 宽扁鼻 + 短 w 嘴 -->
+        <path d="M 326 248 C 332 241 348 241 354 248 C 360 255 355 263 348 264
+          C 344 265 336 265 332 264 C 325 263 320 255 326 248 Z" fill="#3a2f28"/>
+        <path d="M 340 265 L 340 269 M 340 269 Q 332 276 324 268 M 340 269 Q 348 276 356 268"
+          stroke="#5b4a3a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <g id="cg-tongue" transform="translate(340 268) scale(1 0.35)" opacity="0">
+          <path d="M -8 0 C -10 11 -8 25 0 25 C 8 25 10 11 8 0 Z" fill="#e8889b"/>
+          <path d="M 0 5 L 0 18" stroke="#d9738a" stroke-width="1.3" stroke-linecap="round" opacity=".6"/>
+        </g>
       </g>
-      <g id="cg-tongue" transform="translate(340 268)" opacity="0">
-        <path d="M -9 0 C -12 10 -7 20 0 20 C 7 20 12 10 9 0 Z" fill="#e8889b"/>
-      </g>
-    </g>
     <g id="cg-zzz" fill="#5a6670" font-family="Segoe UI, sans-serif" font-weight="700">
-      <text x="278" y="70" font-size="12">z</text>
-      <text x="292" y="56" font-size="16">Z</text>
-      <text x="310" y="38" font-size="20">Z</text>
+      <text x="274" y="136" font-size="12">z</text>
+      <text x="290" y="120" font-size="16">Z</text>
+      <text x="310" y="102" font-size="20">Z</text>
     </g>
   </svg>
   </div>
+
+  <!-- >>> NEW-CATS: 由 tools/gen_cats.py 生成，勿手改 >>> -->
+  <!-- 无毛猫（v0.3.6）：皮肤粉、轮廓光滑、大耳、细长无毛尾（同一块 380×500 画布，共用键位几何） -->
+  <div id="pet-sphynx" class="pet-stage" style="display:none">
+  <svg viewBox="0 0 380 500" xmlns="http://www.w3.org/2000/svg">
+    <g id="sp-props">
+      <g id="sp-keyboard"></g>
+      <g id="sp-mouse"></g>
+    </g>
+    <defs>
+      <linearGradient id="sp-armBodyStroke" gradientUnits="userSpaceOnUse" x1="0" y1="394" x2="0" y2="452">
+        <stop offset="0" stop-color="#f6d5d0" stop-opacity="0"/>
+        <stop offset="1" stop-color="#f6d5d0" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="sp-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="394" x2="0" y2="580">
+        <stop offset="0" stop-color="#eab9b4" stop-opacity="0"/>
+        <stop offset=".2" stop-color="#eab9b4" stop-opacity=".42"/>
+        <stop offset=".6" stop-color="#eab9b4" stop-opacity=".68"/>
+        <stop offset=".88" stop-color="#eab9b4" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#eab9b4" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g id="sp-root" transform="scale(0.55)">
+      <g id="sp-rig">
+      <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
+        <!-- 尾巴：细长、无毛团感，从臀后向上外侧慢弯 -->
+        <g id="sp-tailg">
+          <path id="sp-tail" d="M 452 486 C 512 502 562 470 560 410 C 558 366 534 344 516 356" fill="none" stroke="#f8dbd6" stroke-width="13" stroke-linecap="round"/>
+        </g>
+        <g id="sp-bodyg">
+        <g id="sp-hindPaws" fill="#efc7c2">
+          <ellipse cx="224" cy="514" rx="38" ry="24" transform="rotate(-58 224 514)"/>
+          <ellipse cx="456" cy="514" rx="38" ry="24" transform="rotate(58 456 514)"/>
+        </g>
+          <path id="sp-body" fill="#f8dbd6" d="M 340.0 236.6 C 400.8 236.6 442.6 272.7 452.1 341.1 C 465.4 373.4 474.9 407.6 471.1 439.9 C 467.3 472.2 450.2 495.0 433.1 508.3 C 421.7 521.6 408.4 533.0 393.2 533.0 C 359.0 536.8 321.0 536.8 286.8 533.0 C 271.6 533.0 258.3 521.6 246.9 508.3 C 229.8 495.0 212.7 472.2 208.9 439.9 C 205.1 407.6 214.6 373.4 227.9 341.1 C 237.4 272.7 279.2 236.6 340.0 236.6 Z"/>
+        <path fill="#dfa6a2" opacity=".38" d="M 228 480 C 228 432 250 406 274 412 C 294 420 300 456 296 492 C 292 522 278 538 256 534 C 238 530 228 508 228 480 Z"/>
+        <path fill="#dfa6a2" opacity=".38" d="M 452 480 C 452 432 430 406 406 412 C 386 420 380 456 384 492 C 388 522 402 538 424 534 C 442 530 452 508 452 480 Z"/>
+          <g stroke="#dda7a4" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".75">
+            <path d="M 296 272 Q 340 288 384 272"/>
+            <path d="M 302 288 Q 340 302 378 288"/>
+            <path d="M 252 332 Q 264 356 258 382"/>
+            <path d="M 428 332 Q 416 356 422 382"/>
+            <path d="M 268 496 Q 280 508 294 504"/>
+          </g>
+        </g>
+        <g id="sp-arms">
+          <g id="sp-armL">
+            <path id="sp-armL-edge" fill="none" stroke="url(#sp-armEdgeStroke)" stroke-width="44" stroke-linecap="round" d="M 272 404 Q 271.5 489.8 282 552"/>
+            <path id="sp-armL-body" fill="none" stroke="url(#sp-armBodyStroke)" stroke-width="30" stroke-linecap="round" d="M 272 404 Q 271.5 489.8 282 552"/>
+            <g id="sp-pawL-g">
+              <ellipse id="sp-pawL" cx="282" cy="552" rx="25" ry="17" fill="#fbe6e2"/>
+              <path d="M 273 546 L 273 541 M 282 545 L 282 540 M 291 546 L 291 541" stroke="#dfa6a2" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+            </g>
+          </g>
+          <g id="sp-armR">
+            <path id="sp-armR-edge" fill="none" stroke="url(#sp-armEdgeStroke)" stroke-width="44" stroke-linecap="round" d="M 408 404 Q 408.5 489.8 398 552"/>
+            <path id="sp-armR-body" fill="none" stroke="url(#sp-armBodyStroke)" stroke-width="30" stroke-linecap="round" d="M 408 404 Q 408.5 489.8 398 552"/>
+            <g id="sp-pawR-g">
+              <ellipse id="sp-pawR" cx="398" cy="552" rx="25" ry="17" fill="#fbe6e2"/>
+              <path d="M 389 546 L 389 541 M 398 545 L 398 540 M 407 546 L 407 541" stroke="#dfa6a2" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+            </g>
+          </g>
+        </g>
+        <g id="sp-head" transform="translate(340 186) scale(1.28) translate(-340 -186)">
+          <g id="sp-earL">
+            <path fill="#f8dbd6" d="M 250 168 C 222 132 198 72 190 26 C 187 12 199 6 211 12 C 258 38 298 84 322 128 C 306 156 280 168 250 168 Z"/>
+            <path fill="#f2aeb2" opacity=".95" d="M 250 156 C 228 124 208 78 202 40 C 218 48 260 92 306 130 C 290 148 268 156 250 156 Z"/>
+          </g>
+          <g id="sp-earR">
+            <path fill="#f8dbd6" d="M 430 168 C 458 132 482 72 490 26 C 493 12 481 6 469 12 C 422 38 382 84 358 128 C 374 156 400 168 430 168 Z"/>
+            <path fill="#f2aeb2" opacity=".95" d="M 430 156 C 452 124 472 78 478 40 C 462 48 420 92 374 130 C 390 148 412 156 430 156 Z"/>
+          </g>
+          <path id="sp-head-shape" fill="#f8dbd6" d="M 340 94 C 406 94 440 129 440 180 C 440 228 422 258 386 272 C 362 280 318 280 294 272 C 258 258 240 228 240 180 C 240 129 274 94 340 94 Z"/>
+          <g stroke="#dda7a4" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7">
+            <path d="M 302 126 Q 340 116 378 126"/>
+            <path d="M 308 142 Q 340 134 372 142"/>
+            <path d="M 316 156 Q 340 150 364 156"/>
+          </g>
+          <ellipse cx="340" cy="242" rx="45" ry="32" fill="#fff8f5"/>
+          <path d="M 330 220 C 336 214 344 214 350 220 C 353 224 347 229 340 229 C 333 229 327 224 330 220 Z" fill="#e08a92"/>
+          <path d="M 340 229 L 340 237 M 340 237 Q 332 244 326 237 M 340 237 Q 348 244 354 237" stroke="#e08a92" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".9"/>
+          <g id="sp-eyeL">
+            <ellipse cx="288" cy="188" rx="32" ry="26" fill="#a9c274"/>
+            <g id="sp-pupilL"><ellipse cx="288" cy="188" rx="7.5" ry="21" fill="#1b1a19"/></g>
+            <g id="sp-glintL"><circle cx="278" cy="178" r="5" fill="#ffffff" opacity=".85"/></g>
+          </g>
+          <g id="sp-eyeR">
+            <ellipse cx="392" cy="188" rx="32" ry="26" fill="#a9c274"/>
+            <g id="sp-pupilR"><ellipse cx="392" cy="188" rx="7.5" ry="21" fill="#1b1a19"/></g>
+            <g id="sp-glintR"><circle cx="382" cy="178" r="5" fill="#ffffff" opacity=".85"/></g>
+          </g>
+          <g stroke="#cf9f9c" stroke-width="2" fill="none" stroke-linecap="round" opacity=".95">
+            <path d="M 300 236 L 250 228 M 300 244 L 246 246 M 300 252 L 252 262"/>
+            <path d="M 380 236 L 430 228 M 380 244 L 434 246 M 380 252 L 428 262"/>
+          </g>
+        </g>
+      </g>
+      </g>
+      <g id="sp-zzz" opacity="0">
+        <g fill="#5a6670" font-family="Segoe UI, sans-serif" font-weight="700">
+          <text x="318" y="102" font-size="12">z</text>
+          <text x="336" y="84" font-size="16">Z</text>
+          <text x="356" y="62" font-size="20">Z</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  </div>
+
+  <!-- 豹猫（v0.3.5）：暖金棕底 + 少量开放式玫瑰花斑、深色脸纹、带环的粗尾（同一块 380×500 画布，共用键位几何） -->
+  <div id="pet-bengal" class="pet-stage" style="display:none">
+  <svg viewBox="0 0 380 500" xmlns="http://www.w3.org/2000/svg">
+    <g id="bg-props">
+      <g id="bg-keyboard"></g>
+      <g id="bg-mouse"></g>
+    </g>
+    <defs>
+      <!-- 豹纹裁在身体里，同时把奶白胸腹挖成洞：纹路不沾白毛 -->
+      <clipPath id="bg-bodyClip">
+        <path clip-rule="evenodd" fill-rule="evenodd" d="M 340.0 239.9 C 403.2 239.9 446.7 275.2 456.6 342.3 C 470.4 373.9 480.3 407.4 476.3 439.1 C 472.4 470.8 454.6 493.1 436.8 506.1 C 425.0 519.2 411.1 530.3 395.3 530.3 C 359.8 534.1 320.2 534.1 284.7 530.3 C 268.9 530.3 255.0 519.2 243.2 506.1 C 225.4 493.1 207.6 470.8 203.7 439.1 C 199.7 407.4 209.6 373.9 223.4 342.3 C 233.3 275.2 276.8 239.9 340.0 239.9 Z M 340 302 C 362 302 376 330 378 372 C 380 414 374 452 366 480 C 358 504 350 514 340 514 C 330 514 322 504 314 480 C 306 452 300 414 302 372 C 304 330 318 302 340 302 Z"/>
+      </clipPath>
+      <clipPath id="bg-headClip"><path d="M 340 90 C 409 90 444 126 444 180 C 444 230 425 261 388 276 C 363 284 317 284 292 276 C 255 261 236 230 236 180 C 236 126 271 90 340 90 Z"/></clipPath>
+      <linearGradient id="bg-bodyShade" gradientUnits="userSpaceOnUse" x1="0" y1="280" x2="0" y2="560">
+        <stop offset="0" stop-color="#e8bd7f" stop-opacity=".35"/>
+        <stop offset="1" stop-color="#c48c49" stop-opacity=".55"/>
+      </linearGradient>
+      <linearGradient id="bg-armBodyStroke" gradientUnits="userSpaceOnUse" x1="0" y1="394" x2="0" y2="452">
+        <stop offset="0" stop-color="#d39b56" stop-opacity="0"/>
+        <stop offset="1" stop-color="#d39b56" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="bg-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="394" x2="0" y2="580">
+        <stop offset="0" stop-color="#eed9af" stop-opacity="0"/>
+        <stop offset=".2" stop-color="#eed9af" stop-opacity=".42"/>
+        <stop offset=".6" stop-color="#eed9af" stop-opacity=".68"/>
+        <stop offset=".88" stop-color="#eed9af" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#eed9af" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g id="bg-root" transform="scale(0.55)">
+      <g id="bg-rig">
+      <g transform="translate(0 552) scale(1 1.1) translate(0 -552)">
+        <g id="bg-tailg">
+          <path id="bg-tail" d="M 452 484 C 522 504 578 466 572 402 C 568 356 540 338 520 350" fill="none" stroke="#d8a45f" stroke-width="26" stroke-linecap="round"/>
+          <g stroke="#7a4a26" stroke-width="8" stroke-linecap="round" fill="none" opacity=".92">
+            <path d="M 500 500 Q 512 490 508 476"/>
+            <path d="M 548 476 Q 558 464 552 450"/>
+            <path d="M 572 428 Q 578 414 570 402"/>
+            <path d="M 560 366 Q 556 354 544 350"/>
+          </g>
+        </g>
+        <g id="bg-bodyg">
+          <path id="bg-body" fill="#d8a45f" d="M 340.0 239.9 C 403.2 239.9 446.7 275.2 456.6 342.3 C 470.4 373.9 480.3 407.4 476.3 439.1 C 472.4 470.8 454.6 493.1 436.8 506.1 C 425.0 519.2 411.1 530.3 395.3 530.3 C 359.8 534.1 320.2 534.1 284.7 530.3 C 268.9 530.3 255.0 519.2 243.2 506.1 C 225.4 493.1 207.6 470.8 203.7 439.1 C 199.7 407.4 209.6 373.9 223.4 342.3 C 233.3 275.2 276.8 239.9 340.0 239.9 Z"/>
+          <rect x="180" y="240" width="320" height="340" fill="url(#bg-bodyShade)" clip-path="url(#bg-bodyClip)"/>
+          <path fill="#f5e7cb" d="M 340 302 C 362 302 376 330 378 372 C 380 414 374 452 366 480 C 358 504 350 514 340 514 C 330 514 322 504 314 480 C 306 452 300 414 302 372 C 304 330 318 302 340 302 Z" opacity=".96"/>
+          <g id="bg-rosettes" clip-path="url(#bg-bodyClip)">
+            <g fill="none" stroke="#7a4a26" stroke-width="5.2" stroke-linecap="round" opacity=".88">
+              <path d="M 256.3 332.9 A 32.0 22.0 -18 1 0 219.6 370.0 M 216.9 359.7 A 32.0 22.0 -18 0 0 255.2 332.9"/>
+              <path d="M 280.3 397.4 A 36.0 25.0 16 1 0 222.7 409.3 M 226.6 397.8 A 36.0 25.0 16 0 0 279.4 396.8"/>
+              <path d="M 260.7 457.3 A 30.0 21.0 -10 1 0 221.9 487.4 M 220.6 477.3 A 30.0 21.0 -10 0 0 259.7 457.1"/>
+              <path d="M 314.0 370.6 A 27.0 18.0 24 1 0 270.4 372.7 M 274.3 364.9 A 27.0 18.0 24 0 0 313.4 370.0"/>
+              <path d="M 301.1 431.6 A 29.0 19.0 -20 1 0 268.7 465.4 M 266.0 456.6 A 29.0 19.0 -20 0 0 300.1 431.6"/>
+              <path d="M 300.0 500.5 A 24.0 16.0 12 1 0 262.3 510.4 M 264.4 502.9 A 24.0 16.0 12 0 0 299.3 500.1"/>
+              <path d="M 452.3 342.2 A 32.0 22.0 18 1 0 400.8 350.7 M 404.6 340.7 A 32.0 22.0 18 0 0 451.5 341.5"/>
+              <path d="M 432.2 388.1 A 36.0 25.0 -16 1 0 389.6 428.7 M 386.8 416.9 A 36.0 25.0 -16 0 0 431.0 388.1"/>
+              <path d="M 447.1 462.2 A 30.0 21.0 10 1 0 400.3 477.2 M 402.6 467.3 A 30.0 21.0 10 0 0 446.2 461.7"/>
+              <path d="M 389.1 360.3 A 27.0 18.0 -24 1 0 361.4 394.2 M 358.3 386.0 A 27.0 18.0 -24 0 0 388.2 360.4"/>
+              <path d="M 404.5 440.9 A 29.0 19.0 20 1 0 358.0 446.0 M 361.6 437.5 A 29.0 19.0 20 0 0 403.8 440.3"/>
+              <path d="M 402.1 495.8 A 24.0 16.0 -12 1 0 371.7 520.1 M 370.5 512.5 A 24.0 16.0 -12 0 0 401.3 495.7"/>
+            </g>
+            <g fill="#7a4a26" opacity=".6">
+              <ellipse cx="248.0" cy="356.0" rx="6.4" ry="4.4" transform="rotate(-18 248.0 356.0)"/>
+              <ellipse cx="250.0" cy="478.0" rx="6.0" ry="4.2" transform="rotate(-10 250.0 478.0)"/>
+              <ellipse cx="294.0" cy="452.0" rx="5.8" ry="3.8" transform="rotate(-20 294.0 452.0)"/>
+              <ellipse cx="432.0" cy="356.0" rx="6.4" ry="4.4" transform="rotate(18 432.0 356.0)"/>
+              <ellipse cx="430.0" cy="478.0" rx="6.0" ry="4.2" transform="rotate(10 430.0 478.0)"/>
+              <ellipse cx="386.0" cy="452.0" rx="5.8" ry="3.8" transform="rotate(20 386.0 452.0)"/>
+            </g>
+            <g fill="#7a4a26" opacity=".7">
+              <ellipse cx="269.6" cy="325.1" rx="4.4" ry="3.6" transform="rotate(32.7 269.6 325.1)"/>
+              <ellipse cx="448.8" cy="328.7" rx="3.4" ry="2.8" transform="rotate(96.0 448.8 328.7)"/>
+              <ellipse cx="221.7" cy="366.6" rx="3.1" ry="2.5" transform="rotate(78.4 221.7 366.6)"/>
+              <ellipse cx="274.9" cy="378.5" rx="3.9" ry="3.2" transform="rotate(51.1 274.9 378.5)"/>
+              <ellipse cx="403.1" cy="369.7" rx="4.1" ry="3.4" transform="rotate(4.4 403.1 369.7)"/>
+              <ellipse cx="454.5" cy="378.5" rx="4.2" ry="3.4" transform="rotate(144.1 454.5 378.5)"/>
+              <ellipse cx="450.7" cy="412.9" rx="4.3" ry="3.5" transform="rotate(83.8 450.7 412.9)"/>
+              <ellipse cx="461.2" cy="453.1" rx="3.3" ry="2.7" transform="rotate(45.9 461.2 453.1)"/>
+              <ellipse cx="410.4" cy="493.2" rx="3.5" ry="2.9" transform="rotate(95.9 410.4 493.2)"/>
+              <ellipse cx="451.4" cy="499.2" rx="4.5" ry="3.7" transform="rotate(76.7 451.4 499.2)"/>
+            </g>
+          </g>
+        <g id="bg-hindPaws" fill="#c48c49">
+          <ellipse cx="224" cy="514" rx="38" ry="24" transform="rotate(-58 224 514)"/>
+          <ellipse cx="456" cy="514" rx="38" ry="24" transform="rotate(58 456 514)"/>
+        </g>
+        <path fill="#c48c49" opacity=".45" d="M 228 480 C 228 432 250 406 274 412 C 294 420 300 456 296 492 C 292 522 278 538 256 534 C 238 530 228 508 228 480 Z"/>
+        <path fill="#c48c49" opacity=".45" d="M 452 480 C 452 432 430 406 406 412 C 386 420 380 456 384 492 C 388 522 402 538 424 534 C 442 530 452 508 452 480 Z"/>
+        </g>
+        <g id="bg-arms">
+          <g id="bg-armL">
+            <path id="bg-armL-edge" fill="none" stroke="url(#bg-armEdgeStroke)" stroke-width="53" stroke-linecap="round" d="M 272 402 Q 271.5 487.8 282 550"/>
+            <path id="bg-armL-body" fill="none" stroke="url(#bg-armBodyStroke)" stroke-width="38" stroke-linecap="round" d="M 272 402 Q 271.5 487.8 282 550"/>
+            <g id="bg-pawL-g">
+              <path d="M 274 512 L 272 526 M 291 522 L 293 534" stroke="#7a4a26" stroke-width="4.6" stroke-linecap="round" opacity=".75"/>
+              <ellipse id="bg-pawL" cx="282" cy="550" rx="28" ry="18" fill="#f5e7cb"/>
+            </g>
+          </g>
+          <g id="bg-armR">
+            <path id="bg-armR-edge" fill="none" stroke="url(#bg-armEdgeStroke)" stroke-width="53" stroke-linecap="round" d="M 408 402 Q 408.5 487.8 398 550"/>
+            <path id="bg-armR-body" fill="none" stroke="url(#bg-armBodyStroke)" stroke-width="38" stroke-linecap="round" d="M 408 402 Q 408.5 487.8 398 550"/>
+            <g id="bg-pawR-g">
+              <path d="M 390 512 L 388 526 M 407 522 L 409 534" stroke="#7a4a26" stroke-width="4.6" stroke-linecap="round" opacity=".75"/>
+              <ellipse id="bg-pawR" cx="398" cy="550" rx="28" ry="18" fill="#f5e7cb"/>
+            </g>
+          </g>
+        </g>
+        <g id="bg-head">
+          <g id="bg-earL">
+            <path fill="#d8a45f" d="M 256 164 C 236 130 218 82 212 44 C 210 30 222 24 232 30 C 270 56 302 96 324 134 C 308 156 282 164 256 164 Z"/>
+            <path fill="#f0b7b4" opacity=".9" d="M 256 150 C 240 122 226 86 220 56 C 236 66 272 102 312 132 C 298 146 276 150 256 150 Z"/>
+          </g>
+          <g id="bg-earR">
+            <path fill="#d8a45f" d="M 424 164 C 444 130 462 82 468 44 C 470 30 458 24 448 30 C 410 56 378 96 356 134 C 372 156 398 164 424 164 Z"/>
+            <path fill="#f0b7b4" opacity=".9" d="M 424 150 C 440 122 454 86 460 56 C 444 66 408 102 368 132 C 382 146 404 150 424 150 Z"/>
+          </g>
+          <path id="bg-head-shape" fill="#d8a45f" d="M 340 90 C 409 90 444 126 444 180 C 444 230 425 261 388 276 C 363 284 317 284 292 276 C 255 261 236 230 236 180 C 236 126 271 90 340 90 Z"/>
+          <g clip-path="url(#bg-headClip)" stroke="#7a4a26" stroke-width="4.6" stroke-linecap="round" fill="none" opacity=".88">
+            <path d="M 312 124 Q 326 110 340 122 Q 354 110 368 124"/>
+            <path d="M 340 104 L 340 118"/>
+            <path d="M 258 220 Q 272 226 284 234"/>
+            <path d="M 422 220 Q 408 226 396 234"/>
+            <path d="M 264 244 Q 278 248 290 256"/>
+            <path d="M 416 244 Q 402 248 390 256"/>
+          </g>
+          <g clip-path="url(#bg-headClip)" stroke="#7a4a26" stroke-width="3.4" stroke-linecap="round" fill="none" opacity=".65">
+            <path d="M 304 178 L 316 174 M 376 178 L 364 174"/>
+            <path d="M 252 266 Q 268 270 282 276 M 428 266 Q 412 270 398 276"/>
+          </g>
+          <ellipse cx="340" cy="244" rx="49" ry="32" fill="#fbf4e4"/>
+          <g stroke="#7a4a26" stroke-width="4.4" stroke-linecap="round" fill="none" opacity=".9">
+            <path d="M 306 206 Q 300 224 298 240"/>
+            <path d="M 374 206 Q 380 224 382 240"/>
+          </g>
+          <path d="M 331 222 C 336 216 344 216 349 222 C 352 226 346 231 340 231 C 334 231 328 226 331 222 Z" fill="#a9684f"/>
+          <path d="M 340 231 L 340 239 M 340 239 Q 332 246 326 239 M 340 239 Q 348 246 354 239" stroke="#a9684f" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <g id="bg-eyeL">
+            <ellipse cx="288" cy="190" rx="30" ry="24" fill="#a9c163"/>
+            <g id="bg-pupilL"><ellipse cx="288" cy="190" rx="6.5" ry="19" fill="#171614"/></g>
+            <g id="bg-glintL"><circle cx="279" cy="180" r="4.6" fill="#ffffff" opacity=".85"/></g>
+          </g>
+          <g id="bg-eyeR">
+            <ellipse cx="392" cy="190" rx="30" ry="24" fill="#a9c163"/>
+            <g id="bg-pupilR"><ellipse cx="392" cy="190" rx="6.5" ry="19" fill="#171614"/></g>
+            <g id="bg-glintR"><circle cx="383" cy="180" r="4.6" fill="#ffffff" opacity=".85"/></g>
+          </g>
+          <g stroke="#fffaf0" stroke-width="2" fill="none" stroke-linecap="round" opacity=".92">
+            <path d="M 296 234 L 244 226 M 296 244 L 240 246 M 296 254 L 246 266"/>
+            <path d="M 384 234 L 436 226 M 384 244 L 440 246 M 384 254 L 434 266"/>
+          </g>
+        </g>
+      </g>
+      </g>
+      <g id="bg-zzz" opacity="0">
+        <g fill="#5a6670" font-family="Segoe UI, sans-serif" font-weight="700">
+          <text x="318" y="102" font-size="12">z</text>
+          <text x="336" y="84" font-size="16">Z</text>
+          <text x="356" y="62" font-size="20">Z</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  </div>
+
+  <!-- 布偶猫（v0.3.5）：奶白长毛、重点色耳面罩、蓝眼、开脸白鼻梁（同一块 380×500 画布，共用键位几何） -->
+  <div id="pet-ragdoll" class="pet-stage" style="display:none">
+  <svg viewBox="0 0 380 500" xmlns="http://www.w3.org/2000/svg">
+    <g id="rd-props">
+      <g id="rd-keyboard"></g>
+      <g id="rd-mouse"></g>
+    </g>
+    <defs>
+      <clipPath id="rd-bodyClip"><path d="M 340.0 219.4 C 407.2 219.4 453.4 259.3 463.9 334.9 C 478.6 370.6 489.1 408.4 484.9 444.1 C 480.7 479.8 461.8 505.0 442.9 519.7 C 430.3 534.4 415.6 547.0 398.8 547.0 C 361.0 551.2 319.0 551.2 281.2 547.0 C 264.4 547.0 249.7 534.4 237.1 519.7 C 218.2 505.0 199.3 479.8 195.1 444.1 C 190.9 408.4 201.4 370.6 216.1 334.9 C 226.6 259.3 272.8 219.4 340.0 219.4 Z"/></clipPath>
+      <clipPath id="rd-headClip"><path d="M 340 88 C 415 88 454 126 454 182 C 454 234 433 266 392 282 C 365 290 315 290 288 282 C 247 266 226 234 226 182 C 226 126 265 88 340 88 Z"/></clipPath>
+      <linearGradient id="rd-armBodyStroke" gradientUnits="userSpaceOnUse" x1="0" y1="394" x2="0" y2="452">
+        <stop offset="0" stop-color="#f9f2e7" stop-opacity="0"/>
+        <stop offset="1" stop-color="#f9f2e7" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="rd-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="394" x2="0" y2="580">
+        <stop offset="0" stop-color="#6f5a56" stop-opacity="0"/>
+        <stop offset=".2" stop-color="#6f5a56" stop-opacity=".42"/>
+        <stop offset=".6" stop-color="#6f5a56" stop-opacity=".68"/>
+        <stop offset=".88" stop-color="#6f5a56" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#6f5a56" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g id="rd-root" transform="scale(0.55)">
+      <g id="rd-rig">
+        <g id="rd-tailg">
+          <path d="M 450 486 C 516 500 566 470 566 412 C 566 372 542 348 522 358" fill="none" stroke="#e4d5c2" stroke-width="26" stroke-linecap="round"/>
+          <path id="rd-tail" d="M 450 486 C 516 500 566 470 566 412 C 566 372 542 348 522 358" fill="none" stroke="#6f5a56" stroke-width="23" stroke-linecap="round"/>
+          <g stroke="#6f5a56" stroke-width="10" stroke-linecap="round" opacity=".16">
+            <path d="M 500 492 L 506 490"/>
+            <path d="M 540 474 L 546 470"/>
+            <path d="M 566 430 L 572 426"/>
+            <path d="M 552 388 L 556 382"/>
+          </g>
+        </g>
+        <g id="rd-bodyg">
+          <g fill="#f9f2e7" opacity=".3">
+            <ellipse cx="210" cy="380" rx="14" ry="22"/>
+            <ellipse cx="202" cy="430" rx="15" ry="26"/>
+            <ellipse cx="212" cy="490" rx="15" ry="22"/>
+            <ellipse cx="470" cy="380" rx="14" ry="22"/>
+            <ellipse cx="478" cy="430" rx="15" ry="26"/>
+            <ellipse cx="468" cy="490" rx="15" ry="22"/>
+          </g>
+          <path id="rd-body" fill="#f9f2e7" stroke="#e4d5c2" stroke-width="2.2" d="M 340.0 219.4 C 407.2 219.4 453.4 259.3 463.9 334.9 C 478.6 370.6 489.1 408.4 484.9 444.1 C 480.7 479.8 461.8 505.0 442.9 519.7 C 430.3 534.4 415.6 547.0 398.8 547.0 C 361.0 551.2 319.0 551.2 281.2 547.0 C 264.4 547.0 249.7 534.4 237.1 519.7 C 218.2 505.0 199.3 479.8 195.1 444.1 C 190.9 408.4 201.4 370.6 216.1 334.9 C 226.6 259.3 272.8 219.4 340.0 219.4 Z"/>
+        <g id="rd-hindPaws" fill="#6f5a56">
+          <ellipse cx="224" cy="514" rx="38" ry="24" transform="rotate(-58 224 514)"/>
+          <ellipse cx="456" cy="514" rx="38" ry="24" transform="rotate(58 456 514)"/>
+        </g>
+        <path fill="#6f5a56" opacity=".38" d="M 228 480 C 228 432 250 406 274 412 C 294 420 300 456 296 492 C 292 522 278 538 256 534 C 238 530 228 508 228 480 Z"/>
+        <path fill="#6f5a56" opacity=".38" d="M 452 480 C 452 432 430 406 406 412 C 386 420 380 456 384 492 C 388 522 402 538 424 534 C 442 530 452 508 452 480 Z"/>
+        </g>
+        <g id="rd-arms">
+          <g id="rd-armL">
+            <path id="rd-armL-edge" fill="none" stroke="url(#rd-armEdgeStroke)" stroke-width="51" stroke-linecap="round" d="M 274 402 Q 273.5 489.0 284 552"/>
+            <path id="rd-armL-body" fill="none" stroke="url(#rd-armBodyStroke)" stroke-width="36" stroke-linecap="round" d="M 274 402 Q 273.5 489.0 284 552"/>
+            <g id="rd-pawL-g">
+              <ellipse id="rd-pawL" cx="284" cy="552" rx="27" ry="18" fill="#fefaf5"/>
+              <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#cdbdb2" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+            </g>
+          </g>
+          <g id="rd-armR">
+            <path id="rd-armR-edge" fill="none" stroke="url(#rd-armEdgeStroke)" stroke-width="51" stroke-linecap="round" d="M 406 402 Q 406.5 489.0 396 552"/>
+            <path id="rd-armR-body" fill="none" stroke="url(#rd-armBodyStroke)" stroke-width="36" stroke-linecap="round" d="M 406 402 Q 406.5 489.0 396 552"/>
+            <g id="rd-pawR-g">
+              <ellipse id="rd-pawR" cx="396" cy="552" rx="27" ry="18" fill="#fefaf5"/>
+              <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#cdbdb2" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+            </g>
+          </g>
+        </g>
+        <g fill="#fdf9f1" opacity=".55">
+          <ellipse cx="268" cy="262" rx="22" ry="17"/>
+          <ellipse cx="250" cy="300" rx="20" ry="22"/>
+          <ellipse cx="262" cy="348" rx="21" ry="24"/>
+          <ellipse cx="412" cy="262" rx="22" ry="17"/>
+          <ellipse cx="430" cy="300" rx="20" ry="22"/>
+          <ellipse cx="418" cy="348" rx="21" ry="24"/>
+        </g>
+        <path fill="#fdf9f1" d="M 258 244 C 282 224 308 216 340 216 C 372 216 398 224 422 244 C 432 282 430 330 420 366 C 410 352 400 372 392 386 C 384 368 372 382 364 394 C 356 374 348 388 340 400 C 332 388 324 374 316 394 C 308 382 296 368 288 386 C 280 372 270 352 260 366 C 250 330 248 282 258 244 Z"/>
+        <g id="rd-head">
+          <g id="rd-earL">
+            <path fill="#6f5a56" d="M 254.0 168.0 C 228.0 142.2 206.0 101.1 200.0 66.2 C 198.0 55.5 212.0 51.0 224.0 57.0 C 264.0 78.3 300.0 113.3 322.0 140.6 C 306.0 160.4 282.0 168.0 254.0 168.0 Z"/>
+            <path fill="#dba3a8" opacity=".85" d="M 254.0 157.4 C 234.0 136.1 218.0 104.2 212.0 76.8 C 230.0 84.4 268.0 114.8 306.0 139.1 C 292.0 151.3 272.0 157.4 254.0 157.4 Z"/>
+          </g>
+          <g id="rd-earR">
+            <path fill="#6f5a56" d="M 426.0 168.0 C 452.0 142.2 474.0 101.1 480.0 66.2 C 482.0 55.5 468.0 51.0 456.0 57.0 C 416.0 78.3 380.0 113.3 358.0 140.6 C 374.0 160.4 398.0 168.0 426.0 168.0 Z"/>
+            <path fill="#dba3a8" opacity=".85" d="M 426.0 157.4 C 446.0 136.1 462.0 104.2 468.0 76.8 C 450.0 84.4 412.0 114.8 374.0 139.1 C 388.0 151.3 408.0 157.4 426.0 157.4 Z"/>
+          </g>
+          <path id="rd-head-shape" fill="#f9f2e7" stroke="#e4d5c2" stroke-width="2.2" d="M 340 88 C 415 88 454 126 454 182 C 454 234 433 266 392 282 C 365 290 315 290 288 282 C 247 266 226 234 226 182 C 226 126 265 88 340 88 Z"/>
+          <g clip-path="url(#rd-headClip)">
+            <path fill="#6f5a56" d="M 340 88 C 415 88 454 126 454 182 C 454 234 433 266 392 282 C 365 290 315 290 288 282 C 247 266 226 234 226 182 C 226 126 265 88 340 88 Z"/>
+            <path fill="#fffdfa" d="M 340 88 C 351 88 357 94 359 106 C 364 150 372 190 390 218 C 398 234 392 256 372 264 C 356 270 348 272 340 272 C 332 272 324 270 308 264 C 288 256 282 234 290 218 C 308 190 316 150 321 106 C 323 94 329 88 340 88 Z"/>
+          </g>
+          <path d="M 330 220 C 336 214 344 214 350 220 C 353 224 347 229 340 229 C 333 229 327 224 330 220 Z" fill="#e79aa4"/>
+          <path d="M 340 229 L 340 237 M 340 237 Q 332 244 326 237 M 340 237 Q 348 244 354 237" stroke="#e79aa4" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".9"/>
+          <g id="rd-eyeL">
+            <ellipse cx="288" cy="188" rx="34" ry="30" fill="#7fa9d8"/>
+            <ellipse cx="288" cy="188" rx="34" ry="30" fill="none" stroke="#26333f" stroke-width="2" opacity=".35"/>
+            <g id="rd-pupilL"><ellipse cx="288" cy="188" rx="8" ry="22" fill="#26333f"/></g>
+            <g id="rd-glintL"><circle cx="278" cy="177" r="5.2" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g id="rd-eyeR">
+            <ellipse cx="392" cy="188" rx="34" ry="30" fill="#7fa9d8"/>
+            <ellipse cx="392" cy="188" rx="34" ry="30" fill="none" stroke="#26333f" stroke-width="2" opacity=".35"/>
+            <g id="rd-pupilR"><ellipse cx="392" cy="188" rx="8" ry="22" fill="#26333f"/></g>
+            <g id="rd-glintR"><circle cx="382" cy="177" r="5.2" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g stroke="#cdc0b3" stroke-width="1.9" fill="none" stroke-linecap="round" opacity=".95">
+            <path d="M 298 236 L 246 228 M 298 244 L 242 246 M 298 252 L 248 262"/>
+            <path d="M 382 236 L 434 228 M 382 244 L 438 246 M 382 252 L 432 262"/>
+          </g>
+        </g>
+      </g>
+      <g id="rd-zzz" opacity="0">
+        <g fill="#5a6670" font-family="Segoe UI, sans-serif" font-weight="700">
+          <text x="318" y="102" font-size="12">z</text>
+          <text x="336" y="84" font-size="16">Z</text>
+          <text x="356" y="62" font-size="20">Z</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  </div>
+
+  <!-- 阿比西尼亚猫（v0.3.5）：纤细修长、暖棕渐层毛、大高耳、金杏眼（同一块 380×500 画布，共用键位几何） -->
+  <div id="pet-abyssinian" class="pet-stage" style="display:none">
+  <svg viewBox="0 0 380 500" xmlns="http://www.w3.org/2000/svg">
+    <g id="ab-props">
+      <g id="ab-keyboard"></g>
+      <g id="ab-mouse"></g>
+    </g>
+    <defs>
+      <clipPath id="ab-bodyClip"><path d="M 340.0 249.1 C 388.6 249.1 422.1 283.7 429.7 349.4 C 440.3 380.4 447.9 413.2 444.9 444.2 C 441.8 475.2 428.2 497.1 414.5 509.9 C 405.4 522.7 394.7 533.6 382.6 533.6 C 355.2 537.2 324.8 537.2 297.4 533.6 C 285.3 533.6 274.6 522.7 265.5 509.9 C 251.8 497.1 238.2 475.2 235.1 444.2 C 232.1 413.2 239.7 380.4 250.3 349.4 C 257.9 283.7 291.4 249.1 340.0 249.1 Z"/></clipPath>
+      <clipPath id="ab-headClip"><path d="M 340 94 C 405 94 438 128 438 179 C 438 225 420 254 385 269 C 362 276 318 276 295 269 C 260 254 242 225 242 179 C 242 128 275 94 340 94 Z"/></clipPath>
+      <radialGradient id="ab-bellyFade" gradientUnits="userSpaceOnUse" cx="340" cy="370" r="84">
+        <stop offset="0" stop-color="#ecc998" stop-opacity=".8"/>
+        <stop offset="0.55" stop-color="#ecc998" stop-opacity=".6"/>
+        <stop offset="1" stop-color="#ecc998" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="ab-bodyShade" gradientUnits="userSpaceOnUse" x1="0" y1="360" x2="0" y2="548">
+        <stop offset="0" stop-color="#ad6c33" stop-opacity="0"/>
+        <stop offset="0.45" stop-color="#ad6c33" stop-opacity=".18"/>
+        <stop offset="1" stop-color="#ad6c33" stop-opacity=".5"/>
+      </linearGradient>      <linearGradient id="ab-backGlow" gradientUnits="userSpaceOnUse" x1="0" y1="284" x2="0" y2="500">
+        <stop offset="0" stop-color="#e2b77c" stop-opacity=".42"/>
+        <stop offset="1" stop-color="#e2b77c" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="ab-armBodyStroke" gradientUnits="userSpaceOnUse" x1="0" y1="394" x2="0" y2="452">
+        <stop offset="0" stop-color="#c98545" stop-opacity="0"/>
+        <stop offset="1" stop-color="#c98545" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="ab-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="394" x2="0" y2="580">
+        <stop offset="0" stop-color="#e5bd86" stop-opacity="0"/>
+        <stop offset=".2" stop-color="#e5bd86" stop-opacity=".42"/>
+        <stop offset=".6" stop-color="#e5bd86" stop-opacity=".68"/>
+        <stop offset=".88" stop-color="#e5bd86" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#e5bd86" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g id="ab-root" transform="scale(0.55)">
+      <g id="ab-rig">
+      <g transform="translate(0 552) scale(1 1.1) translate(0 -552)">
+        <g id="ab-tailg">
+          <path id="ab-tail" d="M 444 500 C 518 518 584 488 594 434 C 602 392 578 364 554 370" fill="none" stroke="#cf8b48" stroke-width="14" stroke-linecap="round"/>
+          <path d="M 586 460 C 598 426 586 390 558 370" fill="none" stroke="#8b5527" stroke-width="14" stroke-linecap="round"/>
+        </g>
+        <g id="ab-bodyg">
+          <path id="ab-body" fill="#cf8b48" d="M 340.0 249.1 C 388.6 249.1 422.1 283.7 429.7 349.4 C 440.3 380.4 447.9 413.2 444.9 444.2 C 441.8 475.2 428.2 497.1 414.5 509.9 C 405.4 522.7 394.7 533.6 382.6 533.6 C 355.2 537.2 324.8 537.2 297.4 533.6 C 285.3 533.6 274.6 522.7 265.5 509.9 C 251.8 497.1 238.2 475.2 235.1 444.2 C 232.1 413.2 239.7 380.4 250.3 349.4 C 257.9 283.7 291.4 249.1 340.0 249.1 Z"/>
+          <rect x="262" y="272" width="156" height="208" fill="url(#ab-bellyFade)"/>
+          <rect x="200" y="270" width="290" height="290" fill="url(#ab-backGlow)" clip-path="url(#ab-bodyClip)"/>
+          <rect x="200" y="330" width="290" height="230" fill="url(#ab-bodyShade)" clip-path="url(#ab-bodyClip)"/>
+          <g clip-path="url(#ab-bodyClip)" fill="#e2b77c" opacity=".16">
+            <ellipse cx="266" cy="330" rx="30" ry="44"/>
+            <ellipse cx="414" cy="344" rx="28" ry="40"/>
+            <ellipse cx="244" cy="428" rx="26" ry="50"/>
+            <ellipse cx="436" cy="432" rx="26" ry="50"/>
+            <ellipse cx="322" cy="302" rx="34" ry="26"/>
+          </g>
+          <g clip-path="url(#ab-bodyClip)" fill="#8b5527" opacity=".34">
+            <circle cx="255.8" cy="298.8" r="2.0"/>
+            <circle cx="389.5" cy="301.6" r="2.0"/>
+            <circle cx="240.0" cy="313.1" r="1.7"/>
+            <circle cx="256.1" cy="318.6" r="1.8"/>
+            <circle cx="301.8" cy="311.1" r="2.1"/>
+            <circle cx="388.5" cy="314.9" r="1.6"/>
+            <circle cx="431.5" cy="313.4" r="1.3"/>
+            <circle cx="254.5" cy="339.4" r="1.6"/>
+            <circle cx="319.4" cy="331.0" r="1.8"/>
+            <circle cx="337.8" cy="339.8" r="2.1"/>
+            <circle cx="365.2" cy="331.2" r="2.1"/>
+            <circle cx="401.9" cy="328.6" r="1.3"/>
+            <circle cx="432.4" cy="328.5" r="1.1"/>
+            <circle cx="321.5" cy="346.1" r="1.3"/>
+            <circle cx="380.1" cy="349.1" r="1.5"/>
+            <circle cx="258.6" cy="363.4" r="1.6"/>
+            <circle cx="345.8" cy="371.8" r="1.7"/>
+            <circle cx="431.7" cy="370.6" r="2.1"/>
+            <circle cx="241.8" cy="386.2" r="1.9"/>
+            <circle cx="340.1" cy="380.6" r="1.7"/>
+            <circle cx="359.0" cy="384.7" r="1.3"/>
+            <circle cx="283.8" cy="400.6" r="1.8"/>
+            <circle cx="303.1" cy="407.2" r="1.8"/>
+            <circle cx="316.6" cy="396.4" r="1.6"/>
+            <circle cx="238.0" cy="419.9" r="1.3"/>
+            <circle cx="346.3" cy="416.1" r="1.4"/>
+            <circle cx="368.7" cy="418.2" r="1.9"/>
+            <circle cx="237.2" cy="431.4" r="2.0"/>
+            <circle cx="262.8" cy="437.1" r="2.0"/>
+            <circle cx="299.9" cy="441.5" r="1.2"/>
+            <circle cx="338.1" cy="430.8" r="1.5"/>
+            <circle cx="280.2" cy="456.3" r="1.2"/>
+            <circle cx="325.3" cy="447.3" r="1.7"/>
+            <circle cx="409.4" cy="449.0" r="1.3"/>
+            <circle cx="238.6" cy="464.7" r="1.3"/>
+            <circle cx="343.4" cy="466.1" r="1.3"/>
+            <circle cx="359.8" cy="470.9" r="2.0"/>
+            <circle cx="380.5" cy="475.3" r="1.9"/>
+            <circle cx="236.8" cy="485.8" r="1.5"/>
+            <circle cx="278.5" cy="485.3" r="1.7"/>
+            <circle cx="347.5" cy="486.4" r="2.0"/>
+            <circle cx="386.4" cy="488.2" r="2.0"/>
+            <circle cx="425.9" cy="488.1" r="1.4"/>
+            <circle cx="254.6" cy="502.7" r="1.5"/>
+            <circle cx="322.7" cy="505.8" r="1.8"/>
+            <circle cx="400.5" cy="505.3" r="1.8"/>
+            <circle cx="237.1" cy="525.8" r="1.2"/>
+            <circle cx="261.0" cy="521.5" r="1.2"/>
+            <circle cx="304.1" cy="522.4" r="1.7"/>
+            <circle cx="318.3" cy="517.9" r="1.7"/>
+            <circle cx="369.0" cy="520.4" r="1.9"/>
+            <circle cx="388.1" cy="518.0" r="1.4"/>
+          </g>
+        <g id="ab-hindPaws" fill="#ad6c33">
+          <ellipse cx="224" cy="514" rx="38" ry="24" transform="rotate(-58 224 514)"/>
+          <ellipse cx="456" cy="514" rx="38" ry="24" transform="rotate(58 456 514)"/>
+        </g>
+        <path fill="#ad6c33" opacity=".45" d="M 228 480 C 228 432 250 406 274 412 C 294 420 300 456 296 492 C 292 522 278 538 256 534 C 238 530 228 508 228 480 Z"/>
+        <path fill="#ad6c33" opacity=".45" d="M 452 480 C 452 432 430 406 406 412 C 386 420 380 456 384 492 C 388 522 402 538 424 534 C 442 530 452 508 452 480 Z"/>
+        </g>
+        <g id="ab-arms">
+          <g id="ab-armL">
+            <path id="ab-armL-edge" fill="none" stroke="url(#ab-armEdgeStroke)" stroke-width="39" stroke-linecap="round" d="M 278 392 Q 276.6 484.8 286 552"/>
+            <path id="ab-armL-body" fill="none" stroke="url(#ab-armBodyStroke)" stroke-width="25" stroke-linecap="round" d="M 278 392 Q 276.6 484.8 286 552"/>
+            <g id="ab-pawL-g">
+              <ellipse id="ab-pawL" cx="286" cy="552" rx="24" ry="16" fill="#e8c99c"/>
+              <path d="M 277 546 L 277 541 M 286 545 L 286 540 M 295 546 L 295 541" stroke="#9a6634" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+            </g>
+          </g>
+          <g id="ab-armR">
+            <path id="ab-armR-edge" fill="none" stroke="url(#ab-armEdgeStroke)" stroke-width="39" stroke-linecap="round" d="M 402 392 Q 403.4 484.8 394 552"/>
+            <path id="ab-armR-body" fill="none" stroke="url(#ab-armBodyStroke)" stroke-width="25" stroke-linecap="round" d="M 402 392 Q 403.4 484.8 394 552"/>
+            <g id="ab-pawR-g">
+              <ellipse id="ab-pawR" cx="394" cy="552" rx="24" ry="16" fill="#e8c99c"/>
+              <path d="M 385 546 L 385 541 M 394 545 L 394 540 M 403 546 L 403 541" stroke="#9a6634" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+            </g>
+          </g>
+        </g>
+        <g id="ab-head">
+          <g id="ab-earL">
+            <path fill="#cf8b48" d="M 256 156 C 234 116 214 62 208 20 C 206 6 220 2 232 12 C 268 46 300 92 320 128 C 304 150 282 158 256 156 Z"/>
+            <path fill="#e8aca4" opacity=".85" d="M 256 142 C 238 110 224 68 218 34 C 234 46 268 88 306 126 C 292 140 274 144 256 142 Z"/>
+          </g>
+          <g id="ab-earR">
+            <path fill="#cf8b48" d="M 424 156 C 446 116 466 62 472 20 C 474 6 460 2 448 12 C 412 46 380 92 360 128 C 376 150 398 158 424 156 Z"/>
+            <path fill="#e8aca4" opacity=".85" d="M 424 142 C 442 110 456 68 462 34 C 446 46 412 88 374 126 C 388 140 406 144 424 142 Z"/>
+          </g>
+          <path id="ab-head-shape" fill="#cf8b48" d="M 340 94 C 405 94 438 128 438 179 C 438 225 420 254 385 269 C 362 276 318 276 295 269 C 260 254 242 225 242 179 C 242 128 275 94 340 94 Z"/>
+          <g clip-path="url(#ab-headClip)" stroke="#8b5527" stroke-width="3.2" stroke-linecap="round" fill="none" opacity=".45">
+            <path d="M 318 118 Q 330 108 340 118 Q 350 108 362 118"/>
+            <path d="M 340 104 L 340 114"/>
+            <path d="M 306 132 L 318 128 M 374 132 L 362 128"/>
+          </g>
+          <ellipse cx="340" cy="238" rx="42" ry="30" fill="#f2ddbe"/>
+          <ellipse cx="340" cy="216" rx="12" ry="7" fill="#f2ddbe" opacity=".7"/>
+          <path d="M 331 220 C 336 215 344 215 349 220 C 352 224 346 228 340 228 C 334 228 328 224 331 220 Z" fill="#a8624f"/>
+          <path d="M 340 228 L 340 236 M 340 236 Q 332 243 326 236 M 340 236 Q 348 243 354 236" stroke="#a8624f" stroke-width="2.1" fill="none" stroke-linecap="round" opacity=".9"/>
+          <g id="ab-eyeL">
+            <ellipse cx="290" cy="186" rx="29" ry="21" fill="#d9a53e" transform="rotate(9 290 186)"/>
+            <ellipse cx="290" cy="186" rx="29" ry="21" fill="none" stroke="#8b5527" stroke-width="3" opacity=".65" transform="rotate(9 290 186)"/>
+            <g id="ab-pupilL"><ellipse cx="290" cy="186" rx="7" ry="17" fill="#221a12"/></g>
+            <g id="ab-glintL"><circle cx="281" cy="176" r="4.4" fill="#ffffff" opacity=".85"/></g>
+          </g>
+          <g id="ab-eyeR">
+            <ellipse cx="390" cy="186" rx="29" ry="21" fill="#d9a53e" transform="rotate(-9 390 186)"/>
+            <ellipse cx="390" cy="186" rx="29" ry="21" fill="none" stroke="#8b5527" stroke-width="3" opacity=".65" transform="rotate(-9 390 186)"/>
+            <g id="ab-pupilR"><ellipse cx="390" cy="186" rx="7" ry="17" fill="#221a12"/></g>
+            <g id="ab-glintR"><circle cx="381" cy="176" r="4.4" fill="#ffffff" opacity=".85"/></g>
+          </g>
+          <g stroke="#fff5e3" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".9">
+            <path d="M 300 234 L 252 226 M 300 242 L 248 244 M 300 250 L 254 260"/>
+            <path d="M 380 234 L 428 226 M 380 242 L 432 244 M 380 250 L 426 260"/>
+          </g>
+        </g>
+      </g>
+      </g>
+      <g id="ab-zzz" opacity="0">
+        <g fill="#5a6670" font-family="Segoe UI, sans-serif" font-weight="700">
+          <text x="318" y="102" font-size="12">z</text>
+          <text x="336" y="84" font-size="16">Z</text>
+          <text x="356" y="62" font-size="20">Z</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  </div>
+
+  <!-- <<< NEW-CATS <<< -->
+
+  <!-- >>> NEW-DOGS: 由 tools/gen_dogs.py 生成，勿手改 >>> -->
+  <!-- 柴犬（赤柴）：窄高尖耳、豆豆眉、白脸白胸、卷尾 -->
+  <div id="pet-shiba" class="pet-stage" style="display:none">
+  <svg viewBox="0 0 380 500" xmlns="http://www.w3.org/2000/svg">
+    <g id="shiba-props">
+      <g id="shiba-keyboard"></g>
+      <g id="shiba-mouse"></g>
+    </g>
+    <defs>
+      <clipPath id="shiba-bodyClip"><path d="M 340.0 260.0 C 409.1 260.0 453.3 300.3 462.9 365.6 C 474.4 402.1 482.1 436.6 474.4 471.2 C 468.6 500.0 451.4 521.1 430.2 534.6 C 414.9 544.2 397.6 548.0 378.4 548.0 C 357.3 549.9 322.7 549.9 301.6 548.0 C 282.4 548.0 265.1 544.2 249.8 534.6 C 228.6 521.1 211.4 500.0 205.6 471.2 C 197.9 436.6 205.6 402.1 217.1 365.6 C 226.7 300.3 270.9 260.0 340.0 260.0 Z"/></clipPath>
+      <clipPath id="shiba-headClip"><path d="M 340 104 C 402 104 440 143 440 192 C 440 236 422 268 386 282 C 360 290 320 290 294 282 C 258 268 240 236 240 192 C 240 143 278 104 340 104 Z"/></clipPath>
+      <linearGradient id="shiba-armBodyStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="458">
+        <stop offset="0" stop-color="#d9914f" stop-opacity="0"/>
+        <stop offset="1" stop-color="#d9914f" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="shiba-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
+        <stop offset="0" stop-color="#f0c79a" stop-opacity="0"/>
+        <stop offset=".2" stop-color="#f0c79a" stop-opacity=".42"/>
+        <stop offset=".6" stop-color="#f0c79a" stop-opacity=".68"/>
+        <stop offset=".88" stop-color="#f0c79a" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#f0c79a" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g id="shiba-root" transform="scale(0.55)">
+      <g id="shiba-rig">
+      <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
+        <g id="shiba-tailg">
+          <path id="shiba-tail" fill="#dc9350" d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/>
+          <clipPath id="shiba-tailClip"><path d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/></clipPath>
+          <path d="M 400 318 H 680 V 444 H 400 Z" fill="#fbf4e8" opacity=".92" clip-path="url(#shiba-tailClip)"/>
+        </g>
+        <g id="shiba-bodyg">
+          <g id="shiba-hindPaws" fill="#f0c79a">
+            <ellipse cx="226" cy="514" rx="38" ry="24" transform="rotate(-58 226 514)"/>
+            <ellipse cx="454" cy="514" rx="38" ry="24" transform="rotate(58 454 514)"/>
+          </g>
+          <path id="shiba-body" fill="#dc9350" d="M 340.0 260.0 C 409.1 260.0 453.3 300.3 462.9 365.6 C 474.4 402.1 482.1 436.6 474.4 471.2 C 468.6 500.0 451.4 521.1 430.2 534.6 C 414.9 544.2 397.6 548.0 378.4 548.0 C 357.3 549.9 322.7 549.9 301.6 548.0 C 282.4 548.0 265.1 544.2 249.8 534.6 C 228.6 521.1 211.4 500.0 205.6 471.2 C 197.9 436.6 205.6 402.1 217.1 365.6 C 226.7 300.3 270.9 260.0 340.0 260.0 Z"/>
+          <path d="M 340 268 C 376 268 396 306 396 360 C 396 420 388 482 376 520 C 368 540 352 546 340 546 C 328 546 312 540 304 520 C 292 482 284 420 284 360 C 284 306 304 268 340 268 Z" fill="#fbf4e8" opacity=".96"/>
+          <path fill="#f0c79a" opacity=".4" d="M 226 482 C 226 432 250 404 276 414 C 296 422 302 458 298 494 C 294 524 278 540 256 536 C 236 532 226 510 226 482 Z"/>
+          <path fill="#f0c79a" opacity=".4" d="M 454 482 C 454 432 430 404 404 414 C 384 422 378 458 382 494 C 386 524 402 540 424 536 C 444 532 454 510 454 482 Z"/>
+        </g>
+        <g id="shiba-arms">
+          <g id="shiba-armL">
+            <path id="shiba-armL-edge" fill="none" stroke="url(#shiba-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="shiba-armL-body" fill="none" stroke="url(#shiba-armBodyStroke)" stroke-width="40" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <g id="shiba-pawL-g">
+              <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#6b4a33" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="shiba-pawL" cx="284" cy="552" rx="27" ry="18" fill="#fbf4e8"/>
+            </g>
+          </g>
+          <g id="shiba-armR">
+            <path id="shiba-armR-edge" fill="none" stroke="url(#shiba-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="shiba-armR-body" fill="none" stroke="url(#shiba-armBodyStroke)" stroke-width="40" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <g id="shiba-pawR-g">
+              <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#6b4a33" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="shiba-pawR" cx="396" cy="552" rx="27" ry="18" fill="#fbf4e8"/>
+            </g>
+          </g>
+        </g>
+        <g id="shiba-head" transform="translate(340 196) scale(1.28) translate(-340 -196)">
+          <g id="shiba-earL">
+            <path fill="#dc9350" d="M 333 171 Q 307 113 276 60 Q 268 99 276 163 Q 299 179 333 171 Z"/>
+            <path fill="#e8b6a4" opacity=".9" d="M 325 159 Q 299 121 284 80 Q 284 119 286 153 Z"/>
+          </g>
+          <g id="shiba-earR">
+            <path fill="#dc9350" d="M 347 171 Q 373 113 404 60 Q 412 99 404 163 Q 381 179 347 171 Z"/>
+            <path fill="#e8b6a4" opacity=".9" d="M 355 159 Q 381 121 396 80 Q 396 119 394 153 Z"/>
+          </g>
+          <path id="shiba-head-shape" fill="#dc9350" d="M 340 104 C 402 104 440 143 440 192 C 440 236 422 268 386 282 C 360 290 320 290 294 282 C 258 268 240 236 240 192 C 240 143 278 104 340 104 Z"/>
+          <g clip-path="url(#shiba-headClip)" fill="#fbf4e8">
+            <path d="M 340 206 C 366 206 386 226 390 254 C 394 278 380 300 340 304 C 300 300 286 278 290 254 C 294 226 314 206 340 206 Z"/>
+          </g>
+          <ellipse cx="340" cy="254" rx="46" ry="34" fill="#fbf4e8"/>
+          <path d="M 329 246 Q 340 238 351 246 Q 354 256 340 260 Q 326 256 329 246 Z" fill="#37312e"/>
+          <path d="M 340 261 Q 326 274 314 264 M 340 261 Q 354 274 366 264" stroke="#6b4a33" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>
+          <g id="shiba-eyeL">
+            <ellipse cx="290" cy="198" rx="17" ry="14" fill="#6b4a2a"/>
+            <g id="shiba-pupilL"><ellipse cx="290" cy="198" rx="8" ry="11" fill="#161411"/></g>
+            <g id="shiba-glintL"><circle cx="284" cy="192" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g id="shiba-eyeR">
+            <ellipse cx="390" cy="198" rx="17" ry="14" fill="#6b4a2a"/>
+            <g id="shiba-pupilR"><ellipse cx="390" cy="198" rx="8" ry="11" fill="#161411"/></g>
+            <g id="shiba-glintR"><circle cx="384" cy="192" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g fill="#6b4a33" opacity=".95">
+            <ellipse cx="305" cy="168" rx="13" ry="10.5"/>
+            <ellipse cx="375" cy="168" rx="13" ry="10.5"/>
+          </g>
+          <g stroke="#a58b72" stroke-width="1.9" fill="none" stroke-linecap="round" opacity=".75">
+            <path d="M 304 242 L 258 234 M 304 250 L 252 250 M 304 258 L 258 266"/>
+            <path d="M 376 242 L 422 234 M 376 250 L 428 250 M 376 258 L 422 266"/>
+          </g>
+        </g>
+      </g>
+      </g>
+      <g id="shiba-zzz" opacity="0">
+        <g fill="#5a6670" font-family="Segoe UI, sans-serif" font-weight="700">
+          <text x="318" y="102" font-size="12">z</text>
+          <text x="336" y="84" font-size="16">Z</text>
+          <text x="356" y="62" font-size="20">Z</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  </div>
+
+  <!-- 哈士奇：灰白双色、蓝眼、尖耳、额面具 -->
+  <div id="pet-husky" class="pet-stage" style="display:none">
+  <svg viewBox="0 0 380 500" xmlns="http://www.w3.org/2000/svg">
+    <g id="husky-props">
+      <g id="husky-keyboard"></g>
+      <g id="husky-mouse"></g>
+    </g>
+    <defs>
+      <clipPath id="husky-bodyClip"><path d="M 340.0 250.0 C 414.9 250.0 462.7 292.0 473.1 360.0 C 485.6 398.0 493.9 434.0 485.6 470.0 C 479.4 500.0 460.6 522.0 437.8 536.0 C 421.1 546.0 402.4 550.0 381.6 550.0 C 358.7 552.0 321.3 552.0 298.4 550.0 C 277.6 550.0 258.9 546.0 242.2 536.0 C 219.4 522.0 200.6 500.0 194.4 470.0 C 186.1 434.0 194.4 398.0 206.9 360.0 C 217.3 292.0 265.1 250.0 340.0 250.0 Z"/></clipPath>
+      <clipPath id="husky-headClip"><path d="M 340 98 C 404 98 444 138 444 190 C 444 236 425 269 388 284 C 361 292 319 292 292 284 C 255 269 236 236 236 190 C 236 138 276 98 340 98 Z"/></clipPath>
+      <linearGradient id="husky-armBodyStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="458">
+        <stop offset="0" stop-color="#e6e8e6" stop-opacity="0"/>
+        <stop offset="1" stop-color="#e6e8e6" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="husky-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
+        <stop offset="0" stop-color="#b8c0c4" stop-opacity="0"/>
+        <stop offset=".2" stop-color="#b8c0c4" stop-opacity=".42"/>
+        <stop offset=".6" stop-color="#b8c0c4" stop-opacity=".68"/>
+        <stop offset=".88" stop-color="#b8c0c4" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#b8c0c4" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g id="husky-root" transform="scale(0.55)">
+      <g id="husky-rig">
+      <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
+        <g id="husky-tailg">
+          <path id="husky-tail" fill="#e8e9e7" d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/>
+          <clipPath id="husky-tailClip"><path d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/></clipPath>
+          <path d="M 400 318 H 680 V 444 H 400 Z" fill="#fbfcfa" opacity=".92" clip-path="url(#husky-tailClip)"/>
+        </g>
+        <g id="husky-bodyg">
+          <g id="husky-hindPaws" fill="#b8c0c4">
+            <ellipse cx="226" cy="514" rx="38" ry="24" transform="rotate(-58 226 514)"/>
+            <ellipse cx="454" cy="514" rx="38" ry="24" transform="rotate(58 454 514)"/>
+          </g>
+          <path id="husky-body" fill="#e8e9e7" d="M 340.0 250.0 C 414.9 250.0 462.7 292.0 473.1 360.0 C 485.6 398.0 493.9 434.0 485.6 470.0 C 479.4 500.0 460.6 522.0 437.8 536.0 C 421.1 546.0 402.4 550.0 381.6 550.0 C 358.7 552.0 321.3 552.0 298.4 550.0 C 277.6 550.0 258.9 546.0 242.2 536.0 C 219.4 522.0 200.6 500.0 194.4 470.0 C 186.1 434.0 194.4 398.0 206.9 360.0 C 217.3 292.0 265.1 250.0 340.0 250.0 Z"/>
+          <rect x="190" y="250" width="300" height="300" fill="#9aa3a8" opacity=".20" clip-path="url(#husky-bodyClip)"/>
+          <path d="M 340 268 C 376 268 396 306 396 360 C 396 420 388 482 376 520 C 368 540 352 546 340 546 C 328 546 312 540 304 520 C 292 482 284 420 284 360 C 284 306 304 268 340 268 Z" fill="#fbfcfa" opacity=".96"/>
+          <path fill="#b8c0c4" opacity=".4" d="M 226 482 C 226 432 250 404 276 414 C 296 422 302 458 298 494 C 294 524 278 540 256 536 C 236 532 226 510 226 482 Z"/>
+          <path fill="#b8c0c4" opacity=".4" d="M 454 482 C 454 432 430 404 404 414 C 384 422 378 458 382 494 C 386 524 402 540 424 536 C 444 532 454 510 454 482 Z"/>
+          <g clip-path="url(#husky-bodyClip)" fill="#9aa3a8" opacity=".5">
+            <ellipse cx="248" cy="382" rx="30" ry="56" transform="rotate(-14 248 382)"/>
+            <ellipse cx="432" cy="382" rx="30" ry="56" transform="rotate(14 432 382)"/>
+          </g>
+        </g>
+        <g id="husky-arms">
+          <g id="husky-armL">
+            <path id="husky-armL-edge" fill="none" stroke="url(#husky-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="husky-armL-body" fill="none" stroke="url(#husky-armBodyStroke)" stroke-width="40" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <g id="husky-pawL-g">
+              <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#4a5054" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="husky-pawL" cx="284" cy="552" rx="27" ry="18" fill="#fbfcfa"/>
+            </g>
+          </g>
+          <g id="husky-armR">
+            <path id="husky-armR-edge" fill="none" stroke="url(#husky-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="husky-armR-body" fill="none" stroke="url(#husky-armBodyStroke)" stroke-width="40" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <g id="husky-pawR-g">
+              <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#4a5054" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="husky-pawR" cx="396" cy="552" rx="27" ry="18" fill="#fbfcfa"/>
+            </g>
+          </g>
+        </g>
+        <g id="husky-head" transform="translate(340 194) scale(1.28) translate(-340 -194)">
+          <g id="husky-earL">
+            <path fill="#e8e9e7" d="M 333 169 Q 306 111 274 58 Q 266 97 274 161 Q 298 177 333 169 Z"/>
+            <path fill="#d3aeb0" opacity=".9" d="M 325 157 Q 297 119 282 78 Q 282 117 284 151 Z"/>
+          </g>
+          <g id="husky-earR">
+            <path fill="#e8e9e7" d="M 347 169 Q 374 111 406 58 Q 414 97 406 161 Q 382 177 347 169 Z"/>
+            <path fill="#d3aeb0" opacity=".9" d="M 355 157 Q 383 119 398 78 Q 398 117 396 151 Z"/>
+          </g>
+          <path id="husky-head-shape" fill="#e8e9e7" d="M 340 98 C 404 98 444 138 444 190 C 444 236 425 269 388 284 C 361 292 319 292 292 284 C 255 269 236 236 236 190 C 236 138 276 98 340 98 Z"/>
+          <g clip-path="url(#husky-headClip)">
+            <path fill="#9aa3a8" opacity=".9" d="M 236 140 C 260 100 300 88 340 88 C 380 88 420 100 444 140 C 428 122 400 112 340 112 C 280 112 252 122 236 140 Z"/>
+            <path fill="#9aa3a8" opacity=".8" d="M 250 158 C 262 132 284 120 300 128 C 312 136 306 172 292 196 C 274 192 258 178 250 158 Z"/>
+            <path fill="#9aa3a8" opacity=".8" d="M 430 158 C 418 132 396 120 380 128 C 368 136 374 172 388 196 C 406 192 422 178 430 158 Z"/>
+          </g>
+          <ellipse cx="340" cy="252" rx="46" ry="34" fill="#fbfcfa"/>
+          <path d="M 329 244 Q 340 236 351 244 Q 354 254 340 258 Q 326 254 329 244 Z" fill="#2c3033"/>
+          <path d="M 340 258 L 340 268 M 340 268 Q 330 274 324 267 M 340 268 Q 350 274 356 267" stroke="#4a5054" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".85"/>
+          <g id="husky-eyeL">
+            <ellipse cx="290" cy="198" rx="19" ry="16" fill="#77b9d6"/>
+            <g id="husky-pupilL"><ellipse cx="290" cy="198" rx="8" ry="12" fill="#161411"/></g>
+            <g id="husky-glintL"><circle cx="284" cy="192" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g id="husky-eyeR">
+            <ellipse cx="390" cy="198" rx="19" ry="16" fill="#77b9d6"/>
+            <g id="husky-pupilR"><ellipse cx="390" cy="198" rx="8" ry="12" fill="#161411"/></g>
+            <g id="husky-glintR"><circle cx="384" cy="192" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g stroke="#b9c0c3" stroke-width="1.9" fill="none" stroke-linecap="round" opacity=".75">
+            <path d="M 304 242 L 258 234 M 304 250 L 252 250 M 304 258 L 258 266"/>
+            <path d="M 376 242 L 422 234 M 376 250 L 428 250 M 376 258 L 422 266"/>
+          </g>
+        </g>
+      </g>
+      </g>
+      <g id="husky-zzz" opacity="0">
+        <g fill="#5a6670" font-family="Segoe UI, sans-serif" font-weight="700">
+          <text x="318" y="102" font-size="12">z</text>
+          <text x="336" y="84" font-size="16">Z</text>
+          <text x="356" y="62" font-size="20">Z</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  </div>
+
+  <!-- 金毛：暖金色蓬松毛、垂耳、微笑吐舌（不画脖子上的牌子） -->
+  <div id="pet-golden" class="pet-stage" style="display:none">
+  <svg viewBox="0 0 380 500" xmlns="http://www.w3.org/2000/svg">
+    <g id="golden-props">
+      <g id="golden-keyboard"></g>
+      <g id="golden-mouse"></g>
+    </g>
+    <defs>
+      <clipPath id="golden-bodyClip"><path d="M 340.0 250.0 C 416.3 250.0 465.1 292.0 475.7 360.0 C 488.4 398.0 496.9 434.0 488.4 470.0 C 482.0 500.0 463.0 522.0 439.6 536.0 C 422.7 546.0 403.6 550.0 382.4 550.0 C 359.1 552.0 320.9 552.0 297.6 550.0 C 276.4 550.0 257.3 546.0 240.4 536.0 C 217.0 522.0 198.0 500.0 191.6 470.0 C 183.1 434.0 191.6 398.0 204.3 360.0 C 214.9 292.0 263.7 250.0 340.0 250.0 Z"/></clipPath>
+      <clipPath id="golden-headClip"><path d="M 340 102 C 406 102 446 141 446 192 C 446 237 427 269 389 284 C 361 292 319 292 291 284 C 253 269 234 237 234 192 C 234 141 274 102 340 102 Z"/></clipPath>
+      <linearGradient id="golden-armBodyStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="458">
+        <stop offset="0" stop-color="#d89951" stop-opacity="0"/>
+        <stop offset="1" stop-color="#d89951" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="golden-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
+        <stop offset="0" stop-color="#f0c795" stop-opacity="0"/>
+        <stop offset=".2" stop-color="#f0c795" stop-opacity=".42"/>
+        <stop offset=".6" stop-color="#f0c795" stop-opacity=".68"/>
+        <stop offset=".88" stop-color="#f0c795" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#f0c795" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g id="golden-root" transform="scale(0.55)">
+      <g id="golden-rig">
+      <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
+        <g id="golden-tailg">
+          <path id="golden-tail" fill="#d99a4f" d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/>
+          <clipPath id="golden-tailClip"><path d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/></clipPath>
+          <path d="M 400 318 H 680 V 444 H 400 Z" fill="#f2d9b0" opacity=".92" clip-path="url(#golden-tailClip)"/>
+        </g>
+        <g id="golden-bodyg">
+          <g fill="#d99a4f" opacity=".45">
+            <ellipse cx="214" cy="370" rx="16" ry="24"/>
+            <ellipse cx="206" cy="424" rx="16" ry="24"/>
+            <ellipse cx="220" cy="480" rx="16" ry="24"/>
+            <ellipse cx="466" cy="370" rx="16" ry="24"/>
+            <ellipse cx="474" cy="424" rx="16" ry="24"/>
+            <ellipse cx="460" cy="480" rx="16" ry="24"/>
+          </g>
+          <g id="golden-hindPaws" fill="#f0c795">
+            <ellipse cx="226" cy="514" rx="38" ry="24" transform="rotate(-58 226 514)"/>
+            <ellipse cx="454" cy="514" rx="38" ry="24" transform="rotate(58 454 514)"/>
+          </g>
+          <path id="golden-body" fill="#d99a4f" d="M 340.0 250.0 C 416.3 250.0 465.1 292.0 475.7 360.0 C 488.4 398.0 496.9 434.0 488.4 470.0 C 482.0 500.0 463.0 522.0 439.6 536.0 C 422.7 546.0 403.6 550.0 382.4 550.0 C 359.1 552.0 320.9 552.0 297.6 550.0 C 276.4 550.0 257.3 546.0 240.4 536.0 C 217.0 522.0 198.0 500.0 191.6 470.0 C 183.1 434.0 191.6 398.0 204.3 360.0 C 214.9 292.0 263.7 250.0 340.0 250.0 Z"/>
+          <path d="M 340 268 C 376 268 396 306 396 360 C 396 420 388 482 376 520 C 368 540 352 546 340 546 C 328 546 312 540 304 520 C 292 482 284 420 284 360 C 284 306 304 268 340 268 Z" fill="#f2d9b0" opacity=".96"/>
+          <path fill="#f0c795" opacity=".4" d="M 226 482 C 226 432 250 404 276 414 C 296 422 302 458 298 494 C 294 524 278 540 256 536 C 236 532 226 510 226 482 Z"/>
+          <path fill="#f0c795" opacity=".4" d="M 454 482 C 454 432 430 404 404 414 C 384 422 378 458 382 494 C 386 524 402 540 424 536 C 444 532 454 510 454 482 Z"/>
+        </g>
+        <g id="golden-arms">
+          <g id="golden-armL">
+            <path id="golden-armL-edge" fill="none" stroke="url(#golden-armEdgeStroke)" stroke-width="57" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="golden-armL-body" fill="none" stroke="url(#golden-armBodyStroke)" stroke-width="42" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <g id="golden-pawL-g">
+              <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#89562c" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="golden-pawL" cx="284" cy="552" rx="27" ry="18" fill="#e8bd85"/>
+            </g>
+          </g>
+          <g id="golden-armR">
+            <path id="golden-armR-edge" fill="none" stroke="url(#golden-armEdgeStroke)" stroke-width="57" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="golden-armR-body" fill="none" stroke="url(#golden-armBodyStroke)" stroke-width="42" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <g id="golden-pawR-g">
+              <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#89562c" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="golden-pawR" cx="396" cy="552" rx="27" ry="18" fill="#e8bd85"/>
+            </g>
+          </g>
+        </g>
+        <g id="golden-head" transform="translate(340 196) scale(1.28) translate(-340 -196)">
+          <path id="golden-head-shape" fill="#d99a4f" d="M 340 102 C 406 102 446 141 446 192 C 446 237 427 269 389 284 C 361 292 319 292 291 284 C 253 269 234 237 234 192 C 234 141 274 102 340 102 Z"/>
+          <g id="golden-earL"><g>
+            <path fill="#c07f38" d="M 292 106 C 250 94 216 120 206 164 C 196 210 198 258 216 284 C 232 304 260 302 268 282 C 272 258 268 222 270 192 C 272 152 282 120 292 106 Z"/>
+            <path fill="#b9743a" opacity=".45" d="M 288 124 C 260 116 234 136 224 170 C 216 206 218 244 232 266 C 242 282 254 280 258 266 C 260 242 256 212 258 186 C 260 158 274 134 288 124 Z"/>
+          </g></g>
+          <g id="golden-earR"><g transform="translate(680 0) scale(-1 1)">
+            <path fill="#c07f38" d="M 292 106 C 250 94 216 120 206 164 C 196 210 198 258 216 284 C 232 304 260 302 268 282 C 272 258 268 222 270 192 C 272 152 282 120 292 106 Z"/>
+            <path fill="#b9743a" opacity=".45" d="M 288 124 C 260 116 234 136 224 170 C 216 206 218 244 232 266 C 242 282 254 280 258 266 C 260 242 256 212 258 186 C 260 158 274 134 288 124 Z"/>
+          </g></g>
+          <ellipse cx="340" cy="252" rx="46" ry="34" fill="#ead0a8"/>
+          <path d="M 329 244 Q 340 236 351 244 Q 354 254 340 258 Q 326 254 329 244 Z" fill="#3b2c22"/>
+          <path d="M 340 259 Q 326 272 314 262 M 340 259 Q 354 272 366 262" stroke="#89562c" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>
+          <g id="golden-tongue" transform="translate(340 270) scale(1 .35)" opacity="0">
+            <path d="M -10 0 C -12 12 -10 28 0 28 C 10 28 12 12 10 0 Z" fill="#e8889b"/>
+            <path d="M 0 6 L 0 21" stroke="#d9738a" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>
+          </g>
+          <g id="golden-eyeL">
+            <ellipse cx="288" cy="200" rx="18" ry="15" fill="#6b4a2a"/>
+            <g id="golden-pupilL"><ellipse cx="288" cy="200" rx="8" ry="11" fill="#161411"/></g>
+            <g id="golden-glintL"><circle cx="282" cy="194" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g id="golden-eyeR">
+            <ellipse cx="392" cy="200" rx="18" ry="15" fill="#6b4a2a"/>
+            <g id="golden-pupilR"><ellipse cx="392" cy="200" rx="8" ry="11" fill="#161411"/></g>
+            <g id="golden-glintR"><circle cx="386" cy="194" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g stroke="#b48f66" stroke-width="1.9" fill="none" stroke-linecap="round" opacity=".75">
+            <path d="M 304 242 L 258 234 M 304 250 L 252 250 M 304 258 L 258 266"/>
+            <path d="M 376 242 L 422 234 M 376 250 L 428 250 M 376 258 L 422 266"/>
+          </g>
+        </g>
+      </g>
+      </g>
+      <g id="golden-zzz" opacity="0">
+        <g fill="#5a6670" font-family="Segoe UI, sans-serif" font-weight="700">
+          <text x="318" y="102" font-size="12">z</text>
+          <text x="336" y="84" font-size="16">Z</text>
+          <text x="356" y="62" font-size="20">Z</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  </div>
+
+  <!-- 萨摩耶：雪白蓬松身体、微笑表情、小立耳 -->
+  <div id="pet-samoyed" class="pet-stage" style="display:none">
+  <svg viewBox="0 0 380 500" xmlns="http://www.w3.org/2000/svg">
+    <g id="samoyed-props">
+      <g id="samoyed-keyboard"></g>
+      <g id="samoyed-mouse"></g>
+    </g>
+    <defs>
+      <clipPath id="samoyed-bodyClip"><path d="M 340.0 245.0 C 419.2 245.0 469.8 287.8 480.8 357.2 C 494.0 396.0 502.8 432.7 494.0 469.4 C 487.4 500.0 467.6 522.4 443.4 536.7 C 425.8 546.9 406.0 551.0 384.0 551.0 C 359.8 553.0 320.2 553.0 296.0 551.0 C 274.0 551.0 254.2 546.9 236.6 536.7 C 212.4 522.4 192.6 500.0 186.0 469.4 C 177.2 432.7 186.0 396.0 199.2 357.2 C 210.2 287.8 260.8 245.0 340.0 245.0 Z"/></clipPath>
+      <clipPath id="samoyed-headClip"><path d="M 340 100 C 407 100 448 140 448 192 C 448 238 429 271 390 286 C 362 294 318 294 290 286 C 251 271 232 238 232 192 C 232 140 273 100 340 100 Z"/></clipPath>
+      <linearGradient id="samoyed-armBodyStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="458">
+        <stop offset="0" stop-color="#faf9f5" stop-opacity="0"/>
+        <stop offset="1" stop-color="#faf9f5" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="samoyed-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
+        <stop offset="0" stop-color="#e4ded4" stop-opacity="0"/>
+        <stop offset=".2" stop-color="#e4ded4" stop-opacity=".42"/>
+        <stop offset=".6" stop-color="#e4ded4" stop-opacity=".68"/>
+        <stop offset=".88" stop-color="#e4ded4" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#e4ded4" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g id="samoyed-root" transform="scale(0.55)">
+      <g id="samoyed-rig">
+      <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
+        <g id="samoyed-tailg">
+          <path id="samoyed-tail" fill="#fbfaf6" d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/>
+          <clipPath id="samoyed-tailClip"><path d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/></clipPath>
+          <path d="M 400 318 H 680 V 444 H 400 Z" fill="#ffffff" opacity=".92" clip-path="url(#samoyed-tailClip)"/>
+        </g>
+        <g id="samoyed-bodyg">
+          <g fill="#fbfaf6" opacity=".55">
+            <ellipse cx="210" cy="372" rx="20" ry="26"/>
+            <ellipse cx="202" cy="424" rx="22" ry="29"/>
+            <ellipse cx="216" cy="482" rx="20" ry="26"/>
+            <ellipse cx="470" cy="372" rx="20" ry="26"/>
+            <ellipse cx="478" cy="424" rx="22" ry="29"/>
+            <ellipse cx="464" cy="482" rx="20" ry="26"/>
+          </g>
+          <g id="samoyed-hindPaws" fill="#e4ded4">
+            <ellipse cx="226" cy="514" rx="38" ry="24" transform="rotate(-58 226 514)"/>
+            <ellipse cx="454" cy="514" rx="38" ry="24" transform="rotate(58 454 514)"/>
+          </g>
+          <path id="samoyed-body" fill="#fbfaf6" d="M 340.0 245.0 C 419.2 245.0 469.8 287.8 480.8 357.2 C 494.0 396.0 502.8 432.7 494.0 469.4 C 487.4 500.0 467.6 522.4 443.4 536.7 C 425.8 546.9 406.0 551.0 384.0 551.0 C 359.8 553.0 320.2 553.0 296.0 551.0 C 274.0 551.0 254.2 546.9 236.6 536.7 C 212.4 522.4 192.6 500.0 186.0 469.4 C 177.2 432.7 186.0 396.0 199.2 357.2 C 210.2 287.8 260.8 245.0 340.0 245.0 Z"/>
+          <path d="M 340 268 C 376 268 396 306 396 360 C 396 420 388 482 376 520 C 368 540 352 546 340 546 C 328 546 312 540 304 520 C 292 482 284 420 284 360 C 284 306 304 268 340 268 Z" fill="#ffffff" opacity=".96"/>
+          <path fill="#e4ded4" opacity=".4" d="M 226 482 C 226 432 250 404 276 414 C 296 422 302 458 298 494 C 294 524 278 540 256 536 C 236 532 226 510 226 482 Z"/>
+          <path fill="#e4ded4" opacity=".4" d="M 454 482 C 454 432 430 404 404 414 C 384 422 378 458 382 494 C 386 524 402 540 424 536 C 444 532 454 510 454 482 Z"/>
+        </g>
+        <g id="samoyed-arms">
+          <g id="samoyed-armL">
+            <path id="samoyed-armL-edge" fill="none" stroke="url(#samoyed-armEdgeStroke)" stroke-width="59" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="samoyed-armL-body" fill="none" stroke="url(#samoyed-armBodyStroke)" stroke-width="44" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <g id="samoyed-pawL-g">
+              <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#8f8578" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="samoyed-pawL" cx="284" cy="552" rx="27" ry="18" fill="#ffffff"/>
+            </g>
+          </g>
+          <g id="samoyed-armR">
+            <path id="samoyed-armR-edge" fill="none" stroke="url(#samoyed-armEdgeStroke)" stroke-width="59" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="samoyed-armR-body" fill="none" stroke="url(#samoyed-armBodyStroke)" stroke-width="44" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <g id="samoyed-pawR-g">
+              <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#8f8578" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="samoyed-pawR" cx="396" cy="552" rx="27" ry="18" fill="#ffffff"/>
+            </g>
+          </g>
+        </g>
+        <g id="samoyed-head" transform="translate(340 196) scale(1.28) translate(-340 -196)">
+          <g id="samoyed-earL">
+            <path fill="#fbfaf6" d="M 326 157 Q 303 99 275 80 Q 267 85 275 149 Q 296 165 326 157 Z"/>
+            <path fill="#e8cfca" opacity=".9" d="M 318 145 Q 297 107 283 100 Q 283 105 285 139 Z"/>
+          </g>
+          <g id="samoyed-earR">
+            <path fill="#fbfaf6" d="M 354 157 Q 377 99 405 80 Q 413 85 405 149 Q 384 165 354 157 Z"/>
+            <path fill="#e8cfca" opacity=".9" d="M 362 145 Q 383 107 397 100 Q 397 105 395 139 Z"/>
+          </g>
+          <path id="samoyed-head-shape" fill="#fbfaf6" d="M 340 100 C 407 100 448 140 448 192 C 448 238 429 271 390 286 C 362 294 318 294 290 286 C 251 271 232 238 232 192 C 232 140 273 100 340 100 Z"/>
+          <g fill="#fbfaf6" opacity=".6">
+            <ellipse cx="262" cy="116" rx="26" ry="26"/>
+            <ellipse cx="418" cy="116" rx="26" ry="26"/>
+            <ellipse cx="250" cy="158" rx="24" ry="24"/>
+            <ellipse cx="430" cy="158" rx="24" ry="24"/>
+            <ellipse cx="340" cy="92" rx="32" ry="32"/>
+            <ellipse cx="296" cy="100" rx="24" ry="24"/>
+            <ellipse cx="384" cy="100" rx="24" ry="24"/>
+          </g>
+          <ellipse cx="340" cy="254" rx="46" ry="34" fill="#ffffff"/>
+          <path d="M 329 246 Q 340 238 351 246 Q 354 256 340 260 Q 326 256 329 246 Z" fill="#2c2724"/>
+          <path d="M 340 261 Q 326 274 314 264 M 340 261 Q 354 274 366 264" stroke="#8f8578" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>
+          <g id="samoyed-tongue" transform="translate(340 272) scale(1 .35)" opacity="0">
+            <path d="M -10 0 C -12 12 -10 28 0 28 C 10 28 12 12 10 0 Z" fill="#e8889b"/>
+            <path d="M 0 6 L 0 21" stroke="#d9738a" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>
+          </g>
+          <g id="samoyed-eyeL">
+            <ellipse cx="288" cy="200" rx="17" ry="15" fill="#332c26"/>
+            <g id="samoyed-pupilL"><ellipse cx="288" cy="200" rx="8" ry="11" fill="#161411"/></g>
+            <g id="samoyed-glintL"><circle cx="282" cy="194" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g id="samoyed-eyeR">
+            <ellipse cx="392" cy="200" rx="17" ry="15" fill="#332c26"/>
+            <g id="samoyed-pupilR"><ellipse cx="392" cy="200" rx="8" ry="11" fill="#161411"/></g>
+            <g id="samoyed-glintR"><circle cx="386" cy="194" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+        </g>
+      </g>
+      </g>
+      <g id="samoyed-zzz" opacity="0">
+        <g fill="#5a6670" font-family="Segoe UI, sans-serif" font-weight="700">
+          <text x="318" y="102" font-size="12">z</text>
+          <text x="336" y="84" font-size="16">Z</text>
+          <text x="356" y="62" font-size="20">Z</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  </div>
+
+  <!-- 边牧：黑白配色、聪明机灵、活泼吐舌 -->
+  <div id="pet-bordercollie" class="pet-stage" style="display:none">
+  <svg viewBox="0 0 380 500" xmlns="http://www.w3.org/2000/svg">
+    <g id="bordercollie-props">
+      <g id="bordercollie-keyboard"></g>
+      <g id="bordercollie-mouse"></g>
+    </g>
+    <defs>
+      <clipPath id="bordercollie-bodyClip"><path d="M 340.0 240.0 C 410.6 240.0 455.6 283.7 465.4 354.4 C 477.2 393.9 485.0 431.4 477.2 468.8 C 471.3 500.0 453.7 522.9 432.1 537.4 C 416.4 547.8 398.8 552.0 379.2 552.0 C 357.6 554.1 322.4 554.1 300.8 552.0 C 281.2 552.0 263.6 547.8 247.9 537.4 C 226.3 522.9 208.7 500.0 202.8 468.8 C 195.0 431.4 202.8 393.9 214.6 354.4 C 224.4 283.7 269.4 240.0 340.0 240.0 Z"/></clipPath>
+      <clipPath id="bordercollie-headClip"><path d="M 340 100 C 403 100 442 139 442 190 C 442 235 424 267 387 282 C 360 290 320 290 293 282 C 256 267 238 235 238 190 C 238 139 277 100 340 100 Z"/></clipPath>
+      <linearGradient id="bordercollie-armBodyStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="458">
+        <stop offset="0" stop-color="#33383c" stop-opacity="0"/>
+        <stop offset="1" stop-color="#33383c" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="bordercollie-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
+        <stop offset="0" stop-color="#5a6268" stop-opacity="0"/>
+        <stop offset=".2" stop-color="#5a6268" stop-opacity=".42"/>
+        <stop offset=".6" stop-color="#5a6268" stop-opacity=".68"/>
+        <stop offset=".88" stop-color="#5a6268" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#5a6268" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g id="bordercollie-root" transform="scale(0.55)">
+      <g id="bordercollie-rig">
+      <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
+        <g id="bordercollie-tailg">
+          <path id="bordercollie-tail" fill="#2f3438" d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/>
+          <clipPath id="bordercollie-tailClip"><path d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/></clipPath>
+          <path d="M 400 318 H 680 V 444 H 400 Z" fill="#f7f5ee" opacity=".92" clip-path="url(#bordercollie-tailClip)"/>
+        </g>
+        <g id="bordercollie-bodyg">
+          <g id="bordercollie-hindPaws" fill="#5a6268">
+            <ellipse cx="226" cy="514" rx="38" ry="24" transform="rotate(-58 226 514)"/>
+            <ellipse cx="454" cy="514" rx="38" ry="24" transform="rotate(58 454 514)"/>
+          </g>
+          <path id="bordercollie-body" fill="#2f3438" d="M 340.0 240.0 C 410.6 240.0 455.6 283.7 465.4 354.4 C 477.2 393.9 485.0 431.4 477.2 468.8 C 471.3 500.0 453.7 522.9 432.1 537.4 C 416.4 547.8 398.8 552.0 379.2 552.0 C 357.6 554.1 322.4 554.1 300.8 552.0 C 281.2 552.0 263.6 547.8 247.9 537.4 C 226.3 522.9 208.7 500.0 202.8 468.8 C 195.0 431.4 202.8 393.9 214.6 354.4 C 224.4 283.7 269.4 240.0 340.0 240.0 Z"/>
+          <path d="M 340 268 C 376 268 396 306 396 360 C 396 420 388 482 376 520 C 368 540 352 546 340 546 C 328 546 312 540 304 520 C 292 482 284 420 284 360 C 284 306 304 268 340 268 Z" fill="#f7f5ee" opacity=".96"/>
+          <path fill="#5a6268" opacity=".4" d="M 226 482 C 226 432 250 404 276 414 C 296 422 302 458 298 494 C 294 524 278 540 256 536 C 236 532 226 510 226 482 Z"/>
+          <path fill="#5a6268" opacity=".4" d="M 454 482 C 454 432 430 404 404 414 C 384 422 378 458 382 494 C 386 524 402 540 424 536 C 444 532 454 510 454 482 Z"/>
+          <g clip-path="url(#bordercollie-bodyClip)" fill="#f7f5ee">
+            <path d="M 340 268 C 376 268 396 306 396 360 C 396 420 388 482 376 520 C 368 540 352 546 340 546 C 328 546 312 540 304 520 C 292 482 284 420 284 360 C 284 306 304 268 340 268 Z"/>
+          </g>
+        </g>
+        <g id="bordercollie-arms">
+          <g id="bordercollie-armL">
+            <path id="bordercollie-armL-edge" fill="none" stroke="url(#bordercollie-armEdgeStroke)" stroke-width="53" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="bordercollie-armL-body" fill="none" stroke="url(#bordercollie-armBodyStroke)" stroke-width="38" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <g id="bordercollie-pawL-g">
+              <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#17191b" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="bordercollie-pawL" cx="284" cy="552" rx="27" ry="18" fill="#f4f1e8"/>
+            </g>
+          </g>
+          <g id="bordercollie-armR">
+            <path id="bordercollie-armR-edge" fill="none" stroke="url(#bordercollie-armEdgeStroke)" stroke-width="53" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="bordercollie-armR-body" fill="none" stroke="url(#bordercollie-armBodyStroke)" stroke-width="38" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <g id="bordercollie-pawR-g">
+              <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#17191b" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="bordercollie-pawR" cx="396" cy="552" rx="27" ry="18" fill="#f4f1e8"/>
+            </g>
+          </g>
+        </g>
+        <g id="bordercollie-head" transform="translate(340 194) scale(1.28) translate(-340 -194)">
+          <g id="bordercollie-earL">
+            <path fill="#2f3438" d="M 317 160 Q 296 104 245 40 Q 262 86 249 154 Q 280 170 317 160 Z"/>
+            <path fill="#6b6f73" opacity=".85" d="M 307 146 Q 249 64 259 140 Z"/>
+          </g>
+          <g id="bordercollie-earR">
+            <path fill="#2f3438" d="M 363 160 Q 384 104 435 40 Q 418 86 431 154 Q 400 170 363 160 Z"/>
+            <path fill="#6b6f73" opacity=".85" d="M 373 146 Q 431 64 421 140 Z"/>
+          </g>
+          <path id="bordercollie-head-shape" fill="#2f3438" d="M 340 100 C 403 100 442 139 442 190 C 442 235 424 267 387 282 C 360 290 320 290 293 282 C 256 267 238 235 238 190 C 238 139 277 100 340 100 Z"/>
+          <g clip-path="url(#bordercollie-headClip)">
+            <path fill="#f7f5ee" d="M 333 92 C 338 88 342 88 347 92 C 354 130 360 178 366 222 C 370 252 358 286 340 292 C 322 286 310 252 314 222 C 320 178 326 130 333 92 Z"/>
+          </g>
+          <ellipse cx="340" cy="250" rx="46" ry="34" fill="#f7f5ee"/>
+          <path d="M 329 242 Q 340 234 351 242 Q 354 252 340 256 Q 326 252 329 242 Z" fill="#17191b"/>
+          <path d="M 340 257 Q 326 270 314 260 M 340 257 Q 354 270 366 260" stroke="#17191b" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>
+          <g id="bordercollie-tongue" transform="translate(340 268) scale(1 .35)" opacity="0">
+            <path d="M -10 0 C -12 12 -10 28 0 28 C 10 28 12 12 10 0 Z" fill="#e8889b"/>
+            <path d="M 0 6 L 0 21" stroke="#d9738a" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>
+          </g>
+          <g id="bordercollie-eyeL">
+            <ellipse cx="290" cy="198" rx="18" ry="15" fill="#9b6a3e"/>
+            <g id="bordercollie-pupilL"><ellipse cx="290" cy="198" rx="8" ry="11" fill="#161411"/></g>
+            <g id="bordercollie-glintL"><circle cx="284" cy="192" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g id="bordercollie-eyeR">
+            <ellipse cx="390" cy="198" rx="18" ry="15" fill="#9b6a3e"/>
+            <g id="bordercollie-pupilR"><ellipse cx="390" cy="198" rx="8" ry="11" fill="#161411"/></g>
+            <g id="bordercollie-glintR"><circle cx="384" cy="192" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g stroke="#d7d4ca" stroke-width="1.9" fill="none" stroke-linecap="round" opacity=".75">
+            <path d="M 304 242 L 258 234 M 304 250 L 252 250 M 304 258 L 258 266"/>
+            <path d="M 376 242 L 422 234 M 376 250 L 428 250 M 376 258 L 422 266"/>
+          </g>
+        </g>
+      </g>
+      </g>
+      <g id="bordercollie-zzz" opacity="0">
+        <g fill="#5a6670" font-family="Segoe UI, sans-serif" font-weight="700">
+          <text x="318" y="102" font-size="12">z</text>
+          <text x="336" y="84" font-size="16">Z</text>
+          <text x="356" y="62" font-size="20">Z</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  </div>
+
+  <!-- 澳牧：陨石色花纹、蓬松毛发、琥珀眼 -->
+  <div id="pet-australian" class="pet-stage" style="display:none">
+  <svg viewBox="0 0 380 500" xmlns="http://www.w3.org/2000/svg">
+    <g id="australian-props">
+      <g id="australian-keyboard"></g>
+      <g id="australian-mouse"></g>
+    </g>
+    <defs>
+      <clipPath id="australian-bodyClip"><path d="M 340.0 245.0 C 414.9 245.0 462.7 287.8 473.1 357.2 C 485.6 396.0 493.9 432.7 485.6 469.4 C 479.4 500.0 460.6 522.4 437.8 536.7 C 421.1 546.9 402.4 551.0 381.6 551.0 C 358.7 553.0 321.3 553.0 298.4 551.0 C 277.6 551.0 258.9 546.9 242.2 536.7 C 219.4 522.4 200.6 500.0 194.4 469.4 C 186.1 432.7 194.4 396.0 206.9 357.2 C 217.3 287.8 265.1 245.0 340.0 245.0 Z"/></clipPath>
+      <clipPath id="australian-headClip"><path d="M 340 100 C 406 100 446 140 446 192 C 446 238 427 271 389 286 C 361 294 319 294 291 286 C 253 271 234 238 234 192 C 234 140 274 100 340 100 Z"/></clipPath>
+      <linearGradient id="australian-armBodyStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="458">
+        <stop offset="0" stop-color="#a0a29f" stop-opacity="0"/>
+        <stop offset="1" stop-color="#a0a29f" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="australian-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
+        <stop offset="0" stop-color="#c8c6c0" stop-opacity="0"/>
+        <stop offset=".2" stop-color="#c8c6c0" stop-opacity=".42"/>
+        <stop offset=".6" stop-color="#c8c6c0" stop-opacity=".68"/>
+        <stop offset=".88" stop-color="#c8c6c0" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#c8c6c0" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g id="australian-root" transform="scale(0.55)">
+      <g id="australian-rig">
+      <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
+        <g id="australian-tailg">
+          <path id="australian-tail" fill="#9a9c99" d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/>
+          <clipPath id="australian-tailClip"><path d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/></clipPath>
+          <path d="M 400 318 H 680 V 444 H 400 Z" fill="#f4f0e7" opacity=".92" clip-path="url(#australian-tailClip)"/>
+        </g>
+        <g id="australian-bodyg">
+          <g fill="#9a9c99" opacity=".4">
+            <ellipse cx="212" cy="372" rx="18" ry="22"/>
+            <ellipse cx="204" cy="428" rx="20" ry="24"/>
+            <ellipse cx="218" cy="484" rx="18" ry="22"/>
+            <ellipse cx="468" cy="372" rx="18" ry="22"/>
+            <ellipse cx="476" cy="428" rx="20" ry="24"/>
+            <ellipse cx="462" cy="484" rx="18" ry="22"/>
+          </g>
+          <g id="australian-hindPaws" fill="#c8c6c0">
+            <ellipse cx="226" cy="514" rx="38" ry="24" transform="rotate(-58 226 514)"/>
+            <ellipse cx="454" cy="514" rx="38" ry="24" transform="rotate(58 454 514)"/>
+          </g>
+          <path id="australian-body" fill="#9a9c99" d="M 340.0 245.0 C 414.9 245.0 462.7 287.8 473.1 357.2 C 485.6 396.0 493.9 432.7 485.6 469.4 C 479.4 500.0 460.6 522.4 437.8 536.7 C 421.1 546.9 402.4 551.0 381.6 551.0 C 358.7 553.0 321.3 553.0 298.4 551.0 C 277.6 551.0 258.9 546.9 242.2 536.7 C 219.4 522.4 200.6 500.0 194.4 469.4 C 186.1 432.7 194.4 396.0 206.9 357.2 C 217.3 287.8 265.1 245.0 340.0 245.0 Z"/>
+          <path d="M 340 268 C 376 268 396 306 396 360 C 396 420 388 482 376 520 C 368 540 352 546 340 546 C 328 546 312 540 304 520 C 292 482 284 420 284 360 C 284 306 304 268 340 268 Z" fill="#f4f0e7" opacity=".96"/>
+          <path fill="#c8c6c0" opacity=".4" d="M 226 482 C 226 432 250 404 276 414 C 296 422 302 458 298 494 C 294 524 278 540 256 536 C 236 532 226 510 226 482 Z"/>
+          <path fill="#c8c6c0" opacity=".4" d="M 454 482 C 454 432 430 404 404 414 C 384 422 378 458 382 494 C 386 524 402 540 424 536 C 444 532 454 510 454 482 Z"/>
+          <g clip-path="url(#australian-bodyClip)">
+            <path fill="#555b5d" opacity=".55" d="M 200 300 C 250 276 300 288 340 300 C 380 288 430 276 480 300 L 480 360 C 430 340 380 352 340 364 C 300 352 250 340 200 360 Z"/>
+            <ellipse cx="252" cy="440" rx="44" ry="30" fill="#f4f0e7" opacity=".8"/>
+            <ellipse cx="428" cy="440" rx="44" ry="30" fill="#f4f0e7" opacity=".8"/>
+            <g fill="#555b5d" opacity=".5">
+              <ellipse cx="232" cy="409" rx="5" ry="2"/>
+              <ellipse cx="221" cy="497" rx="6" ry="4"/>
+              <ellipse cx="387" cy="393" rx="6" ry="4"/>
+              <ellipse cx="417" cy="461" rx="5" ry="3"/>
+              <ellipse cx="215" cy="368" rx="7" ry="4"/>
+              <ellipse cx="299" cy="449" rx="7" ry="3"/>
+              <ellipse cx="247" cy="374" rx="7" ry="4"/>
+              <ellipse cx="442" cy="452" rx="7" ry="3"/>
+              <ellipse cx="437" cy="342" rx="5" ry="4"/>
+              <ellipse cx="264" cy="340" rx="5" ry="4"/>
+              <ellipse cx="432" cy="490" rx="4" ry="4"/>
+              <ellipse cx="281" cy="454" rx="6" ry="5"/>
+              <ellipse cx="310" cy="317" rx="5" ry="3"/>
+              <ellipse cx="243" cy="512" rx="8" ry="3"/>
+              <ellipse cx="275" cy="506" rx="7" ry="4"/>
+              <ellipse cx="231" cy="366" rx="8" ry="2"/>
+              <ellipse cx="396" cy="376" rx="6" ry="4"/>
+              <ellipse cx="465" cy="359" rx="6" ry="4"/>
+              <ellipse cx="355" cy="314" rx="5" ry="5"/>
+              <ellipse cx="442" cy="350" rx="4" ry="4"/>
+              <ellipse cx="452" cy="376" rx="5" ry="3"/>
+              <ellipse cx="276" cy="517" rx="5" ry="3"/>
+            </g>
+          </g>
+        </g>
+        <g id="australian-arms">
+          <g id="australian-armL">
+            <path id="australian-armL-edge" fill="none" stroke="url(#australian-armEdgeStroke)" stroke-width="57" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="australian-armL-body" fill="none" stroke="url(#australian-armBodyStroke)" stroke-width="42" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <g id="australian-pawL-g">
+              <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#4a4038" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="australian-pawL" cx="284" cy="552" rx="27" ry="18" fill="#f4f0e7"/>
+            </g>
+          </g>
+          <g id="australian-armR">
+            <path id="australian-armR-edge" fill="none" stroke="url(#australian-armEdgeStroke)" stroke-width="57" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="australian-armR-body" fill="none" stroke="url(#australian-armBodyStroke)" stroke-width="42" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <g id="australian-pawR-g">
+              <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#4a4038" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="australian-pawR" cx="396" cy="552" rx="27" ry="18" fill="#f4f0e7"/>
+            </g>
+          </g>
+        </g>
+        <g id="australian-head" transform="translate(340 196) scale(1.28) translate(-340 -196)">
+          <path id="australian-head-shape" fill="#9a9c99" d="M 340 100 C 406 100 446 140 446 192 C 446 238 427 271 389 286 C 361 294 319 294 291 286 C 253 271 234 238 234 192 C 234 140 274 100 340 100 Z"/>
+          <g id="australian-earL">
+            <path fill="#9a9c99" d="M 289 112 C 253 100 231 142 239 250 C 269 266 299 244 295 164 Z"/>
+            <path fill="#c99a88" opacity=".35" d="M 295 132 C 257 128 243 158 247 232 C 285 242 299 168 295 132 Z"/>
+          </g>
+          <g id="australian-earR">
+            <path fill="#9a9c99" d="M 391 112 C 427 100 449 142 441 250 C 411 266 381 244 385 164 Z"/>
+            <path fill="#c99a88" opacity=".35" d="M 385 132 C 423 128 437 158 433 232 C 395 242 381 168 385 132 Z"/>
+          </g>
+          <g clip-path="url(#australian-headClip)">
+            <path fill="#555b5d" opacity=".5" d="M 240 130 C 280 96 400 96 440 130 C 410 112 370 108 340 108 C 310 108 270 112 240 130 Z"/>
+            <path fill="#f4f0e7" d="M 333 92 C 338 88 342 88 347 92 C 354 130 360 178 366 222 C 370 252 358 286 340 292 C 322 286 310 252 314 222 C 320 178 326 130 333 92 Z"/>
+          </g>
+          <ellipse cx="340" cy="252" rx="46" ry="34" fill="#f4f0e7"/>
+          <path d="M 329 244 Q 340 236 351 244 Q 354 254 340 258 Q 326 254 329 244 Z" fill="#2e2b27"/>
+          <path d="M 340 258 L 340 268 M 340 268 Q 330 274 324 267 M 340 268 Q 350 274 356 267" stroke="#4a4038" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".85"/>
+          <g id="australian-eyeL">
+            <ellipse cx="288" cy="200" rx="18" ry="15" fill="#c08a3e"/>
+            <g id="australian-pupilL"><ellipse cx="288" cy="200" rx="8" ry="11" fill="#161411"/></g>
+            <g id="australian-glintL"><circle cx="282" cy="194" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g id="australian-eyeR">
+            <ellipse cx="392" cy="200" rx="18" ry="15" fill="#c08a3e"/>
+            <g id="australian-pupilR"><ellipse cx="392" cy="200" rx="8" ry="11" fill="#161411"/></g>
+            <g id="australian-glintR"><circle cx="386" cy="194" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g stroke="#dcd6c8" stroke-width="1.9" fill="none" stroke-linecap="round" opacity=".75">
+            <path d="M 304 242 L 258 234 M 304 250 L 252 250 M 304 258 L 258 266"/>
+            <path d="M 376 242 L 422 234 M 376 250 L 428 250 M 376 258 L 422 266"/>
+          </g>
+        </g>
+      </g>
+      </g>
+      <g id="australian-zzz" opacity="0">
+        <g fill="#5a6670" font-family="Segoe UI, sans-serif" font-weight="700">
+          <text x="318" y="102" font-size="12">z</text>
+          <text x="336" y="84" font-size="16">Z</text>
+          <text x="356" y="62" font-size="20">Z</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  </div>
+
+  <!-- 德牧：尖立耳、长吻、黑褐背部、轮廓鲜明 -->
+  <div id="pet-germanshepherd" class="pet-stage" style="display:none">
+  <svg viewBox="0 0 380 500" xmlns="http://www.w3.org/2000/svg">
+    <g id="germanshepherd-props">
+      <g id="germanshepherd-keyboard"></g>
+      <g id="germanshepherd-mouse"></g>
+    </g>
+    <defs>
+      <clipPath id="germanshepherd-bodyClip"><path d="M 340.0 225.0 C 412.0 225.0 458.0 271.2 468.0 346.0 C 480.0 387.8 488.0 427.4 480.0 467.0 C 474.0 500.0 456.0 524.2 434.0 539.6 C 418.0 550.6 400.0 555.0 380.0 555.0 C 358.0 557.2 322.0 557.2 300.0 555.0 C 280.0 555.0 262.0 550.6 246.0 539.6 C 224.0 524.2 206.0 500.0 200.0 467.0 C 192.0 427.4 200.0 387.8 212.0 346.0 C 222.0 271.2 268.0 225.0 340.0 225.0 Z"/></clipPath>
+      <clipPath id="germanshepherd-headClip"><path d="M 340 96 C 400 96 436 135 436 186 C 436 231 419 263 384 278 C 359 286 321 286 296 278 C 261 263 244 231 244 186 C 244 135 280 96 340 96 Z"/></clipPath>
+      <linearGradient id="germanshepherd-armBodyStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="458">
+        <stop offset="0" stop-color="#c08a4a" stop-opacity="0"/>
+        <stop offset="1" stop-color="#c08a4a" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="germanshepherd-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
+        <stop offset="0" stop-color="#8a7358" stop-opacity="0"/>
+        <stop offset=".2" stop-color="#8a7358" stop-opacity=".42"/>
+        <stop offset=".6" stop-color="#8a7358" stop-opacity=".68"/>
+        <stop offset=".88" stop-color="#8a7358" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#8a7358" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g id="germanshepherd-root" transform="scale(0.55)">
+      <g id="germanshepherd-rig">
+      <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
+        <g id="germanshepherd-tailg">
+          <path id="germanshepherd-tail" fill="#c08a4a" d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/>
+          <clipPath id="germanshepherd-tailClip"><path d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/></clipPath>
+          <path d="M 400 318 H 680 V 444 H 400 Z" fill="#e3c69a" opacity=".92" clip-path="url(#germanshepherd-tailClip)"/>
+        </g>
+        <g id="germanshepherd-bodyg">
+          <g id="germanshepherd-hindPaws" fill="#8a7358">
+            <ellipse cx="226" cy="514" rx="38" ry="24" transform="rotate(-58 226 514)"/>
+            <ellipse cx="454" cy="514" rx="38" ry="24" transform="rotate(58 454 514)"/>
+          </g>
+          <path id="germanshepherd-body" fill="#c08a4a" d="M 340.0 225.0 C 412.0 225.0 458.0 271.2 468.0 346.0 C 480.0 387.8 488.0 427.4 480.0 467.0 C 474.0 500.0 456.0 524.2 434.0 539.6 C 418.0 550.6 400.0 555.0 380.0 555.0 C 358.0 557.2 322.0 557.2 300.0 555.0 C 280.0 555.0 262.0 550.6 246.0 539.6 C 224.0 524.2 206.0 500.0 200.0 467.0 C 192.0 427.4 200.0 387.8 212.0 346.0 C 222.0 271.2 268.0 225.0 340.0 225.0 Z"/>
+          <path d="M 340 268 C 376 268 396 306 396 360 C 396 420 388 482 376 520 C 368 540 352 546 340 546 C 328 546 312 540 304 520 C 292 482 284 420 284 360 C 284 306 304 268 340 268 Z" fill="#e3c69a" opacity=".96"/>
+          <path fill="#8a7358" opacity=".4" d="M 226 482 C 226 432 250 404 276 414 C 296 422 302 458 298 494 C 294 524 278 540 256 536 C 236 532 226 510 226 482 Z"/>
+          <path fill="#8a7358" opacity=".4" d="M 454 482 C 454 432 430 404 404 414 C 384 422 378 458 382 494 C 386 524 402 540 424 536 C 444 532 454 510 454 482 Z"/>
+          <g clip-path="url(#germanshepherd-bodyClip)" fill="#3a322c">
+            <path d="M 340 264 C 404 264 452 292 470 340 C 482 392 480 448 466 486 C 448 470 420 462 392 470 C 372 476 356 478 340 478 C 324 478 308 476 288 470 C 260 462 232 470 214 486 C 200 448 198 392 210 340 C 228 292 276 264 340 264 Z" opacity=".92"/>
+          </g>
+          <path d="M 340 268 C 376 268 396 306 396 360 C 396 420 388 482 376 520 C 368 540 352 546 340 546 C 328 546 312 540 304 520 C 292 482 284 420 284 360 C 284 306 304 268 340 268 Z" fill="#e3c69a" opacity=".96"/>
+        </g>
+        <g id="germanshepherd-arms">
+          <g id="germanshepherd-armL">
+            <path id="germanshepherd-armL-edge" fill="none" stroke="url(#germanshepherd-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="germanshepherd-armL-body" fill="none" stroke="url(#germanshepherd-armBodyStroke)" stroke-width="40" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <g id="germanshepherd-pawL-g">
+              <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#332b24" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="germanshepherd-pawL" cx="284" cy="552" rx="27" ry="18" fill="#d8b98c"/>
+            </g>
+          </g>
+          <g id="germanshepherd-armR">
+            <path id="germanshepherd-armR-edge" fill="none" stroke="url(#germanshepherd-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="germanshepherd-armR-body" fill="none" stroke="url(#germanshepherd-armBodyStroke)" stroke-width="40" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <g id="germanshepherd-pawR-g">
+              <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#332b24" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="germanshepherd-pawR" cx="396" cy="552" rx="27" ry="18" fill="#d8b98c"/>
+            </g>
+          </g>
+        </g>
+        <g id="germanshepherd-head" transform="translate(340 190) scale(1.28) translate(-340 -190)">
+          <g id="germanshepherd-earL">
+            <path fill="#c08a4a" d="M 333 162 Q 305 104 272 52 Q 264 90 272 154 Q 296 170 333 162 Z"/>
+            <path fill="#a87258" opacity=".9" d="M 325 150 Q 295 112 280 72 Q 280 110 282 144 Z"/>
+          </g>
+          <g id="germanshepherd-earR">
+            <path fill="#c08a4a" d="M 347 162 Q 375 104 408 52 Q 416 90 408 154 Q 384 170 347 162 Z"/>
+            <path fill="#a87258" opacity=".9" d="M 355 150 Q 385 112 400 72 Q 400 110 398 144 Z"/>
+          </g>
+          <path id="germanshepherd-head-shape" fill="#c08a4a" d="M 340 96 C 400 96 436 135 436 186 C 436 231 419 263 384 278 C 359 286 321 286 296 278 C 261 263 244 231 244 186 C 244 135 280 96 340 96 Z"/>
+          <g clip-path="url(#germanshepherd-headClip)">
+            <path fill="#3a322c" d="M 340 96 C 380 96 416 116 436 150 C 420 140 394 134 370 134 C 366 160 360 184 340 200 C 320 184 314 160 310 134 C 286 134 260 140 244 150 C 264 116 300 96 340 96 Z"/>
+            <path fill="#3a322c" opacity=".85" d="M 306 206 C 318 200 328 200 340 204 C 352 200 362 200 374 206 L 380 258 C 360 272 320 272 300 258 Z"/>
+          </g>
+          <ellipse cx="340" cy="258" rx="40" ry="32" fill="#c9a273"/>
+          <path d="M 329 250 Q 340 242 351 250 Q 354 260 340 264 Q 326 260 329 250 Z" fill="#211c18"/>
+          <path d="M 340 264 L 340 274 M 340 274 Q 330 280 324 273 M 340 274 Q 350 280 356 273" stroke="#332b24" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".85"/>
+          <g id="germanshepherd-eyeL">
+            <ellipse cx="292" cy="196" rx="17" ry="14" fill="#6b4a2a"/>
+            <g id="germanshepherd-pupilL"><ellipse cx="292" cy="196" rx="8" ry="11" fill="#161411"/></g>
+            <g id="germanshepherd-glintL"><circle cx="286" cy="190" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g id="germanshepherd-eyeR">
+            <ellipse cx="388" cy="196" rx="17" ry="14" fill="#6b4a2a"/>
+            <g id="germanshepherd-pupilR"><ellipse cx="388" cy="196" rx="8" ry="11" fill="#161411"/></g>
+            <g id="germanshepherd-glintR"><circle cx="382" cy="190" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g stroke="#a89070" stroke-width="1.9" fill="none" stroke-linecap="round" opacity=".75">
+            <path d="M 304 242 L 258 234 M 304 250 L 252 250 M 304 258 L 258 266"/>
+            <path d="M 376 242 L 422 234 M 376 250 L 428 250 M 376 258 L 422 266"/>
+          </g>
+        </g>
+      </g>
+      </g>
+      <g id="germanshepherd-zzz" opacity="0">
+        <g fill="#5a6670" font-family="Segoe UI, sans-serif" font-weight="700">
+          <text x="318" y="102" font-size="12">z</text>
+          <text x="336" y="84" font-size="16">Z</text>
+          <text x="356" y="62" font-size="20">Z</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  </div>
+
+  <!-- 中华田园犬（土狗）：大黄狗、宽脸、竖耳、张嘴微笑 -->
+  <div id="pet-rural" class="pet-stage" style="display:none">
+  <svg viewBox="0 0 380 500" xmlns="http://www.w3.org/2000/svg">
+    <g id="rural-props">
+      <g id="rural-keyboard"></g>
+      <g id="rural-mouse"></g>
+    </g>
+    <defs>
+      <clipPath id="rural-bodyClip"><path d="M 340.0 250.0 C 412.0 250.0 458.0 292.0 468.0 360.0 C 480.0 398.0 488.0 434.0 480.0 470.0 C 474.0 500.0 456.0 522.0 434.0 536.0 C 418.0 546.0 400.0 550.0 380.0 550.0 C 358.0 552.0 322.0 552.0 300.0 550.0 C 280.0 550.0 262.0 546.0 246.0 536.0 C 224.0 522.0 206.0 500.0 200.0 470.0 C 192.0 434.0 200.0 398.0 212.0 360.0 C 222.0 292.0 268.0 250.0 340.0 250.0 Z"/></clipPath>
+      <clipPath id="rural-headClip"><path d="M 340 102 C 404 102 444 141 444 192 C 444 237 425 269 388 284 C 361 292 319 292 292 284 C 255 269 236 237 236 192 C 236 141 276 102 340 102 Z"/></clipPath>
+      <linearGradient id="rural-armBodyStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="458">
+        <stop offset="0" stop-color="#d7a569" stop-opacity="0"/>
+        <stop offset="1" stop-color="#d7a569" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="rural-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
+        <stop offset="0" stop-color="#efd3aa" stop-opacity="0"/>
+        <stop offset=".2" stop-color="#efd3aa" stop-opacity=".42"/>
+        <stop offset=".6" stop-color="#efd3aa" stop-opacity=".68"/>
+        <stop offset=".88" stop-color="#efd3aa" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#efd3aa" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g id="rural-root" transform="scale(0.55)">
+      <g id="rural-rig">
+      <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
+        <g id="rural-tailg">
+          <path id="rural-tail" fill="#d9a866" d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/>
+          <clipPath id="rural-tailClip"><path d="M 420.0 573.5 L 425.3 577.4 L 432.1 581.2 L 439.3 578.3 L 447.8 575.3 L 458.2 578.4 L 469.3 581.2 L 479.6 577.2 L 489.8 572.9 L 502.0 574.1 L 514.5 574.4 L 523.0 567.6 L 530.5 560.6 L 540.9 559.0 L 551.3 556.8 L 557.6 549.0 L 563.3 541.1 L 572.9 537.9 L 582.4 534.3 L 587.0 525.8 L 591.0 517.3 L 599.3 511.7 L 607.3 505.4 L 609.2 495.6 L 610.3 486.0 L 616.8 479.0 L 623.0 471.7 L 622.4 462.3 L 621.2 453.2 L 626.0 445.4 L 630.3 436.6 L 626.5 426.0 L 621.6 416.3 L 622.6 407.0 L 623.0 398.1 L 616.9 391.5 L 610.8 385.8 L 610.8 378.9 L 610.9 372.5 L 605.1 369.2 L 599.4 365.8 L 598.5 359.5 L 597.0 352.9 L 589.7 349.8 L 582.6 347.6 L 581.3 342.6 L 580.1 338.1 L 573.8 337.7 L 567.9 337.9 L 568.0 335.4 L 568.4 333.2 L 554.6 328.7 L 543.5 326.0 L 532.6 329.2 L 524.7 337.4 L 522.0 348.5 L 525.2 359.4 L 526.7 361.4 L 528.5 363.9 L 527.1 368.7 L 525.7 373.4 L 527.7 376.1 L 529.6 378.8 L 527.8 383.5 L 525.8 387.8 L 527.1 390.1 L 528.3 392.8 L 527.0 397.8 L 525.8 403.4 L 528.4 407.5 L 530.8 411.5 L 529.1 416.4 L 527.2 420.6 L 528.8 423.4 L 530.1 425.6 L 527.2 427.2 L 524.2 428.0 L 525.9 430.1 L 527.3 433.3 L 524.7 435.8 L 521.9 438.2 L 522.7 441.9 L 523.2 445.7 L 519.9 447.8 L 516.6 449.6 L 516.5 453.3 L 516.1 457.2 L 512.6 459.5 L 508.6 462.0 L 507.0 467.5 L 505.0 473.1 L 499.9 475.7 L 494.8 478.0 L 491.8 483.5 L 488.4 488.9 L 483.0 490.5 L 478.1 491.5 L 474.8 496.7 L 469.7 502.1 L 462.0 503.6 L 453.6 505.1 L 445.6 510.3 L 437.6 515.3 L 429.2 516.3 L 421.5 517.2 L 415.3 521.9 L 410.8 526.4 Z"/></clipPath>
+          <path d="M 400 318 H 680 V 444 H 400 Z" fill="#f5ead5" opacity=".92" clip-path="url(#rural-tailClip)"/>
+        </g>
+        <g id="rural-bodyg">
+          <g id="rural-hindPaws" fill="#efd3aa">
+            <ellipse cx="226" cy="514" rx="38" ry="24" transform="rotate(-58 226 514)"/>
+            <ellipse cx="454" cy="514" rx="38" ry="24" transform="rotate(58 454 514)"/>
+          </g>
+          <path id="rural-body" fill="#d9a866" d="M 340.0 250.0 C 412.0 250.0 458.0 292.0 468.0 360.0 C 480.0 398.0 488.0 434.0 480.0 470.0 C 474.0 500.0 456.0 522.0 434.0 536.0 C 418.0 546.0 400.0 550.0 380.0 550.0 C 358.0 552.0 322.0 552.0 300.0 550.0 C 280.0 550.0 262.0 546.0 246.0 536.0 C 224.0 522.0 206.0 500.0 200.0 470.0 C 192.0 434.0 200.0 398.0 212.0 360.0 C 222.0 292.0 268.0 250.0 340.0 250.0 Z"/>
+          <path d="M 340 268 C 376 268 396 306 396 360 C 396 420 388 482 376 520 C 368 540 352 546 340 546 C 328 546 312 540 304 520 C 292 482 284 420 284 360 C 284 306 304 268 340 268 Z" fill="#f5ead5" opacity=".96"/>
+          <path fill="#efd3aa" opacity=".4" d="M 226 482 C 226 432 250 404 276 414 C 296 422 302 458 298 494 C 294 524 278 540 256 536 C 236 532 226 510 226 482 Z"/>
+          <path fill="#efd3aa" opacity=".4" d="M 454 482 C 454 432 430 404 404 414 C 384 422 378 458 382 494 C 386 524 402 540 424 536 C 444 532 454 510 454 482 Z"/>
+        </g>
+        <g id="rural-arms">
+          <g id="rural-armL">
+            <path id="rural-armL-edge" fill="none" stroke="url(#rural-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="rural-armL-body" fill="none" stroke="url(#rural-armBodyStroke)" stroke-width="40" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <g id="rural-pawL-g">
+              <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#6b5136" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="rural-pawL" cx="284" cy="552" rx="27" ry="18" fill="#f5ead5"/>
+            </g>
+          </g>
+          <g id="rural-armR">
+            <path id="rural-armR-edge" fill="none" stroke="url(#rural-armEdgeStroke)" stroke-width="55" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="rural-armR-body" fill="none" stroke="url(#rural-armBodyStroke)" stroke-width="40" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <g id="rural-pawR-g">
+              <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#6b5136" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="rural-pawR" cx="396" cy="552" rx="27" ry="18" fill="#f5ead5"/>
+            </g>
+          </g>
+        </g>
+        <g id="rural-head" transform="translate(340 196) scale(1.28) translate(-340 -196)">
+          <g id="rural-earL">
+            <path fill="#d9a866" d="M 334 168 Q 306 110 272 62 Q 264 96 272 160 Q 297 176 334 168 Z"/>
+            <path fill="#dba692" opacity=".9" d="M 326 156 Q 296 118 280 82 Q 280 116 282 150 Z"/>
+          </g>
+          <g id="rural-earR">
+            <path fill="#d9a866" d="M 346 168 Q 374 110 408 62 Q 416 96 408 160 Q 383 176 346 168 Z"/>
+            <path fill="#dba692" opacity=".9" d="M 354 156 Q 384 118 400 82 Q 400 116 398 150 Z"/>
+          </g>
+          <path id="rural-head-shape" fill="#d9a866" d="M 340 102 C 404 102 444 141 444 192 C 444 237 425 269 388 284 C 361 292 319 292 292 284 C 255 269 236 237 236 192 C 236 141 276 102 340 102 Z"/>
+          <g clip-path="url(#rural-headClip)" fill="#f5ead5" opacity=".92">
+            <path d="M 340 218 C 366 218 384 238 388 264 C 392 288 376 306 340 308 C 304 306 288 288 292 264 C 296 238 314 218 340 218 Z"/>
+          </g>
+          <ellipse cx="340" cy="254" rx="46" ry="34" fill="#f0e2c8"/>
+          <path d="M 329 246 Q 340 238 351 246 Q 354 256 340 260 Q 326 256 329 246 Z" fill="#2e2823"/>
+          <path d="M 340 261 Q 326 274 314 264 M 340 261 Q 354 274 366 264" stroke="#6b5136" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>
+          <g id="rural-tongue" transform="translate(340 272) scale(1 .35)" opacity="0">
+            <path d="M -10 0 C -12 12 -10 28 0 28 C 10 28 12 12 10 0 Z" fill="#e8889b"/>
+            <path d="M 0 6 L 0 21" stroke="#d9738a" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>
+          </g>
+          <g id="rural-eyeL">
+            <ellipse cx="290" cy="200" rx="18" ry="15" fill="#5a4128"/>
+            <g id="rural-pupilL"><ellipse cx="290" cy="200" rx="8" ry="11" fill="#161411"/></g>
+            <g id="rural-glintL"><circle cx="284" cy="194" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g id="rural-eyeR">
+            <ellipse cx="390" cy="200" rx="18" ry="15" fill="#5a4128"/>
+            <g id="rural-pupilR"><ellipse cx="390" cy="200" rx="8" ry="11" fill="#161411"/></g>
+            <g id="rural-glintR"><circle cx="384" cy="194" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g stroke="#b39f82" stroke-width="1.9" fill="none" stroke-linecap="round" opacity=".75">
+            <path d="M 304 242 L 258 234 M 304 250 L 252 250 M 304 258 L 258 266"/>
+            <path d="M 376 242 L 422 234 M 376 250 L 428 250 M 376 258 L 422 266"/>
+          </g>
+        </g>
+      </g>
+      </g>
+      <g id="rural-zzz" opacity="0">
+        <g fill="#5a6670" font-family="Segoe UI, sans-serif" font-weight="700">
+          <text x="318" y="102" font-size="12">z</text>
+          <text x="336" y="84" font-size="16">Z</text>
+          <text x="356" y="62" font-size="20">Z</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  </div>
+
+  <!-- 贵宾犬：圆润毛团轮廓表达卷毛、杏色 -->
+  <div id="pet-poodle" class="pet-stage" style="display:none">
+  <svg viewBox="0 0 380 500" xmlns="http://www.w3.org/2000/svg">
+    <g id="poodle-props">
+      <g id="poodle-keyboard"></g>
+      <g id="poodle-mouse"></g>
+    </g>
+    <defs>
+      <clipPath id="poodle-bodyClip"><path d="M 340.0 255.0 C 413.4 255.0 460.4 296.2 470.6 362.8 C 482.8 400.0 491.0 435.3 482.8 470.6 C 476.7 500.0 458.3 521.6 435.9 535.3 C 419.6 545.1 401.2 549.0 380.8 549.0 C 358.4 551.0 321.6 551.0 299.2 549.0 C 278.8 549.0 260.4 545.1 244.1 535.3 C 221.7 521.6 203.3 500.0 197.2 470.6 C 189.0 435.3 197.2 400.0 209.4 362.8 C 219.6 296.2 266.6 255.0 340.0 255.0 Z"/></clipPath>
+      <clipPath id="poodle-headClip"><path d="M 340 104 C 404 104 444 143 444 194 C 444 239 425 271 388 286 C 361 294 319 294 292 286 C 255 271 236 239 236 194 C 236 143 276 104 340 104 Z"/></clipPath>
+      <linearGradient id="poodle-armBodyStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="458">
+        <stop offset="0" stop-color="#d99b5c" stop-opacity="0"/>
+        <stop offset="1" stop-color="#d99b5c" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="poodle-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
+        <stop offset="0" stop-color="#f0c99c" stop-opacity="0"/>
+        <stop offset=".2" stop-color="#f0c99c" stop-opacity=".42"/>
+        <stop offset=".6" stop-color="#f0c99c" stop-opacity=".68"/>
+        <stop offset=".88" stop-color="#f0c99c" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#f0c99c" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g id="poodle-root" transform="scale(0.55)">
+      <g id="poodle-rig">
+      <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
+        <g id="poodle-tailg">
+          <path id="poodle-tail" d="M 452 492 C 514 500 552 468 548 426" fill="none" stroke="#d99b5c" stroke-width="24" stroke-linecap="round"/>
+        </g>
+        <g id="poodle-bodyg">
+          <g fill="#d99b5c" opacity=".6">
+            <circle cx="408" cy="458" r="14"/>
+            <circle cx="390" cy="407" r="12"/>
+            <circle cx="326" cy="451" r="16"/>
+            <circle cx="312" cy="436" r="18"/>
+            <circle cx="268" cy="367" r="11"/>
+            <circle cx="413" cy="504" r="12"/>
+            <circle cx="258" cy="441" r="18"/>
+            <circle cx="253" cy="319" r="13"/>
+            <circle cx="462" cy="353" r="12"/>
+            <circle cx="396" cy="473" r="19"/>
+            <circle cx="434" cy="429" r="17"/>
+            <circle cx="244" cy="484" r="13"/>
+            <circle cx="337" cy="426" r="13"/>
+            <circle cx="247" cy="369" r="18"/>
+            <circle cx="312" cy="472" r="18"/>
+            <circle cx="404" cy="377" r="17"/>
+            <circle cx="381" cy="383" r="12"/>
+            <circle cx="270" cy="458" r="14"/>
+            <circle cx="308" cy="399" r="13"/>
+            <circle cx="276" cy="391" r="16"/>
+            <circle cx="300" cy="313" r="11"/>
+            <circle cx="318" cy="314" r="12"/>
+            <circle cx="263" cy="380" r="17"/>
+            <circle cx="251" cy="491" r="19"/>
+            <circle cx="311" cy="483" r="16"/>
+            <circle cx="257" cy="516" r="13"/>
+            <circle cx="433" cy="498" r="18"/>
+            <circle cx="361" cy="480" r="14"/>
+            <circle cx="303" cy="431" r="17"/>
+            <circle cx="233" cy="318" r="16"/>
+          </g>
+          <g id="poodle-hindPaws" fill="#f0c99c">
+            <ellipse cx="226" cy="514" rx="38" ry="24" transform="rotate(-58 226 514)"/>
+            <ellipse cx="454" cy="514" rx="38" ry="24" transform="rotate(58 454 514)"/>
+          </g>
+          <path id="poodle-body" fill="#d99b5c" d="M 340.0 255.0 C 413.4 255.0 460.4 296.2 470.6 362.8 C 482.8 400.0 491.0 435.3 482.8 470.6 C 476.7 500.0 458.3 521.6 435.9 535.3 C 419.6 545.1 401.2 549.0 380.8 549.0 C 358.4 551.0 321.6 551.0 299.2 549.0 C 278.8 549.0 260.4 545.1 244.1 535.3 C 221.7 521.6 203.3 500.0 197.2 470.6 C 189.0 435.3 197.2 400.0 209.4 362.8 C 219.6 296.2 266.6 255.0 340.0 255.0 Z"/>
+          <path d="M 340 268 C 376 268 396 306 396 360 C 396 420 388 482 376 520 C 368 540 352 546 340 546 C 328 546 312 540 304 520 C 292 482 284 420 284 360 C 284 306 304 268 340 268 Z" fill="#e9b67c" opacity=".96"/>
+          <path fill="#f0c99c" opacity=".4" d="M 226 482 C 226 432 250 404 276 414 C 296 422 302 458 298 494 C 294 524 278 540 256 536 C 236 532 226 510 226 482 Z"/>
+          <path fill="#f0c99c" opacity=".4" d="M 454 482 C 454 432 430 404 404 414 C 384 422 378 458 382 494 C 386 524 402 540 424 536 C 444 532 454 510 454 482 Z"/>
+        </g>
+        <g id="poodle-arms">
+          <g id="poodle-armL">
+            <path id="poodle-armL-edge" fill="none" stroke="url(#poodle-armEdgeStroke)" stroke-width="61" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="poodle-armL-body" fill="none" stroke="url(#poodle-armBodyStroke)" stroke-width="46" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <g id="poodle-pawL-g">
+              <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#8b5e35" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="poodle-pawL" cx="284" cy="552" rx="30" ry="20" fill="#e8b87e"/>
+            </g>
+          </g>
+          <g id="poodle-armR">
+            <path id="poodle-armR-edge" fill="none" stroke="url(#poodle-armEdgeStroke)" stroke-width="61" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="poodle-armR-body" fill="none" stroke="url(#poodle-armBodyStroke)" stroke-width="46" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <g id="poodle-pawR-g">
+              <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#8b5e35" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="poodle-pawR" cx="396" cy="552" rx="30" ry="20" fill="#e8b87e"/>
+            </g>
+          </g>
+        </g>
+        <g id="poodle-head" transform="translate(340 198) scale(1.28) translate(-340 -198)">
+          <g id="poodle-earL">
+            <ellipse cx="278" cy="132" rx="50" ry="60" fill="#d99b5c"/>
+            <ellipse cx="284" cy="138" rx="32" ry="41" fill="#e5b38d" opacity=".42"/>
+          </g>
+          <g id="poodle-earR">
+            <ellipse cx="402" cy="132" rx="50" ry="60" fill="#d99b5c"/>
+            <ellipse cx="396" cy="138" rx="32" ry="41" fill="#e5b38d" opacity=".42"/>
+          </g>
+          <path id="poodle-head-shape" fill="#d99b5c" d="M 340 104 C 404 104 444 143 444 194 C 444 239 425 271 388 286 C 361 294 319 294 292 286 C 255 271 236 239 236 194 C 236 143 276 104 340 104 Z"/>
+          <g fill="#d99b5c" opacity=".65">
+            <circle cx="258" cy="138" r="28"/>
+            <circle cx="422" cy="138" r="28"/>
+            <circle cx="250" cy="186" r="22"/>
+            <circle cx="430" cy="186" r="22"/>
+            <circle cx="340" cy="100" r="34"/>
+            <circle cx="292" cy="112" r="24"/>
+            <circle cx="388" cy="112" r="24"/>
+          </g>
+          <ellipse cx="340" cy="252" rx="46" ry="34" fill="#eac294"/>
+          <path d="M 329 244 Q 340 236 351 244 Q 354 254 340 258 Q 326 254 329 244 Z" fill="#33271f"/>
+          <path d="M 340 259 Q 326 272 314 262 M 340 259 Q 354 272 366 262" stroke="#8b5e35" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>
+          <g id="poodle-tongue" transform="translate(340 270) scale(1 .35)" opacity="0">
+            <path d="M -10 0 C -12 12 -10 28 0 28 C 10 28 12 12 10 0 Z" fill="#e8889b"/>
+            <path d="M 0 6 L 0 21" stroke="#d9738a" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>
+          </g>
+          <g id="poodle-eyeL">
+            <ellipse cx="290" cy="204" rx="19" ry="17" fill="#3a2a1e"/>
+            <g id="poodle-pupilL"><ellipse cx="290" cy="204" rx="9" ry="12" fill="#161411"/></g>
+            <g id="poodle-glintL"><circle cx="284" cy="198" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g id="poodle-eyeR">
+            <ellipse cx="390" cy="204" rx="19" ry="17" fill="#3a2a1e"/>
+            <g id="poodle-pupilR"><ellipse cx="390" cy="204" rx="9" ry="12" fill="#161411"/></g>
+            <g id="poodle-glintR"><circle cx="384" cy="198" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+        </g>
+      </g>
+      </g>
+      <g id="poodle-zzz" opacity="0">
+        <g fill="#5a6670" font-family="Segoe UI, sans-serif" font-weight="700">
+          <text x="318" y="102" font-size="12">z</text>
+          <text x="336" y="84" font-size="16">Z</text>
+          <text x="356" y="62" font-size="20">Z</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  </div>
+
+  <!-- 比熊犬：全身棉花糖一样的白色轮廓、微笑吐舌 -->
+  <div id="pet-bichon" class="pet-stage" style="display:none">
+  <svg viewBox="0 0 380 500" xmlns="http://www.w3.org/2000/svg">
+    <g id="bichon-props">
+      <g id="bichon-keyboard"></g>
+      <g id="bichon-mouse"></g>
+    </g>
+    <defs>
+      <clipPath id="bichon-bodyClip"><path d="M 340.0 250.0 C 417.8 250.0 467.4 292.0 478.2 360.0 C 491.2 398.0 499.8 434.0 491.2 470.0 C 484.7 500.0 465.3 522.0 441.5 536.0 C 424.2 546.0 404.8 550.0 383.2 550.0 C 359.4 552.0 320.6 552.0 296.8 550.0 C 275.2 550.0 255.8 546.0 238.5 536.0 C 214.7 522.0 195.3 500.0 188.8 470.0 C 180.2 434.0 188.8 398.0 201.8 360.0 C 212.6 292.0 262.2 250.0 340.0 250.0 Z"/></clipPath>
+      <clipPath id="bichon-headClip"><path d="M 340 98 C 408 98 450 139 450 192 C 450 239 430 272 391 288 C 362 296 318 296 289 288 C 250 272 230 239 230 192 C 230 139 272 98 340 98 Z"/></clipPath>
+      <linearGradient id="bichon-armBodyStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="458">
+        <stop offset="0" stop-color="#fbfaf7" stop-opacity="0"/>
+        <stop offset="1" stop-color="#fbfaf7" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="bichon-armEdgeStroke" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="584">
+        <stop offset="0" stop-color="#e2ddd3" stop-opacity="0"/>
+        <stop offset=".2" stop-color="#e2ddd3" stop-opacity=".42"/>
+        <stop offset=".6" stop-color="#e2ddd3" stop-opacity=".68"/>
+        <stop offset=".88" stop-color="#e2ddd3" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#e2ddd3" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g id="bichon-root" transform="scale(0.55)">
+      <g id="bichon-rig">
+      <g transform="translate(0 552) scale(1 1.22) translate(0 -552)">
+        <g id="bichon-tailg">
+          <path d="M 450 486 C 516 496 560 462 556 414" fill="none" stroke="#ece9e2" stroke-width="28" stroke-linecap="round"/>
+          <path id="bichon-tail" d="M 450 486 C 516 496 560 462 556 414" fill="none" stroke="#fcfbf8" stroke-width="25" stroke-linecap="round"/>
+        </g>
+        <g id="bichon-bodyg">
+          <g fill="#fcfbf8" opacity=".7">
+            <circle cx="335" cy="470" r="16"/>
+            <circle cx="392" cy="542" r="13"/>
+            <circle cx="406" cy="325" r="17"/>
+            <circle cx="428" cy="348" r="19"/>
+            <circle cx="389" cy="452" r="13"/>
+            <circle cx="372" cy="382" r="17"/>
+            <circle cx="380" cy="353" r="13"/>
+            <circle cx="318" cy="359" r="16"/>
+            <circle cx="441" cy="436" r="19"/>
+            <circle cx="394" cy="314" r="16"/>
+            <circle cx="429" cy="315" r="15"/>
+            <circle cx="451" cy="458" r="19"/>
+            <circle cx="227" cy="314" r="13"/>
+            <circle cx="299" cy="326" r="17"/>
+            <circle cx="453" cy="359" r="20"/>
+            <circle cx="469" cy="335" r="19"/>
+            <circle cx="420" cy="303" r="15"/>
+            <circle cx="266" cy="456" r="12"/>
+            <circle cx="338" cy="480" r="18"/>
+            <circle cx="239" cy="376" r="16"/>
+            <circle cx="402" cy="416" r="15"/>
+            <circle cx="243" cy="357" r="13"/>
+            <circle cx="247" cy="366" r="14"/>
+            <circle cx="446" cy="509" r="12"/>
+            <circle cx="252" cy="320" r="15"/>
+            <circle cx="280" cy="506" r="13"/>
+            <circle cx="327" cy="344" r="13"/>
+            <circle cx="393" cy="492" r="19"/>
+            <circle cx="437" cy="395" r="16"/>
+            <circle cx="467" cy="432" r="13"/>
+            <circle cx="298" cy="467" r="13"/>
+            <circle cx="282" cy="387" r="13"/>
+            <circle cx="245" cy="325" r="15"/>
+            <circle cx="436" cy="443" r="13"/>
+            <circle cx="258" cy="337" r="17"/>
+            <circle cx="347" cy="354" r="17"/>
+            <circle cx="213" cy="372" r="15"/>
+            <circle cx="225" cy="358" r="19"/>
+          </g>
+          <g id="bichon-hindPaws" fill="#e2ddd3">
+            <ellipse cx="226" cy="514" rx="38" ry="24" transform="rotate(-58 226 514)"/>
+            <ellipse cx="454" cy="514" rx="38" ry="24" transform="rotate(58 454 514)"/>
+          </g>
+          <path id="bichon-body" fill="#fcfbf8" d="M 340.0 250.0 C 417.8 250.0 467.4 292.0 478.2 360.0 C 491.2 398.0 499.8 434.0 491.2 470.0 C 484.7 500.0 465.3 522.0 441.5 536.0 C 424.2 546.0 404.8 550.0 383.2 550.0 C 359.4 552.0 320.6 552.0 296.8 550.0 C 275.2 550.0 255.8 546.0 238.5 536.0 C 214.7 522.0 195.3 500.0 188.8 470.0 C 180.2 434.0 188.8 398.0 201.8 360.0 C 212.6 292.0 262.2 250.0 340.0 250.0 Z"/>
+          <path d="M 340 268 C 376 268 396 306 396 360 C 396 420 388 482 376 520 C 368 540 352 546 340 546 C 328 546 312 540 304 520 C 292 482 284 420 284 360 C 284 306 304 268 340 268 Z" fill="#ffffff" opacity=".96"/>
+          <path fill="#e2ddd3" opacity=".4" d="M 226 482 C 226 432 250 404 276 414 C 296 422 302 458 298 494 C 294 524 278 540 256 536 C 236 532 226 510 226 482 Z"/>
+          <path fill="#e2ddd3" opacity=".4" d="M 454 482 C 454 432 430 404 404 414 C 384 422 378 458 382 494 C 386 524 402 540 424 536 C 444 532 454 510 454 482 Z"/>
+        </g>
+        <g id="bichon-arms">
+          <g id="bichon-armL">
+            <path id="bichon-armL-edge" fill="none" stroke="url(#bichon-armEdgeStroke)" stroke-width="63" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <path id="bichon-armL-body" fill="none" stroke="url(#bichon-armBodyStroke)" stroke-width="48" stroke-linecap="round" d="M 274 414 Q 273.5 494.0 284 552"/>
+            <g id="bichon-pawL-g">
+              <path d="M 275 546 L 275 541 M 284 545 L 284 540 M 293 546 L 293 541" stroke="#8d8376" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="bichon-pawL" cx="284" cy="552" rx="30" ry="20" fill="#ffffff"/>
+            </g>
+          </g>
+          <g id="bichon-armR">
+            <path id="bichon-armR-edge" fill="none" stroke="url(#bichon-armEdgeStroke)" stroke-width="63" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <path id="bichon-armR-body" fill="none" stroke="url(#bichon-armBodyStroke)" stroke-width="48" stroke-linecap="round" d="M 406 414 Q 406.5 494.0 396 552"/>
+            <g id="bichon-pawR-g">
+              <path d="M 387 546 L 387 541 M 396 545 L 396 540 M 405 546 L 405 541" stroke="#8d8376" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse id="bichon-pawR" cx="396" cy="552" rx="30" ry="20" fill="#ffffff"/>
+            </g>
+          </g>
+        </g>
+        <g id="bichon-head" transform="translate(340 196) scale(1.28) translate(-340 -196)">
+          <g id="bichon-earL">
+            <ellipse cx="277" cy="134" rx="52" ry="62" fill="#fcfbf8"/>
+            <ellipse cx="283" cy="140" rx="33" ry="42" fill="#e6d2cc" opacity=".42"/>
+          </g>
+          <g id="bichon-earR">
+            <ellipse cx="403" cy="134" rx="52" ry="62" fill="#fcfbf8"/>
+            <ellipse cx="397" cy="140" rx="33" ry="42" fill="#e6d2cc" opacity=".42"/>
+          </g>
+          <path id="bichon-head-shape" fill="#fcfbf8" d="M 340 98 C 408 98 450 139 450 192 C 450 239 430 272 391 288 C 362 296 318 296 289 288 C 250 272 230 239 230 192 C 230 139 272 98 340 98 Z"/>
+          <g fill="#fcfbf8" opacity=".72">
+            <circle cx="256" cy="132" r="34"/>
+            <circle cx="424" cy="132" r="34"/>
+            <circle cx="246" cy="186" r="26"/>
+            <circle cx="434" cy="186" r="26"/>
+            <circle cx="340" cy="92" r="40"/>
+            <circle cx="288" cy="104" r="28"/>
+            <circle cx="392" cy="104" r="28"/>
+            <circle cx="304" cy="250" r="22"/>
+            <circle cx="376" cy="250" r="22"/>
+          </g>
+          <ellipse cx="340" cy="254" rx="46" ry="34" fill="#ffffff"/>
+          <path d="M 329 246 Q 340 238 351 246 Q 354 256 340 260 Q 326 256 329 246 Z" fill="#2b2521"/>
+          <path d="M 340 261 Q 326 274 314 264 M 340 261 Q 354 274 366 264" stroke="#8d8376" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>
+          <g id="bichon-tongue" transform="translate(340 272) scale(1 .35)" opacity="0">
+            <path d="M -10 0 C -12 12 -10 28 0 28 C 10 28 12 12 10 0 Z" fill="#e8889b"/>
+            <path d="M 0 6 L 0 21" stroke="#d9738a" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>
+          </g>
+          <g id="bichon-eyeL">
+            <ellipse cx="288" cy="202" rx="19" ry="17" fill="#2b2622"/>
+            <g id="bichon-pupilL"><ellipse cx="288" cy="202" rx="9" ry="12" fill="#161411"/></g>
+            <g id="bichon-glintL"><circle cx="282" cy="196" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+          <g id="bichon-eyeR">
+            <ellipse cx="392" cy="202" rx="19" ry="17" fill="#2b2622"/>
+            <g id="bichon-pupilR"><ellipse cx="392" cy="202" rx="9" ry="12" fill="#161411"/></g>
+            <g id="bichon-glintR"><circle cx="386" cy="196" r="4" fill="#ffffff" opacity=".9"/></g>
+          </g>
+        </g>
+      </g>
+      </g>
+      <g id="bichon-zzz" opacity="0">
+        <g fill="#5a6670" font-family="Segoe UI, sans-serif" font-weight="700">
+          <text x="318" y="102" font-size="12">z</text>
+          <text x="336" y="84" font-size="16">Z</text>
+          <text x="356" y="62" font-size="20">Z</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  </div>
+
+  <!-- <<< NEW-DOGS <<< -->
 
   <!-- v0.3 平台脚本（顺序敏感：共享常量 → 核心 → 服务 → 适配器 → 宿主 → 入口） -->
   <script src="src/shared/event-types.js"></script>
@@ -395,6 +2252,7 @@
   <script src="src/renderer/services/keyboard-props.js"></script>
   <script src="src/renderer/adapters/cat/cat-adapter.js"></script>
   <script src="src/renderer/adapters/corgi/corgi-adapter.js"></script>
+  <script src="src/renderer/adapters/feline/feline-adapter.js"></script>
   <script src="src/renderer/core/pet-host.js"></script>
   <script src="renderer.js"></script>
 </body>

@@ -1,0 +1,20 @@
+{
+  "manifestVersion": 1,
+  "id": "official.sphynx.default",
+  "name": { "zh-CN": "无毛猫", "zh-TW": "無毛貓", "en-US": "Sphynx", "ja": "スフィンクス", "ko": "스핑크스" },
+  "description": { "zh-CN": "一只皮肤粉粉、没有毛的桌面猫", "en-US": "A hairless desktop cat with pink skin" },
+  "version": "1.0.0",
+  "species": "cat",
+  "author": "Maorongrong",
+  "runtime": { "minVersion": "0.3.0", "adapter": "sphynx" },
+  "appearance": { "type": "svg" },
+  "animations": {
+    "idle": { "type": "native" },
+    "typing": { "type": "native" },
+    "blink": { "type": "native" },
+    "sleep": { "type": "native" },
+    "happy": { "type": "native" }
+  },
+  "behaviors": { "entry": "behaviors/default.json" },
+  "capabilities": ["keyboard.activity", "mouse.position", "mouse.interaction"]
+}

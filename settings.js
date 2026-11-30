@@ -71,29 +71,59 @@
     const base = I18N.dict['zh-CN'].t;
     return (d && d.t && d.t[key] != null) ? d.t[key] : (base[key] != null ? base[key] : key);
   }
+  function optGroup(label) {
+    const g = document.createElement('optgroup');
+    g.label = label;
+    return g;
+  }
+  // 毛色下拉按当前物种变化：猫列猫的花色/预设，狗列狗的品种（都是切换宠物），
+  // 不会再出现「切到狗以后毛色里全是猫」的问题。
   function renderFurOptions() {
     const sel = $('fur');
     const keep = sel.value;
     const names = (I18N.dict[resolveLang()] || I18N.dict['zh-CN']).fur || [];
     sel.textContent = '';
-    FURS.forEach((_, i) => {
-      const o = document.createElement('option');
-      o.value = String(i);
-      o.textContent = names[i] || String(i + 1);
-      sel.appendChild(o);
-    });
-    (s.furCustoms || []).forEach((c, i) => {
-      const o = document.createElement('option');
-      o.value = 'c' + i;
-      o.textContent = c.name || ('★ ' + (i + 1));
-      sel.appendChild(o);
-    });
+    const breeds = petList.filter((p) => speciesOf(p) === activeSpecies);
+    if (breeds.length) {
+      const g = optGroup(T('grpBreed'));
+      breeds.forEach((p) => {
+        const o = document.createElement('option');
+        o.value = 'b:' + p.id;
+        o.textContent = p.breedName || p.name;
+        g.appendChild(o);
+      });
+      sel.appendChild(g);
+    }
+    // 只有「猫咪」本体支持自定义毛色，其它宠物是固定造型
+    if (activeSpecies === 'cat') {
+      const g = optGroup(T('grpFur'));
+      FURS.forEach((_, i) => {
+        const o = document.createElement('option');
+        o.value = String(i);
+        o.textContent = names[i] || String(i + 1);
+        g.appendChild(o);
+      });
+      sel.appendChild(g);
+      (s.furCustoms || []).forEach((c, i) => {
+        const o = document.createElement('option');
+        o.value = 'c' + i;
+        o.textContent = c.name || ('★ ' + (i + 1));
+        sel.appendChild(o);
+      });
+    }
     const oc = document.createElement('option');
     oc.value = 'custom';
     oc.textContent = T('custom');
     sel.appendChild(oc);
-    if (keep) sel.value = keep;
+    // 当前宠物是某个具体品种时，让它显示在下拉里
+    const activeId = lastPetInfo && lastPetInfo.activeId;
+    if (activeId && breeds.some((p) => p.id === activeId)) sel.value = 'b:' + activeId;
+    else if (keep && [...sel.options].some((o) => o.value === keep)) sel.value = keep;
   }
+  let lastPetInfo = null;      // 最近一次宠物列表（换语言时按新语言重画卡片）
+  let petList = [];
+  let activeSpecies = 'cat';
+  let petReady = false;        // 宠物那一区初始化完了才允许重画
   function applyLang() {
     const l = resolveLang();
     appliedLang = l;
@@ -109,6 +139,7 @@
     document.title = T('title');
     renderFurOptions();
     refreshTypingStats();
+    if (petReady && lastPetInfo) renderPetCards(lastPetInfo);
   }
 
   // ---------- 毛色下拉 ----------
@@ -152,9 +183,14 @@
       && (c.pattern || 'solid') === (s.pattern || 'solid')
       && String(c.fur2 || '') === String(s.fur2 || '')) : -1;
     furCustom.style.display = 'none';
-    if (idx >= 0) $('fur').value = String(idx);
-    else if (cIdx >= 0) $('fur').value = 'c' + cIdx;
-    else $('fur').value = 'custom';
+    // 当前选的是品种（b:）时别用颜色预设覆盖它；狗物种下没有这些预设
+    const furSel = $('fur');
+    const keepBreed = furSel.value && furSel.value.indexOf('b:') === 0;
+    if (!keepBreed) {
+      if (idx >= 0 && [...furSel.options].some((o) => o.value === String(idx))) furSel.value = String(idx);
+      else if (cIdx >= 0 && [...furSel.options].some((o) => o.value === 'c' + cIdx)) furSel.value = 'c' + cIdx;
+      else furSel.value = 'custom';
+    }
     $('pattern').value = s.pattern || 'solid';
     $('furMain').value = s.fur || '#1c1c1c';
     $('earColor').value = s.earColor || s.fur || '#1c1c1c';
@@ -163,12 +199,14 @@
     $('pawColor').value = s.pawColor || s.fur || '#1c1c1c';
     $('pupil').value = s.pupilColor || '#111111';
     $('pupilR').value = s.pupilColorR || s.pupilColor || '#111111';
-    ['whiteEdge','showKeyboard','showMouse','mouseLeft','highlight','holdKey',
+    ['whiteEdge','showSettingsHandle','showKeyboard','showMouse','mouseLeft','highlight','holdKey',
      'gameFollow','showLetters','showMuzzle','oddEyes','lock','alwaysOnTop','green','autoLaunch',
-     'privacy','showTypedLetter','privacyBadge','typingStats','lightweight'].forEach((k) => { $(k).checked = !!s[k]; });
+     'privacy','showTypedLetter','privacyBadge','typingStats','lightweight','activeKeysOnly'].forEach((k) => { $(k).checked = !!s[k]; });
     ['kbColor','kbHiColor','mouseColor','mouseHiColor'].forEach((k) => { $(k).value = s[k]; });
     $('privacyShortcut').value = s.privacyShortcut || 'Control+Alt+P';
     $('gameHint').style.display = s.gameFollow ? 'block' : 'none';
+    $('activeKeysRows').style.display = s.activeKeysOnly ? '' : 'none';
+    renderActiveKeys();
     refreshTypingStats();
   }
 
@@ -179,9 +217,65 @@
   function bindChk(id) {
     $(id).addEventListener('change', (e) => push({ [id]: e.target.checked }));
   }
-  ['whiteEdge','showKeyboard','showMouse','mouseLeft','highlight','holdKey',
+  ['whiteEdge','showSettingsHandle','showKeyboard','showMouse','mouseLeft','highlight','holdKey',
    'gameFollow','showLetters','showMuzzle','oddEyes','lock','alwaysOnTop','green','autoLaunch',
    'privacy','showTypedLetter','privacyBadge','typingStats','lightweight'].forEach(bindChk);
+  $('activeKeysOnly').addEventListener('change', (e) => {
+    $('activeKeysRows').style.display = e.target.checked ? '' : 'none';
+    push({ activeKeysOnly: e.target.checked });
+  });
+
+  // ================= 生效按键：点击输入框捕获按键，芯片可删 =================
+  function keyNameFromEvent(e) {
+    const k = e.key;
+    if (!k) return null;
+    if (k === ' ') return 'space';
+    if (k.length === 1) return k.toLowerCase();
+    if (['Control', 'Alt', 'Shift', 'Meta', 'CapsLock', 'NumLock', 'ScrollLock',
+         'Dead', 'Unidentified'].includes(k)) return null;
+    return k.toLowerCase();   // ArrowUp → arrowup、Enter → enter…
+  }
+  function renderActiveKeys() {
+    const host = $('activeKeyChips');
+    host.textContent = '';
+    const list = Array.isArray(s.activeKeys) ? s.activeKeys : [];
+    if (!list.length) {
+      const p = document.createElement('span');
+      p.className = 'hint';
+      p.setAttribute('data-i18n', 'activeKeysEmpty');
+      p.textContent = (I18N.dict[resolveLang()] || I18N.dict['zh-CN']).t.activeKeysEmpty || '';
+      host.appendChild(p);
+      return;
+    }
+    list.forEach((name) => {
+      const chip = document.createElement('span');
+      chip.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;'
+        + 'background:var(--accent-s,#eee);font-size:12px;line-height:20px';
+      const label = document.createElement('b');
+      label.textContent = name;
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.textContent = '×';
+      del.style.cssText = 'border:0;background:none;cursor:pointer;font-size:13px;line-height:1;padding:0 2px;color:inherit';
+      del.addEventListener('click', () => {
+        push({ activeKeys: list.filter((x) => x !== name) });
+        renderActiveKeys();
+      });
+      chip.appendChild(label);
+      chip.appendChild(del);
+      host.appendChild(chip);
+    });
+  }
+  $('activeKeyInput').addEventListener('keydown', (e) => {
+    e.preventDefault();
+    const name = keyNameFromEvent(e);
+    if (!name) return;
+    const list = Array.isArray(s.activeKeys) ? s.activeKeys : [];
+    if (!list.includes(name) && list.length < 16) {
+      push({ activeKeys: list.concat(name) });
+      renderActiveKeys();
+    }
+  });
   $('checkUpdate').addEventListener('click', () => window.cat.checkUpdate());
 
   function refreshTypingStats() {
@@ -224,10 +318,178 @@
     window.cat.applySettings({ catSize: v });
   });
   $('sleepMin').addEventListener('change', (e) => push({ sleepMin: Number(e.target.value) }));
+  // ---------- 宠物切换：猫 / 狗两张物种卡 + 该物种下的花色 ----------
+  // 主进程是唯一权威：这里只发请求，等 pet:active 广播回来再更新界面。
+  // 无毛猫、豹猫、布偶猫、阿比西尼亚猫都是「猫咪」这个物种下的花色，
+  // 不占独立的卡片；狗狗目前只有柯基一个花色，但走同一套子选择逻辑。
+  const PET_THUMB = {
+    cat: 'assets/pets/cat.png', corgi: 'assets/pets/corgi.png',
+    sphynx: 'assets/pets/sphynx.png', bengal: 'assets/pets/bengal.png',
+    ragdoll: 'assets/pets/ragdoll.png', abyssinian: 'assets/pets/abyssinian.png',
+    shiba: 'assets/pets/shiba.png', husky: 'assets/pets/husky.png',
+    golden: 'assets/pets/golden.png', samoyed: 'assets/pets/samoyed.png',
+    bordercollie: 'assets/pets/bordercollie.png', australian: 'assets/pets/australian.png',
+    germanshepherd: 'assets/pets/germanshepherd.png', rural: 'assets/pets/rural.png',
+    poodle: 'assets/pets/poodle.png', bichon: 'assets/pets/bichon.png'
+  };
+  const SPECIES = [
+    { key: 'cat', label: 'speciesCat' },
+    { key: 'dog', label: 'speciesDog' }
+  ];
+  let petSwitching = false;
+
+  const speciesOf = (p) => (p && p.species === 'dog' ? 'dog' : 'cat');
+  function thumbOf(id) {
+    const seg = String(id || '').split('.')[1] || '';
+    return PET_THUMB[seg] || PET_THUMB.cat;
+  }
+  function currentIn(sp) {
+    const activeId = lastPetInfo && lastPetInfo.activeId;
+    return petList.find((p) => speciesOf(p) === sp && p.id === activeId)
+      || petList.find((p) => speciesOf(p) === sp) || null;
+  }
+  function paintPetCards(activeId) {
+    const grid = $('petGrid');
+    const breeds = $('breedGrid');
+    if (grid) {
+      [...grid.children].forEach((b) => {
+        const sp = b.dataset.species;
+        const on = sp === activeSpecies;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.disabled = petSwitching;
+        const pet = currentIn(sp);
+        const pick = b.querySelector('.pick');
+        if (pick) pick.textContent = on ? T('petInUse') : T('petUse');
+        const state = b.querySelector('.pstate');
+        if (state) {
+          const breed = (pet && (pet.breedName || pet.name)) || T('petState');
+          state.textContent = breed + ' · ' + T('petState');
+        }
+        const thumb = b.querySelector('.thumb');
+        if (thumb && pet) {
+          thumb.style.backgroundImage = 'url("' + thumbOf(pet.id) + '"), '
+            + 'linear-gradient(180deg, #ffffff 0%, var(--accent-s) 190%)';
+        }
+      });
+    }
+    if (breeds) {
+      [...breeds.children].forEach((b) => {
+        const on = b.dataset.id === activeId;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.disabled = petSwitching;
+        const lab = b.querySelector('.bname');
+        if (lab) lab.textContent = (on ? '✓ ' : '') + (b.dataset.name || '');
+      });
+      // 名字放在 thumb 的 title 里由下面 render 时写入，这里只补「当前」标记
+    }
+  }
+  function renderPetCards(info) {
+    if (!info) return;
+    if (Array.isArray(info.pets)) petList = info.pets;
+    lastPetInfo = { ...info, pets: petList };
+    if (info.activeId) {
+      const p = petList.find((x) => x.id === info.activeId);
+      activeSpecies = speciesOf(p) || 'cat';
+    }
+    // 物种/花色变了，外观页的毛色下拉要跟着换（狗不再显示猫的毛色）
+    renderFurOptions();
+    const grid = $('petGrid');
+    if (grid) {
+      const sig = SPECIES.map((sp) => sp.key + ':' + T(sp.label)).join('|')
+        + '#' + T('petUse') + T('petInUse') + T('petState');
+      if (grid.dataset.sig !== sig) {
+        grid.textContent = '';
+        SPECIES.forEach((sp) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'petcard';
+          card.dataset.species = sp.key;
+          card.innerHTML = '<span class="thumb"></span>'
+            + '<span class="meta"><span class="pname"></span><span class="pstate"></span></span>'
+            + '<span class="pick"></span>';
+          card.querySelector('.pname').textContent = T(sp.label);
+          card.addEventListener('click', () => {
+            const p = currentIn(sp.key);
+            if (p) pickPet(p.id);
+          });
+          grid.appendChild(card);
+        });
+        grid.dataset.sig = sig;
+      }
+    }
+    const breeds = $('breedGrid');
+    if (breeds) {
+      const items = petList.filter((p) => speciesOf(p) === activeSpecies);
+      const sig = activeSpecies + '#' + items.map((p) => p.id + ':' + (p.breedName || p.name)).join('|')
+        + '#' + T('petInUse') + T('petUse');
+      if (breeds.dataset.sig !== sig) {
+        breeds.textContent = '';
+        items.forEach((p) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'breed-chip';
+          chip.dataset.id = p.id;
+          chip.dataset.name = p.breedName || p.name;
+          chip.title = p.name;
+          chip.innerHTML = '<span class="bthumb"></span><span class="bname"></span>';
+          const thumb = chip.querySelector('.bthumb');
+          thumb.style.backgroundImage = 'url("' + thumbOf(p.id) + '")';
+          chip.querySelector('.bname').textContent = p.breedName || p.name;
+          chip.addEventListener('click', () => pickPet(p.id));
+          breeds.appendChild(chip);
+        });
+        breeds.dataset.sig = sig;
+      }
+    }
+    if (info.activeId) paintPetCards(info.activeId);
+    else if (!petSwitching) paintPetCards(null);
+    if (info.error) {
+      petSwitching = false;
+      paintPetCards(info.activeId);
+      const failed = petList.find((p) => p.id === info.failedId);
+      toast(T('petSwitchFailed').replace('{name}', failed ? failed.name : ''));
+    }
+  }
+  function pickPet(id) {
+    if (!id || petSwitching) return;
+    const cur = document.querySelector('#breedGrid .breed-chip.on');
+    if (cur && cur.dataset.id === id) return;   // 已经是当前花色，不用再切
+    petSwitching = true;
+    [...document.querySelectorAll('#petGrid .petcard, #breedGrid .breed-chip')]
+      .forEach((b) => { b.disabled = true; });
+    toast(T('petSwitching'));
+    window.cat.switchPet(id);
+  }
+  window.cat.onPetActive((info) => {
+    // 成功切到目标 / 失败回退 / 首次推送，都会走到这里
+    if (info && info.activeId) petSwitching = false;
+    renderPetCards(info);
+  });
+  petReady = true;
+  if (window.cat.getPets) window.cat.getPets().then(renderPetCards).catch(() => {});
+
+  // ---------- 左侧分区导航 ----------
+  const pages = [...document.querySelectorAll('.page')];
+  const navItems = [...document.querySelectorAll('.navitem')];
+  function showPage(name) {
+    if (!pages.some((p) => p.dataset.page === name)) name = 'pet';
+    pages.forEach((p) => p.classList.toggle('on', p.dataset.page === name));
+    navItems.forEach((n) => n.classList.toggle('on', n.dataset.page === name));
+    const sc = $('scroll');
+    if (sc) sc.scrollTop = 0;
+  }
+  navItems.forEach((n) => n.addEventListener('click', () => showPage(n.dataset.page)));
+  showPage('pet');
+
   $('lang').addEventListener('change', (e) => {
     push({ lang: e.target.value });
     applyLang();
     syncUI();
+    // 宠物名来自 manifest 的多语言字段，语言变了要重新取一遍
+    petReady = true;
+  if (window.cat.getPets) window.cat.getPets().then(renderPetCards).catch(() => {});
   });
 
   $('uiAccent').addEventListener('input', (e) => {
@@ -256,6 +518,8 @@
   }
   $('fur').addEventListener('change', (e) => {
     const v = e.target.value;
+    // 选了某个品种：直接切换宠物（外观页与宠物页共用这一套花色）
+    if (v.indexOf('b:') === 0) { pickPet(v.slice(2)); return; }
     const names = (I18N.dict[resolveLang()] || I18N.dict['zh-CN']).fur || [];
     if (v === 'custom') { push({ furName: T('custom') }); return; }
     if (v.charAt(0) === 'c') {

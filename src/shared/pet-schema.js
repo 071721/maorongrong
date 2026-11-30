@@ -5,7 +5,10 @@
 const fs = require('fs');
 const path = require('path');
 
-const KNOWN_ADAPTERS = ['cat', 'corgi'];
+const KNOWN_ADAPTERS = ['cat', 'corgi', 'sphynx', 'bengal', 'ragdoll', 'abyssinian',
+  'shiba', 'husky', 'golden', 'samoyed', 'bordercollie', 'australian',
+  'germanshepherd', 'rural', 'poodle', 'bichon'];
+const KNOWN_SPECIES = ['cat', 'dog'];   // 卡片只分猫 / 狗，花色是物种下面的子选项
 const KNOWN_ANIMATIONS = ['idle', 'typing', 'blink', 'sleep', 'groom', 'happy', 'wheel'];
 const KNOWN_CAPABILITIES = ['keyboard.activity', 'mouse.position', 'mouse.interaction'];
 const MAX_MANIFEST_BYTES = 64 * 1024;
@@ -53,6 +56,8 @@ function validateManifest(raw, baseDir) {
   need(name, 'name 必须是多语言文本对象（如 {"zh-CN":"毛茸茸"}）');
   need(checkSemver(raw.version), 'version 必须是语义化版本（如 1.0.0）');
   need(typeof raw.author === 'string' && raw.author.length <= 80, 'author 缺失或过长');
+  const species = raw.species == null ? 'cat' : raw.species;
+  need(KNOWN_SPECIES.includes(species), `species 必须是 ${KNOWN_SPECIES.join('/')}`);
 
   const runtime = raw.runtime || {};
   need(typeof runtime.adapter === 'string' && KNOWN_ADAPTERS.includes(runtime.adapter),
@@ -99,6 +104,7 @@ function validateManifest(raw, baseDir) {
     description: checkLocalizedText(raw.description) || {},
     version: raw.version,
     author: raw.author,
+    species,
     runtime: { adapter: runtime.adapter, minVersion },
     appearance: { type: appearance.type, entry: appearance.entry || null },
     animations: Object.fromEntries(Object.entries(animations).map(([k, d]) => [k, { type: 'native' }])),
@@ -120,4 +126,4 @@ function loadManifestFile(file) {
   }
 }
 
-module.exports = { validateManifest, loadManifestFile, isSafeRelPath, KNOWN_ADAPTERS, KNOWN_CAPABILITIES };
+module.exports = { validateManifest, loadManifestFile, isSafeRelPath, KNOWN_ADAPTERS, KNOWN_CAPABILITIES, KNOWN_SPECIES };

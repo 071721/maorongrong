@@ -1,0 +1,50 @@
+{
+  "manifestVersion": 1,
+  "id": "official.husky.default",
+  "name": {
+    "zh-CN": "哈士奇",
+    "zh-TW": "哈士奇",
+    "en-US": "Husky",
+    "ja": "ハスキー",
+    "ko": "허스키"
+  },
+  "description": {
+    "zh-CN": "灰白蓝眼的桌面哈士奇",
+    "en-US": "灰白蓝眼的桌面哈士奇"
+  },
+  "version": "1.0.0",
+  "species": "dog",
+  "author": "Maorongrong",
+  "runtime": {
+    "minVersion": "0.3.0",
+    "adapter": "husky"
+  },
+  "appearance": {
+    "type": "svg"
+  },
+  "animations": {
+    "idle": {
+      "type": "native"
+    },
+    "typing": {
+      "type": "native"
+    },
+    "blink": {
+      "type": "native"
+    },
+    "sleep": {
+      "type": "native"
+    },
+    "happy": {
+      "type": "native"
+    }
+  },
+  "behaviors": {
+    "entry": "behaviors/default.json"
+  },
+  "capabilities": [
+    "keyboard.activity",
+    "mouse.position",
+    "mouse.interaction"
+  ]
+}

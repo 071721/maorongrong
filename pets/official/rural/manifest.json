@@ -1,0 +1,50 @@
+{
+  "manifestVersion": 1,
+  "id": "official.rural.default",
+  "name": {
+    "zh-CN": "中华田园犬",
+    "zh-TW": "中華田園犬",
+    "en-US": "Chinese Rural Dog",
+    "ja": "チャイナ・ラブラドール",
+    "ko": "중국 토종개"
+  },
+  "description": {
+    "zh-CN": "大黄狗，跟着你打字的桌面土狗",
+    "en-US": "大黄狗，跟着你打字的桌面土狗"
+  },
+  "version": "1.0.0",
+  "species": "dog",
+  "author": "Maorongrong",
+  "runtime": {
+    "minVersion": "0.3.0",
+    "adapter": "rural"
+  },
+  "appearance": {
+    "type": "svg"
+  },
+  "animations": {
+    "idle": {
+      "type": "native"
+    },
+    "typing": {
+      "type": "native"
+    },
+    "blink": {
+      "type": "native"
+    },
+    "sleep": {
+      "type": "native"
+    },
+    "happy": {
+      "type": "native"
+    }
+  },
+  "behaviors": {
+    "entry": "behaviors/default.json"
+  },
+  "capabilities": [
+    "keyboard.activity",
+    "mouse.position",
+    "mouse.interaction"
+  ]
+}

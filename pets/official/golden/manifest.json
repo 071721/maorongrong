@@ -1,0 +1,50 @@
+{
+  "manifestVersion": 1,
+  "id": "official.golden.default",
+  "name": {
+    "zh-CN": "金毛",
+    "zh-TW": "金毛",
+    "en-US": "Golden Retriever",
+    "ja": "ゴールデンレトリバー",
+    "ko": "골든 리트리버"
+  },
+  "description": {
+    "zh-CN": "暖金色微笑的桌面金毛",
+    "en-US": "暖金色微笑的桌面金毛"
+  },
+  "version": "1.0.0",
+  "species": "dog",
+  "author": "Maorongrong",
+  "runtime": {
+    "minVersion": "0.3.0",
+    "adapter": "golden"
+  },
+  "appearance": {
+    "type": "svg"
+  },
+  "animations": {
+    "idle": {
+      "type": "native"
+    },
+    "typing": {
+      "type": "native"
+    },
+    "blink": {
+      "type": "native"
+    },
+    "sleep": {
+      "type": "native"
+    },
+    "happy": {
+      "type": "native"
+    }
+  },
+  "behaviors": {
+    "entry": "behaviors/default.json"
+  },
+  "capabilities": [
+    "keyboard.activity",
+    "mouse.position",
+    "mouse.interaction"
+  ]
+}

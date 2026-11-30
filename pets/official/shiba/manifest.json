@@ -1,0 +1,50 @@
+{
+  "manifestVersion": 1,
+  "id": "official.shiba.default",
+  "name": {
+    "zh-CN": "柴犬",
+    "zh-TW": "柴犬",
+    "en-US": "Shiba Inu",
+    "ja": "シベリアン",
+    "ko": "시바견"
+  },
+  "description": {
+    "zh-CN": "赤柴犬，跟着你打字的桌面狗",
+    "en-US": "赤柴犬，跟着你打字的桌面狗"
+  },
+  "version": "1.0.0",
+  "species": "dog",
+  "author": "Maorongrong",
+  "runtime": {
+    "minVersion": "0.3.0",
+    "adapter": "shiba"
+  },
+  "appearance": {
+    "type": "svg"
+  },
+  "animations": {
+    "idle": {
+      "type": "native"
+    },
+    "typing": {
+      "type": "native"
+    },
+    "blink": {
+      "type": "native"
+    },
+    "sleep": {
+      "type": "native"
+    },
+    "happy": {
+      "type": "native"
+    }
+  },
+  "behaviors": {
+    "entry": "behaviors/default.json"
+  },
+  "capabilities": [
+    "keyboard.activity",
+    "mouse.position",
+    "mouse.interaction"
+  ]
+}

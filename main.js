@@ -49,6 +49,7 @@ const DEFAULT_SETTINGS = {
   opacity: 100,
   sleepMin: 5,            // 0 = 不睡
   whiteEdge: true,
+  showSettingsHandle: false, // 右上角设置齿轮入口（v0.3.6：默认关）
   showMuzzle: true,       // 嘴巴（鼻子 + 嘴）图层
   glintShow: true,        // 眼睛高光（瞳孔上的小白点）
   glintX: -100,           // 高光横向位置（百分比，夹在瞳孔内）
@@ -80,6 +81,9 @@ const DEFAULT_SETTINGS = {
   showTypedLetter: true,
   privacyBadge: true,
   privacyShortcut: 'Control+Alt+P',
+  // v0.3.6b：指定生效按键 —— 开启后只有列表里的键会触发宠物动作
+  activeKeysOnly: false,
+  activeKeys: [],
   typingStats: false,      // 打字计数（只记次数，不记内容）
   winPos: null             // 猫窗口位置 {x,y}，多显示器下按最近显示器恢复
 };
@@ -100,6 +104,20 @@ function petName(manifest) {
   if (!manifest || !manifest.name) return '?';
   return manifest.name[currentLang()] || manifest.name['zh-CN']
     || manifest.name[Object.keys(manifest.name)[0]] || '?';
+}
+// 卡片只按物种分（猫咪 / 狗狗），花色是物种下面的子选项。托盘显示成
+// 「猫咪 · 豹猫」「狗狗 · 柯基」；猫咪的默认外观还会跟着缅因猫设置走。
+const BREED_LABEL = { mainecoon: 'breedMaine' };
+function petSpecies(manifest) {
+  return manifest && manifest.species === 'dog' ? 'dog' : 'cat';
+}
+function petLabel(manifest) {
+  const sp = petSpecies(manifest);
+  const breed = petName(manifest);
+  const base = sp === 'dog' ? tr('speciesDog') : breed;
+  const extra = sp === 'dog' ? breed
+    : (manifest && manifest.id === 'official.cat.default' ? BREED_LABEL[settings.pattern] : null);
+  return extra ? base + ' · ' + tr(extra) : base;
 }
 // 主题色淡化（设置窗背景用）
 function tintHex(hex, t) {
@@ -149,6 +167,22 @@ function bumpTypeCount() {
 // 有些品种比别人高（缅因猫耳朵长），窗口上方要多留一块透明空间放耳朵。
 // 数值按 380 宽的标准档位算，其它档位等比放大。
 const HEADROOM = { mainecoon: 46 };
+// v0.3.6：向上拉长的宠物需要额外顶部空间放耳朵/头，否则会被 500px 画布裁掉。
+// v0.3.6b：拉长比例加大（狗/无毛猫 1.22）且头组放大 1.28，按宠物给余量
+//（svg overflow visible，内容超出 viewBox 也能画，但窗口得够高）。
+const PET_HEADROOM = {
+  sphynx: 86,                                   // 1.22 拉长 + 头组 1.28（大耳尖超出最多）
+  bengal: 46, abyssinian: 46,                   // 1.10 拉长
+  shiba: 60, husky: 60, golden: 60, samoyed: 60, bordercollie: 60,
+  australian: 60, germanshepherd: 60, rural: 60, poodle: 60, bichon: 60,
+};
+let petHeadroom = 0;
+function headroomOf() {
+  if (!petManager || !petManager.activeId) return 0;
+  const id = String(petManager.activeId);
+  const hit = Object.keys(PET_HEADROOM).find((s) => id.indexOf('.' + s + '.') >= 0);
+  return hit ? PET_HEADROOM[hit] : 0;
+}
 function sizeOf() {
   // 自定义大小倍率：以标准档 380×500 为基准等比缩放；老档位值作为兼容兜底
   const z = Math.max(0.6, Math.min(1.6, Number(settings.catSize || 100) / 100));
@@ -156,7 +190,7 @@ function sizeOf() {
   const baseW = settings.catSize == null ? legacy.w : 380;
   const baseH = settings.catSize == null ? legacy.h : 500;
   const w = Math.round(baseW * z);
-  const extra = HEADROOM[settings.pattern] || 0;
+  const extra = HEADROOM[settings.pattern] || petHeadroom || 0;
   const h = Math.round(baseH * z) + (extra ? Math.round(extra * w / 380) : 0);
   return { w, h, label: Math.round(z * 100) + '%' };
 }
@@ -169,10 +203,10 @@ const LANGS = ['system', 'zh-CN', 'zh-TW', 'ja', 'en', 'ko'];
 const COLOR_KEYS = ['fur', 'fur2', 'fur3', 'earColor', 'earInner', 'tailColor', 'pawColor',
   'iris', 'irisR', 'pupilColor', 'pupilColorR', 'armEdgeColor',
   'kbColor', 'kbHiColor', 'mouseColor', 'mouseHiColor', 'uiAccent'];
-const BOOL_KEYS = ['oddEyes', 'showMuzzle', 'glintShow', 'whiteEdge', 'showKeyboard', 'showMouse',
+const BOOL_KEYS = ['oddEyes', 'showMuzzle', 'glintShow', 'whiteEdge', 'showSettingsHandle', 'showKeyboard', 'showMouse',
   'mouseLeft', 'highlight', 'holdKey', 'eyeFollow', 'gameFollow', 'showLetters',
   'lock', 'alwaysOnTop', 'green', 'autoLaunch', 'privacy', 'showTypedLetter',
-  'privacyBadge', 'typingStats', 'lightweight'];
+  'privacyBadge', 'typingStats', 'lightweight', 'activeKeysOnly'];
 const NUM_KEYS = { catSize: [60, 160], opacity: [25, 100], glintX: [-100, 100],
   glintY: [-100, 100], glintSize: [30, 200], armEdge: [0, 2] };
 
@@ -191,6 +225,12 @@ const SETTING_SCHEMA = {
   sleepMin: vEnum([0, 1, 5, 10, 30]),
   furName: (v) => (typeof v === 'string' ? v.slice(0, 40) : undefined),
   privacyShortcut: (v) => (typeof v === 'string' && v.length <= 48 ? v : undefined),
+  // 生效按键列表：最多 16 个短键名（'a' / 'space' / 'arrowup'…）
+  activeKeys: (v) => {
+    if (!Array.isArray(v)) return undefined;
+    return v.filter((x) => typeof x === 'string' && x.length >= 1 && x.length <= 24)
+      .slice(0, 16);
+  },
   // 窗口位置：只接受有限范围内的整数坐标
   winPos: (v) => {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
@@ -292,7 +332,10 @@ function createSettingsWindow() {
     settingsWin.show(); settingsWin.focus(); return;
   }
   const { width, height } = screen.getPrimaryDisplay().workAreaSize;
-  const w = 430, h = 780;
+  // 卡片式布局：左边分区导航 + 右边内容，需要比原来的单列表单宽一些。
+  // 小屏（1366×768 之类）上自动收窄收矮，靠内容区滚动兜住。
+  const w = Math.min(860, Math.max(620, width - 120));
+  const h = Math.min(780, Math.max(520, height - 90));
   settingsWin = new BrowserWindow({
     width: w, height: h,
     x: Math.max(8, Math.round(width * 0.5) - Math.round(w * 0.5)),
@@ -314,6 +357,8 @@ function createSettingsWindow() {
   settingsWin.loadFile(path.join(__dirname, 'settings.html'), hash ? { hash } : undefined);
   settingsWin.webContents.on('did-finish-load', () => {
     settingsWin.webContents.send(CH.SETTINGS_DATA, settings);
+    // 设置页的「宠物」区域一打开就显示当前宠物（和托盘一致）
+    settingsWin.webContents.send(CH.PET_ACTIVE, petInfo());
   });
   settingsWin.on('closed', () => {
     settingsWin = null;
@@ -352,6 +397,8 @@ function applySettings(data) {
   if (prev.privacyShortcut !== settings.privacyShortcut) registerPrivacyShortcut();
   broadcast(settings);
   refreshTrayMenu();
+  // 品种/语言变了，宠物显示名（猫咪 · 缅因猫）也要跟着变，托盘和设置页一起刷新
+  if (prev.pattern !== settings.pattern || prev.lang !== settings.lang) broadcastPet();
 }
 
 function applyWindowSize() {
@@ -420,7 +467,7 @@ function refreshTrayMenu() {
   // 宠物切换子菜单（v0.3：内置猫咪和柯基；切换不改窗口设置）
   const pets = petManager ? petManager.list() : [];
   const petItems = pets.map((m) => ({
-    label: (petManager && petManager.activeId === m.id ? '✓ ' : '') + petName(m),
+    label: (petManager && petManager.activeId === m.id ? '✓ ' : '') + petLabel(m),
     click: () => switchPet(m.id)
   }));
   tray.setContextMenu(Menu.buildFromTemplate([
@@ -448,20 +495,46 @@ function refreshTrayMenu() {
 // 统一执行并回报最终结果（见 registerIpc 里的 PET_LOAD_RESULT 处理器）。
 let pendingPetSwitch = null;   // { prevId, newId, resent } 当前未确认的切换
 let petLoadFailRetried = null; // 启动首装失败后已重发过一次备胎，防止两个坏宠物互踢死循环
+
+// 当前宠物信息（设置窗口和托盘共用同一份数据，保证两处显示一致）
+function petInfo(extra) {
+  if (!petManager) return { activeId: null, pets: [] };
+  const pets = petManager.list().map((m) => ({
+    id: m.id, name: petLabel(m), breedName: petName(m), species: petSpecies(m)
+  }));
+  return Object.assign({ activeId: petManager.activeId, pets }, extra || {});
+}
+// 宠物状态变化广播：宠物窗口与设置窗口都收，各自刷新显示
+function broadcastPet(extra) {
+  if (!petManager) return null;          // 启动早期还没扫完宠物包，不发空列表
+  const info = petInfo(extra);
+  if (win && !win.isDestroyed()) win.webContents.send(CH.PET_ACTIVE, info);
+  if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send(CH.PET_ACTIVE, info);
+  return info;
+}
 function switchPet(id) {
-  if (!petManager) return;
+  if (!petManager) return false;
   const prevId = petManager.activeId;
   const active = petManager.setActive(id, { persist: false });
-  if (!active) return;
+  if (!active) {
+    // 未登记的 id（设置窗口传错/被篡改）：什么都不改，只回报失败
+    broadcastPet({ error: 'unknown-pet', failedId: id });
+    return false;
+  }
   pendingPetSwitch = { prevId, newId: id, resent: false };
+  // v0.3.6：拉长过的宠物多留顶部空间，避免耳朵被裁掉
+  petHeadroom = headroomOf();
+  applyWindowSize();
   if (win && !win.isDestroyed()) {
     win.webContents.send(CH.PET_LOAD, { manifest: active.manifest });
   } else {
     // 窗口不在（比如托盘切换时窗口被销毁）：没有渲染层确认，直接按成功处理
     pendingPetSwitch = null;
     petManager.saveInstalled();
+    broadcastPet();
   }
   refreshTrayMenu();
+  return true;
 }
 
 // 渲染层装载结果回报（v0.3.2 起移入 registerIpc，统一走 senderOk/guard 校验）：
@@ -510,8 +583,16 @@ function registerIpc() {
       console.warn('[ipc] 拒绝来自未知发送者的请求:', event && event.type);
       return;
     }
-    handler(event, ...args);
+    // 返回值要透传：invoke/handle 的通道（如 export-config / pet:list）靠它回结果
+    return handler(event, ...args);
   };
+
+  // 设置窗口：宠物列表（和托盘菜单同一份 PetPackageManager 数据）
+  ipcMain.handle(CH.PET_LIST, guard(() => petInfo()));
+  // 设置窗口：切换宠物——直接复用 switchPet（托盘走的就是这一套，不另立逻辑）
+  ipcMain.on(CH.PET_SWITCH, guard((_event, id) => {
+    if (typeof id === 'string') switchPet(id);
+  }));
 
   // 宠物装载结果回报（v0.3.2：同样走 guard，只有本应用窗口能报告）。
   // 只处理每次装载的最终结果；回滚已在渲染层完成，这里只负责落盘与兜底重发。
@@ -526,6 +607,7 @@ function registerIpc() {
       pendingPetSwitch = null;
       petManager.saveInstalled();
       refreshTrayMenu();
+      broadcastPet();
       return;
     }
     // 切换流程中的最终失败（id 必须是当前切换目标本人；陈旧报告直接忽略，
@@ -546,6 +628,8 @@ function registerIpc() {
           win.webContents.send(CH.PET_LOAD, { manifest: prev.manifest });
         }
       }
+      // 设置窗口据此提示切换失败（activeId 是回滚后的真实宠物）
+      broadcastPet({ error: (res && res.error) || 'load-failed', failedId: id });
       return;
     }
     // 有未决切换时，其余报告都是陈旧的（渲染层串行化后按序到达），忽略
@@ -753,6 +837,7 @@ app.whenReady().then(() => {
     app.quit();
     return;
   }
+  petHeadroom = headroomOf();
   createWindow();
   createTray();
   registerIpc();
@@ -777,6 +862,8 @@ app.whenReady().then(() => {
     // 宠物清单：渲染层 PetHost 拿到后才挂载对应 Adapter
     const active = petManager.getActive();
     if (active) win.webContents.send(CH.PET_LOAD, { manifest: active.manifest });
+    // 当前宠物（托盘、设置页共用）
+    win.webContents.send(CH.PET_ACTIVE, petInfo());
   });
   globalShortcut.register('Control+Shift+Q', () => app.quit());
   registerPrivacyShortcut();

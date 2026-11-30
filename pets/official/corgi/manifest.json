@@ -4,6 +4,7 @@
   "name": { "zh-CN": "柯基", "zh-TW": "柯基", "en-US": "Corgi", "ja": "コーギー", "ko": "코기" },
   "description": { "zh-CN": "一只跟着你打字的桌面柯基", "en-US": "A desktop corgi that follows your typing" },
   "version": "1.0.0",
+  "species": "dog",
   "author": "Maorongrong",
   "runtime": { "minVersion": "0.3.0", "adapter": "corgi" },
   "appearance": { "type": "svg" },

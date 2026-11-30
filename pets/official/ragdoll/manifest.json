@@ -1,0 +1,20 @@
+{
+  "manifestVersion": 1,
+  "id": "official.ragdoll.default",
+  "name": { "zh-CN": "布偶猫", "zh-TW": "布偶貓", "en-US": "Ragdoll", "ja": "ラグドール", "ko": "래그돌" },
+  "description": { "zh-CN": "一只重点色、蓝眼睛的长毛桌面猫", "en-US": "A long-haired desktop cat with pointed markings and blue eyes" },
+  "version": "1.0.0",
+  "species": "cat",
+  "author": "Maorongrong",
+  "runtime": { "minVersion": "0.3.0", "adapter": "ragdoll" },
+  "appearance": { "type": "svg" },
+  "animations": {
+    "idle": { "type": "native" },
+    "typing": { "type": "native" },
+    "blink": { "type": "native" },
+    "sleep": { "type": "native" },
+    "happy": { "type": "native" }
+  },
+  "behaviors": { "entry": "behaviors/default.json" },
+  "capabilities": ["keyboard.activity", "mouse.position", "mouse.interaction"]
+}

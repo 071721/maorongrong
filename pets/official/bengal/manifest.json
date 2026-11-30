@@ -1,0 +1,20 @@
+{
+  "manifestVersion": 1,
+  "id": "official.bengal.default",
+  "name": { "zh-CN": "豹猫", "zh-TW": "豹貓", "en-US": "Bengal", "ja": "ベンガル", "ko": "벵골" },
+  "description": { "zh-CN": "一只带玫瑰花斑的桌面豹猫", "en-US": "A desktop Bengal cat with rosette spots" },
+  "version": "1.0.0",
+  "species": "cat",
+  "author": "Maorongrong",
+  "runtime": { "minVersion": "0.3.0", "adapter": "bengal" },
+  "appearance": { "type": "svg" },
+  "animations": {
+    "idle": { "type": "native" },
+    "typing": { "type": "native" },
+    "blink": { "type": "native" },
+    "sleep": { "type": "native" },
+    "happy": { "type": "native" }
+  },
+  "behaviors": { "entry": "behaviors/default.json" },
+  "capabilities": ["keyboard.activity", "mouse.position", "mouse.interaction"]
+}
