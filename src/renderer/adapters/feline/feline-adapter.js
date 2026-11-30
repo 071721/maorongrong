@@ -19,11 +19,14 @@
   };
 
   // 四只猫的骨骼参数（local 坐标 = viewBox / 0.55）
+  // v0.4：四只猫开启 groom（舔毛，黑猫同款思路）；狗不开。
+  const GROOM_PAW = { L: { x: 334, y: 296 }, R: { x: 346, y: 296 } };  // 抬起的爪子落到下巴下面的胸口前
   const DEFS = {
     sphynx: {
       id: 'sphynx',
       container: 'pet-sphynx',
       p: 'sp',
+      groom: true,
       eye: { L: { cx: 288, cy: 188 }, R: { cx: 392, cy: 188 } },
       headC: { x: 340, y: 210 },
       ears: { L: { x: 274, y: 162 }, R: { x: 406, y: 162 } },
@@ -43,6 +46,7 @@
       id: 'bengal',
       container: 'pet-bengal',
       p: 'bg',
+      groom: true,
       eye: { L: { cx: 288, cy: 190 }, R: { cx: 392, cy: 190 } },
       headC: { x: 340, y: 210 },
       ears: { L: { x: 274, y: 158 }, R: { x: 406, y: 158 } },
@@ -62,6 +66,7 @@
       id: 'ragdoll',
       container: 'pet-ragdoll',
       p: 'rd',
+      groom: true,
       eye: { L: { cx: 288, cy: 188 }, R: { cx: 392, cy: 188 } },
       headC: { x: 340, y: 212 },
       ears: { L: { x: 268, y: 160 }, R: { x: 412, y: 160 } },
@@ -80,6 +85,7 @@
       id: 'abyssinian',
       container: 'pet-abyssinian',
       p: 'ab',
+      groom: true,
       eye: { L: { cx: 290, cy: 186 }, R: { cx: 390, cy: 186 } },
       headC: { x: 340, y: 208 },
       ears: { L: { x: 258, y: 152 }, R: { x: 422, y: 152 } },
@@ -223,7 +229,7 @@
         const settings = host.settings;
         const poseKey = '__' + FelineAdapter.id + 'Pose';
 
-        const T = { sleep: null, blink: null, idle: null };
+        const T = { sleep: null, blink: null, idle: null, groom: null };
         this._slots = T;
         const later = (fn, ms) => {
           const t = setTimeout(() => { this._timers.delete(t); fn(); }, ms);
@@ -250,6 +256,25 @@
         const keyMap = kp.keyMap;
         const mouseG = kp.mouseG;
         kp.build();
+
+        // 舔毛臂描边色：体色深一档（读身体 fill 算一次）
+        const bodyEl0 = $('body');
+        const groomEdgeColor = shade(bodyEl0 ? bodyEl0.getAttribute('fill') : '#cccccc', 0.8);
+
+        // 眼白/瞳孔几何（读一次）：瞳孔跟随时把位移夹在眼白椭圆内
+        const eyeGeom = {};
+        for (const side of ['L', 'R']) {
+          const g = $('eye' + side);
+          const white = g && g.querySelector('ellipse');
+          const pup = $('pupil' + side);
+          const pe = pup && pup.querySelector('ellipse');
+          eyeGeom[side] = {
+            wrx: white ? white.rx.baseVal.value : 24,
+            wry: white ? white.ry.baseVal.value : 22,
+            prx: pe ? pe.rx.baseVal.value : 7,
+            pry: pe ? pe.ry.baseVal.value : 18
+          };
+        }
 
         // ================= 骨骼 =================
         const REST = def.legs.rest;
@@ -278,6 +303,46 @@
         let earTwitch = 0, tailWag = 0, tailPhase = 0, headTiltTarget = 0, headTilt = 0;
         let headYaw = 0, headYawTarget = 0;
         let SLEEP_MS = 5 * 60 * 1000;
+
+        // ---- 舔毛（v0.4，四只猫，黑猫同款思路）----
+        // 抬爪 → 舔几下 → 放下；共通调度在下面，动作幅度按 groomAmt 包络过渡，
+        // 打断（打字/摸头/睡）走 stopGroom，过渡仍有收尾不会瞬跳。
+        let groomAmt = 0, groomPhase = 0, groomSide = 'L';
+        let groomStart = -1, groomUntil = 0, nextGroomAt = 0;
+        const groomLick = () => groomAmt * Math.max(0, Math.sin(groomPhase));
+        function canGroom() {
+          const now = performance.now();
+          return !!def.groom
+            && !body.classList.contains('sleeping')
+            && !body.classList.contains('petting')
+            && !dragging
+            && !held.L.size && !held.R.size
+            && !(mouseVisible() && now < mouseActiveUntil)
+            && groomAmt < 0.05
+            && now > nextGroomAt
+            && now - lastActivity > 10000;
+        }
+        function startGroom() {
+          if (!canGroom()) return;
+          groomSide = Math.random() < 0.5 ? 'L' : 'R';
+          groomStart = performance.now();
+          groomUntil = groomStart + 3000 + Math.random() * 1500;
+          nextGroomAt = groomUntil + 15000 + Math.random() * 15000;
+          groomPhase = 0;
+          earTwitch = 7;
+        }
+        function stopGroom() {
+          if (groomStart < 0) return;
+          groomUntil = performance.now();
+          nextGroomAt = performance.now() + 12000;
+        }
+        function scheduleGroom() {
+          clearTimeout(T.groom);
+          T.groom = setTimeout(() => {
+            if (Math.random() < 0.6) startGroom();
+            scheduleGroom();
+          }, 6000 + Math.random() * 4000);
+        }
 
         // 整只猫（身体 + 前腿 + 头）的整体倾角：歪身、睡觉松下来共用
         function rigTheta() { return lean * 0.04 - sleepAmt * 1.6; }
@@ -309,6 +374,7 @@
         function pressCode(code) {
           const k = keyMap.get(code);
           if (!k) return;
+          stopGroom();                                   // 打字优先，舔毛让位
           k.down = true;
           k.el.classList.add('down');
           const lit = settings.highlight && !settings.privacy;
@@ -367,13 +433,29 @@
           return `M ${s.x.toFixed(1)} ${s.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
         }
         function drawArm(side) {
-          const s = SHOULDER[side];
-          const p = toRigPoint(pawNow[side]);
-          const bend = side === 'L' ? -5 : 5;
-          const edge = $('arm' + side + '-edge');
-          if (edge) edge.setAttribute('d', armCenterD(s, p, bend));
+          let p = toRigPoint(pawNow[side]);
+          const grooming = def.groom && side === groomSide && groomAmt > 0.04;
+          // 舔毛：抬起的那只爪子向下巴下面的胸口移动（groomAmt 包络，收尾平滑放下）
+          if (grooming) {
+            const gp = rigPoint(GROOM_PAW[side]);
+            p = { x: p.x + (gp.x - p.x) * groomAmt,
+                  y: p.y + (gp.y - p.y) * groomAmt - groomLick() * 2 };
+          }
+          // 抬臂时手臂超出静止位渐变范围（y<394 描边透明 + 同色看不出），
+          // 换成比体色深一档的实色描边让它读得出来；放下后恢复渐变
+          const edgeEl = $('arm' + side + '-edge');
+          if (edgeEl) {
+            if (grooming) {
+              edgeEl.setAttribute('stroke', groomEdgeColor);
+              edgeEl.setAttribute('stroke-opacity', '0.9');
+            } else if (edgeEl.getAttribute('stroke') !== 'url(#' + P + '-armEdgeStroke)') {
+              edgeEl.setAttribute('stroke', 'url(#' + P + '-armEdgeStroke)');
+              edgeEl.setAttribute('stroke-opacity', '1');
+            }
+            edgeEl.setAttribute('d', armCenterD(SHOULDER[side], p, side === 'L' ? -5 : 5));
+          }
           const el = $('arm' + side + '-body');
-          if (el) el.setAttribute('d', armCenterD(s, p, bend));
+          if (el) el.setAttribute('d', armCenterD(SHOULDER[side], p, side === 'L' ? -5 : 5));
           const pawG = $('paw' + side + '-g');
           if (pawG) {
             pawG.setAttribute('transform',
@@ -393,6 +475,16 @@
           petAmt += ((happy ? 1 : 0) - petAmt) * (1 - Math.pow(0.008, dt / 1000));
           if (happy) lastActivity = now;
           if (happy || petAmt > 0.05) tailPhase += dt / 1000 * (happy ? 13 : 5);
+
+          // 舔毛包络：抬爪 340ms → 舔到收爪前 460ms 内放下
+          let groomT = 0;
+          if (def.groom && groomStart >= 0 && now < groomUntil) {
+            const t = now - groomStart, dur = groomUntil - groomStart;
+            groomT = Math.max(0, Math.min(1, Math.min(t / 340, (dur - t) / 460)));
+          }
+          groomAmt += (groomT - groomAmt) * (1 - Math.pow(0.0008, dt / 1000));
+          if (groomAmt > 0.02) groomPhase += dt / 1000 * 16.5; else groomPhase = 0;
+          const lick = def.groom ? groomLick() : 0;
 
           // 鼠标在动：身子朝那侧歪一点
           let leanT = 0;
@@ -429,10 +521,13 @@
               `translate(${px} 500) scale(1 ${(1 + breath * 0.004).toFixed(4)}) translate(${-px} -500)`);
           }
 
-          // 头：睡着往下沉、被摸往上抬一点
-          const dz = sleepAmt * 12 - petAmt * 2;
-          const dxz = petAmt * (petSide * 4) + headYaw * 10;
-          const rot = (headTilt + headYaw * 10 - sleepAmt * 12).toFixed(2);
+          // 头：睡着往下沉、被摸往上抬一点；舔毛时低头看爪子、一点一点的
+          const groomTilt = def.groom ? groomAmt * (groomSide === 'L' ? -9 : 9) : 0;
+          const groomDip = def.groom ? groomAmt * 14 + lick * 4 : 0;
+          const dz = sleepAmt * 12 - petAmt * 2 + groomDip;
+          const dxz = petAmt * (petSide * 4) + headYaw * 10
+            + (def.groom ? groomAmt * (groomSide === 'L' ? -4 : 4) : 0);
+          const rot = (headTilt + headYaw * 10 - sleepAmt * 12 + groomTilt - lick * 3).toFixed(2);
           const cx = def.headC.x, cy = def.headC.y;
           const headEl = $('head');
           if (headEl) {
@@ -441,8 +536,8 @@
               + `translate(${cx} ${cy}) rotate(${rot}) translate(${-cx} ${-cy})`);
           }
 
-          // 耳朵：平时抖一下，被摸朝外张开，睡着往后倒
-          const perk = petAmt * 5;
+          // 耳朵：平时抖一下，被摸朝外张开，睡着往后倒，舔毛时放松后倾
+          const perk = petAmt * 5 + (def.groom ? groomAmt * 5 : 0);
           const eL = $('earL'), eR = $('earR');
           if (eL) {
             eL.setAttribute('transform',
@@ -453,9 +548,13 @@
               `rotate(${(earTwitch - headYaw * 4 + perk - sleepAmt * 10).toFixed(2)} ${def.ears.R.x} ${def.ears.R.y})`);
           }
 
-          // 眼睛：眨眼 / 睡 / 被摸眯起来；瞳孔跟随
+          // 眼睛：眨眼 / 睡 / 被摸眯起来 / 舔毛眯眼；
+          // v0.4：眨眼squash压在整只眼组上，瞳孔跟随只动瞳孔+高光（黑猫同款，
+          // 不再整只眼珠在脸上跑），幅度夹在各自眼白椭圆内
           const blinking = now < blinkUntil;
-          const targetBlink = Math.max(sleeping ? 1 : 0, blinking ? 1 : 0, Math.min(1, petAmt * 0.75));
+          const groomSquint = def.groom ? groomAmt * 0.6 : 0;
+          const targetBlink = Math.max(sleeping ? 1 : 0, blinking ? 1 : 0,
+            Math.min(1, petAmt * 0.75), groomSquint);
           blink += (targetBlink - blink) * (1 - Math.pow(0.0001, dt / 400));
           let pupilTX = 0, pupilTY = 0;
           if (!sleeping) {
@@ -472,12 +571,17 @@
             const g = $('eye' + side);
             if (g) {
               g.setAttribute('transform',
-                `translate(${pupilTX.toFixed(2)} ${pupilTY.toFixed(2)}) `
-                + `translate(${e.cx} ${e.cy}) scale(1 ${(1 - blink * 0.9).toFixed(3)}) `
+                `translate(${e.cx} ${e.cy}) scale(1 ${(1 - blink * 0.9).toFixed(3)}) `
                 + `translate(${-e.cx} ${-e.cy})`);
             }
+            const G = eyeGeom[side];
+            const mx = Math.max(0, G.wrx - G.prx - 2), my = Math.max(0, G.wry - G.pry - 2);
+            const px2 = Math.max(-mx, Math.min(mx, pupilTX));
+            const py2 = Math.max(-my, Math.min(my, pupilTY));
+            const pup = $('pupil' + side);
+            if (pup) pup.setAttribute('transform', `translate(${px2.toFixed(2)} ${py2.toFixed(2)})`);
             const gl = $('glint' + side);
-            if (gl) gl.setAttribute('opacity', blink > 0.5 ? '0' : '1');
+            if (gl) gl.setAttribute('transform', `translate(${px2.toFixed(2)} ${py2.toFixed(2)})`);
           }
 
           // 前腿
@@ -498,13 +602,18 @@
               `rotate(${wag.toFixed(2)} ${TAIL.pivot.x} ${TAIL.pivot.y})`);
           }
 
-          // 舌头：开心时吐出来（金毛/萨摩耶/边牧/田园犬/贵宾/比熊）
-          if (def.tongueY != null) {
-            const tongue = $('tongue');
-            if (tongue) {
-              tongue.setAttribute('opacity', (petAmt * 0.9).toFixed(3));
+          // 舌头：舔毛时搭在抬起的爪背上（黑猫同款）；睡觉强制收回
+          const tongue = $('tongue');
+          if (tongue) {
+            const lk = (def.groom && !sleeping) ? lick : 0;
+            if (lk < 0.02) {
+              tongue.setAttribute('opacity', '0');
+            } else {
+              const gp = rigPoint(GROOM_PAW[groomSide]);
+              tongue.setAttribute('opacity', Math.min(1, lk * 3.2).toFixed(3));
               tongue.setAttribute('transform',
-                `translate(340 ${(def.tongueY + petAmt * 2).toFixed(1)}) scale(1 ${(0.35 + petAmt * 0.65).toFixed(3)})`);
+                `translate(${gp.x.toFixed(1)} ${(gp.y - 33).toFixed(1)}) `
+                + `scale(${(0.92 + lk * 0.1).toFixed(3)} ${(0.3 + lk * 0.98).toFixed(3)})`);
             }
           }
 
@@ -525,6 +634,7 @@
         // ================= 状态机 =================
         function goSleep() {
           if (settings.lock) return;
+          stopGroom();
           pressPetOff();
           body.classList.add('sleeping');
           headTiltTarget = 2;
@@ -557,6 +667,7 @@
             earTwitch = 8 + Math.random() * 8;
             tailWag = (Math.random() - 0.5) * 10;
             later(() => { headTiltTarget = 0; }, 800 + Math.random() * 600);
+            startGroom();                            // 安静待机时有机会自己舔毛
           }
           clearTimeout(T.idle);
           T.idle = setTimeout(idle, 3200 + Math.random() * 4800);
@@ -630,6 +741,7 @@
             if (!hoverPet && !pressPet && !dragging && !body.classList.contains('sleeping')
                 && performance.now() - headHoverSince > 550) {
               hoverPet = true; syncPet(); scheduleSleep();
+              stopGroom();                             // 摸头优先，舔毛让位
             }
           } else if (headHoverSince) {
             headHoverSince = 0;
@@ -650,6 +762,7 @@
           if (inGear(v.x, v.y)) { host.api.openSettings(); return; }
           if (inCat(v.x, v.y)) {
             wakeUp(); pressPet = true; syncPet(); earTwitch = 14; scheduleSleep();
+            stopGroom();                               // 用户互动优先，舔毛让位
             if (!settings.lock) {
               dragging = true;
               host.api.dragBegin(e.screenX, e.screenY);
@@ -694,12 +807,14 @@
         };
 
         applySettings();
-        scheduleSleep(); scheduleBlink(); T.idle = setTimeout(idle, 3000);
+        scheduleSleep(); scheduleBlink(); scheduleGroom(); T.idle = setTimeout(idle, 3000);
 
         // 离屏验证钩子
         window[poseKey] = {
           sleep: goSleep, wake: wakeUp,
           happy: (on) => { hoverPet = !!on; syncPet(); },
+          groom: () => { nextGroomAt = 0; lastActivity = performance.now() - 20000; startGroom(); },   // 强制舔一次（验证用）
+          groomState: () => ({ amt: groomAmt, side: groomSide, until: groomUntil }),
           state: () => ({ idleMs: performance.now() - lastActivity })
         };
         this._poseKey = poseKey;

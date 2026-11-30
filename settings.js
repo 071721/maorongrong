@@ -97,7 +97,9 @@
     // 只有「猫咪」本体支持自定义毛色，其它宠物是固定造型
     if (activeSpecies === 'cat') {
       const g = optGroup(T('grpFur'));
-      FURS.forEach((_, i) => {
+      FURS.forEach((f, i) => {
+        // v0.3.6h：缅因猫迁到「种类 / 花色」卡，不再列在毛色下拉（索引对齐保留在 FURS 里供 pickMaine 取参）
+        if (f.pattern === 'mainecoon') return;
         const o = document.createElement('option');
         o.value = String(i);
         o.textContent = names[i] || String(i + 1);

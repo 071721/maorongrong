@@ -101,6 +101,22 @@
       let headYaw = 0, headYawTarget = 0;
       let SLEEP_MS = 5 * 60 * 1000;
 
+      // ================= 狗狗共通行为（甩毛 + 吐舌形态） =================
+      // v0.4：共通逻辑在 MRRDogCommon（状态机/触发/打断/恢复），
+      // 这里只注入柯基的品种参数和部件引用，每帧取增量叠到骨骼上。
+      const dogBehavior = window.MRRDogCommon.create({
+        shake: {
+          bodyDeg: 5.2,     // 柯基身体长：摆幅要能看出「抖水」的劲
+          bodyDx: 8,
+          headDeg: 3.4, headLag: 0.55,
+          earDeg: 10, earLag: 0.95,   // 立耳软，甩得最欢
+          tailDeg: 9                     // 尾巴反相位
+        },
+        onTrigger: () => { earTwitch = 10; }   // 甩毛起手耳朵抖一下
+      });
+      this._dogBehavior = dogBehavior;
+      this._cleanup.push(() => dogBehavior.destroy());
+
       // 身体（含前腿）整体的倾斜角：歪头、睡觉松下来时都走这一个角度
       function torsoTheta() { return lean * 0.05 - sleepAmt * 1.8; }
       function torsoPoint(p) {
@@ -277,12 +293,16 @@
         if (!typingLook) headYawTarget = 0;
         headYaw += (headYawTarget - headYaw) * (1 - Math.pow(0.006, dt / 1000));
 
+        // 共通行为增量：甩毛（睡眠/打字/开心会被打断或禁止）+ 吐舌形态
+        const shake = dogBehavior.update(dt, now,
+          { sleeping, typing: typingLook, happy, petAmt });
+
         updatePawTargets();
 
-        // 身体 + 头变换
+        // 身体 + 头变换（甩毛增量叠加在歪头/睡觉姿态之上）
         const px = TORSO_PIVOT.x, py = TORSO_PIVOT.y;
-        const theta = torsoTheta();
-        const torsoT = `translate(${lean.toFixed(2)} 0) translate(${px} ${py}) `
+        const theta = torsoTheta() + shake.bodyRot;
+        const torsoT = `translate(${(lean + shake.bodyDx).toFixed(2)} 0) translate(${px} ${py}) `
           + `rotate(${theta.toFixed(2)}) translate(${-px} ${-py})`;
         $('cg-torso').setAttribute('transform', torsoT);
         // 呼吸起伏加在身体上（头不受影响）
@@ -290,19 +310,19 @@
           `translate(${px} 540) scale(1 ${(1 + breath * 0.004).toFixed(4)}) translate(${-px} -540)`);
 
         const dyH = Math.abs(headYaw) * 3 + sleepAmt * 16 + petAmt * 2 + HEAD_DROP;
-        const dxH = headYaw * 14 + petAmt * (petSide * 4);
-        const rot = (headTilt + headYaw * 12 - sleepAmt * 14).toFixed(2);
+        const dxH = headYaw * 14 + petAmt * (petSide * 4) + shake.headDx;
+        const rot = (headTilt + headYaw * 12 - sleepAmt * 14 + shake.headRot).toFixed(2);
         const cx = HEAD_CENTER.x, cy = HEAD_CENTER.y;
         const headT = `translate(${dxH.toFixed(2)} ${(dyH + breath * 0.4).toFixed(2)}) `
           + `translate(${cx} ${cy}) rotate(${rot}) translate(${-cx} ${-cy})`;
         $('cg-head').setAttribute('transform', headT);
 
-        // 耳朵：平时抖一抖，开心立起（往外张开一点），睡觉耷拉
+        // 耳朵：平时抖一抖，开心立起（往外张开一点），睡觉耷拉；甩毛时滞后摆动
         const perk = petAmt * 6;
         $('cg-earL').setAttribute('transform',
-          `rotate(${(-earTwitch - headYaw * 4 - perk + sleepAmt * 14).toFixed(2)} 262 180)`);
+          `rotate(${(-earTwitch - headYaw * 4 - perk + sleepAmt * 14 + shake.earL).toFixed(2)} 262 180)`);
         $('cg-earR').setAttribute('transform',
-          `rotate(${(earTwitch - headYaw * 4 + perk - sleepAmt * 14).toFixed(2)} 418 180)`);
+          `rotate(${(earTwitch - headYaw * 4 + perk - sleepAmt * 14 - shake.earR).toFixed(2)} 418 180)`);
 
         // 眼睛：眨眼 / 睡觉闭眼 / 开心眯眼；瞳孔跟随
         const blinking = now < blinkUntil;
@@ -342,15 +362,17 @@
           ? Math.sin(tailWagPhase) * 9 * Math.min(1, petAmt * 1.4)
           : tailWag;
         tailWag *= Math.pow(0.25, dt / 1000);
-        // v0.3.6d：尾巴改长上翘后，摇尾轴心跟着挪到新尾根
-        $('cg-tail').setAttribute('transform', `rotate(${wag.toFixed(2)} 452 524)`);
+        // v0.3.6d：尾巴改长上翘后，摇尾轴心跟着挪到新尾根；甩毛时反相位叠加
+        $('cg-tail').setAttribute('transform',
+          `rotate(${(wag + shake.tailRot).toFixed(2)} 452 524)`);
 
-        // 舌头：开心时从嘴角交汇点吐出来（跟着头一起动，不再单独补偿 HEAD_DROP）
+        // 舌头：形态由共通层给（开心伸出+喘动；睡觉强制收回）——伸出跟头一起动
         const tongue = $('cg-tongue');
         if (tongue) {
-          tongue.setAttribute('opacity', (petAmt * 0.9).toFixed(3));
+          const tOut = shake.tongueOut;
+          tongue.setAttribute('opacity', (tOut * 0.9).toFixed(3));
           tongue.setAttribute('transform',
-            `translate(340 ${(268 + petAmt * 2).toFixed(1)}) scale(1 ${(0.35 + petAmt * 0.65).toFixed(3)})`);
+            `translate(340 ${(268 + tOut * 2 + shake.tongueBob).toFixed(1)}) scale(1 ${(0.35 + tOut * 0.65).toFixed(3)})`);
         }
 
         // 鼠标道具跟漂
@@ -546,6 +568,8 @@
       window.__corgiPose = {
         sleep: goSleep, wake: wakeUp,
         happy: (on) => { hoverPet = !!on; syncPet(); },
+        shake: () => dogBehavior.trigger(performance.now()),   // 手动触发一次甩毛（验证/预览用）
+        shakeState: () => dogBehavior.state,
         state: () => ({ idleMs: performance.now() - lastActivity })
       };
     }

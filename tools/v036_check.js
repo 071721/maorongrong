@@ -168,8 +168,8 @@ app.whenReady().then(async () => {
     && (/#cg-tailClip\)"[^>]*fill="#fdfaf3"/.test(corgiFrag)
       || /fill="#fdfaf3"[^>]*clip-path="url\(#cg-tailClip\)"/.test(corgiFrag)));
 
-  check('C17: 摇尾轴心跟到新尾根 (452 524)',
-    /rotate\(\$\{wag\.toFixed\(2\)\} 452 524\)/.test(
+  check('C17: 摇尾轴心跟到新尾根 (452 524)，v0.4 起叠加甩毛增量',
+    /rotate\(\$\{\(wag \+ shake\.tailRot\)\.toFixed\(2\)\} 452 524\)/.test(
       fs.readFileSync(path.join(ROOT, 'src/renderer/adapters/corgi/corgi-adapter.js'), 'utf8')));
 
   check('C18: 缅因猫花色卡套完整预设（maineFurSet：银灰虎斑 + pawColor + armEdgeColor）',
@@ -209,6 +209,47 @@ app.whenReady().then(async () => {
     && /M 444 472 C 518 490/.test(grab('abyssinian'))
     && /pivot: \{ x: 444, y: 472 \}/.test(
       fs.readFileSync(path.join(ROOT, 'src/renderer/adapters/feline/feline-adapter.js'), 'utf8')));
+
+  // v0.4：狗狗共通行为（甩毛 + 吐舌形态）
+  const dogCommon = fs.readFileSync(path.join(ROOT, 'src/renderer/adapters/dog-common.js'), 'utf8');
+  const corgiSrc = fs.readFileSync(path.join(ROOT, 'src/renderer/adapters/corgi/corgi-adapter.js'), 'utf8');
+  const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  check('C26: dog-common 共通模块（状态机 active/recover/idle + 随机触发 + 打断恢复）',
+    /state = 'active'/.test(dogCommon) && /state = 'recover'/.test(dogCommon)
+    && /function interrupt\(/.test(dogCommon) && /minGapMs/.test(dogCommon)
+    && /sleeping\|\|typing\|\|happy|sleeping \|\| typing \|\| happy/.test(dogCommon));
+  check('C27: dog-common 不依赖柯基专属 ID（无 $\/getElementById 直接取 cg-* 部件）',
+    !/\$\('cg-|getElementById\('cg-/.test(dogCommon));
+  check('C28: 柯基接入共通行为（MRRDogCommon.create 注入参数；增量叠加 body/head/ear/tail）',
+    /MRRDogCommon\.create\(/.test(corgiSrc)
+    && /shake\.bodyRot/.test(corgiSrc) && /shake\.headRot/.test(corgiSrc)
+    && /shake\.earL/.test(corgiSrc) && /shake\.tailRot/.test(corgiSrc)
+    && /shake\.tongueOut/.test(corgiSrc));
+  check('C29: 睡眠强制收舌停喘（dog-common tongueOut 睡眠归零）+ 加载顺序（dog-common 在 corgi 适配器之前）',
+    /if \(ctx\.sleeping\) return 0;/.test(dogCommon)
+    && indexHtml.indexOf('dog-common.js') < indexHtml.indexOf('corgi-adapter.js')
+    && indexHtml.includes('src/renderer/adapters/dog-common.js'));
+
+  // v0.4 补：四只新猫对齐黑猫行为（瞳孔跟随 / 舔毛 / 键鼠绑定复核）
+  const felineSrc = fs.readFileSync(path.join(ROOT, 'src/renderer/adapters/feline/feline-adapter.js'), 'utf8');
+  const catsHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  check('C30: 四猫瞳孔跟随只动瞳孔+高光（pupilL/R 平移，眼组只做眨眼 squash，位移夹在眼白内）',
+    /const pup = \$\('pupil' \+ side\);/.test(felineSrc)
+    && /pup\.setAttribute\('transform', `translate\(\$\{px2/.test(felineSrc)
+    && !/translate\(\$\{pupilTX\.toFixed\(2\)\} \$\{pupilTY\.toFixed\(2\)\}\) `\n?\s*\+ `translate\(\$\{e\.cx/.test(felineSrc)
+    && /const mx = Math\.max\(0, G\.wrx - G\.prx - 2\)/.test(felineSrc));
+  check('C31: 四猫开启舔毛（DEFS groom:true ×4 + GROOM_PAW + 抬臂实色描边 + 打断挂到打字/摸头/睡眠）',
+    (felineSrc.match(/groom: true/g) || []).length === 4
+    && /GROOM_PAW = \{ L: \{ x: 334, y: 296 \}/.test(felineSrc)
+    && /groomEdgeColor/.test(felineSrc)
+    && /stopGroom\(\);\s*\/\/ 打字优先/.test(felineSrc)
+    && /function startGroom\(\)/.test(felineSrc) && /function scheduleGroom\(\)/.test(felineSrc)
+    && /scheduleSleep\(\); scheduleBlink\(\); scheduleGroom\(\);/.test(felineSrc));
+  check('C32: 四猫有舔毛舌头部件（sp/bg/rd/ab-tongue）+ 缅因猫不再列在毛色下拉（种类卡保留）',
+    /\b(sp|bg|rd|ab)-tongue"/.test(catsHtml)
+    && (catsHtml.match(/id="(sp|bg|rd|ab)-tongue"/g) || []).length === 4
+    && /if \(f\.pattern === 'mainecoon'\) return;/.test(
+      fs.readFileSync(path.join(ROOT, 'settings.js'), 'utf8')));
 
   check('C22: 立耳降 1/3 后画布余量收紧（main.js PET_HEADROOM 狗 70，预览/缩略图脚本同步）',
     /shiba: 70, husky: 70/.test(fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8'))

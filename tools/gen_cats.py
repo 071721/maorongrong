@@ -104,8 +104,16 @@ def stage_open(p, title_note, defs=None, stage=None, stretch=1.0):
     return out
 
 
-def stage_close(p, zzz_y, stretch=1.0):
+def stage_close(p, zzz_y, stretch=1.0, tongue=False):
     out = []
+    if tongue:
+        # 舔毛时伸出的舌头：画在 rig 最上层（不在头组里，位置由 JS 按抬起的爪子算，
+        # 永远搭在爪背上——黑猫同款思路）。在 stretch 包裹内，坐标与手臂同一空间。
+        out.append('      <!-- 舔毛舌头：JS 控制位置/透明度 -->')
+        out.append(f'      <g id="{p}-tongue" transform="translate(340 250)" opacity="0">')
+        out.append('        <path d="M -7 1 C -11 13 -6 27 0 27 C 6 27 11 13 7 1 Z" fill="#e8889b"/>')
+        out.append('        <path d="M 0 7 L 0 20" stroke="#d9738a" stroke-width="1.3" stroke-linecap="round" opacity=".7"/>')
+        out.append('      </g>')
     if stretch != 1.0:
         out.append('      </g>')   # stretch wrapper
     out.append('      </g>')   # rig
@@ -353,7 +361,7 @@ def sphynx_block():
     out.append('            <path d="M 380 236 L 430 228 M 380 244 L 434 246 M 380 252 L 428 262"/>')
     out.append('          </g>')
     out.append('        </g>')
-    out.extend(stage_close(p, 60, SP['stretch']))
+    out.extend(stage_close(p, 60, SP['stretch'], tongue=True))
     return out
 
 
@@ -544,7 +552,7 @@ def bengal_block():
     out.append('            <path d="M 384 234 L 436 226 M 384 244 L 440 246 M 384 254 L 434 266"/>')
     out.append('          </g>')
     out.append('        </g>')
-    out.extend(stage_close(p, 60, BG['stretch']))
+    out.extend(stage_close(p, 60, BG['stretch'], tongue=True))
     return out
 
 
@@ -678,7 +686,7 @@ def ragdoll_block():
     out.append('            <path d="M 382 236 L 434 228 M 382 244 L 438 246 M 382 252 L 432 262"/>')
     out.append('          </g>')
     out.append('        </g>')
-    out.extend(stage_close(p, 60))
+    out.extend(stage_close(p, 60, tongue=True))
     return out
 
 
@@ -827,7 +835,7 @@ def abyssinian_block():
     out.append('            <path d="M 380 234 L 428 226 M 380 242 L 432 244 M 380 250 L 426 260"/>')
     out.append('          </g>')
     out.append('        </g>')
-    out.extend(stage_close(p, 60, AB['stretch']))
+    out.extend(stage_close(p, 60, AB['stretch'], tongue=True))
     return out
 
 
