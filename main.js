@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, screen, Menu, Tray, globalShortcut, dialog, shell, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, Menu, Tray, globalShortcut, dialog, shell, nativeImage, clipboard } = require('electron');
 const https = require('https');
 const path = require('path');
 const fs = require('fs');
@@ -215,6 +215,8 @@ const SETTING_SCHEMA = {
   sleepMin: vEnum([0, 1, 5, 10, 30]),
   furName: (v) => (typeof v === 'string' ? v.slice(0, 40) : undefined),
   privacyShortcut: (v) => (typeof v === 'string' && v.length <= 48 ? v : undefined),
+  // 关于页已读版本（版本号最多几十字符）
+  lastSeenVersion: (v) => (typeof v === 'string' && v.length <= 32 ? v : undefined),
   // 生效按键列表：最多 16 个短键名（'a' / 'space' / 'arrowup'…）
   activeKeys: (v) => {
     if (!Array.isArray(v)) return undefined;
@@ -334,7 +336,8 @@ function createSettingsWindow() {
     transparent: false,
     alwaysOnTop: true,
     skipTaskbar: true,
-    resizable: false,
+    // 自绘标题栏也允许拖边缘缩放；给最小尺寸，避免内容区挤成一条线。
+    resizable: true, minWidth: 560, minHeight: 460,
     backgroundColor: tintHex(settings.uiAccent, 0.945),
     webPreferences: {
       preload: path.join(__dirname, 'settings-preload.js'),
@@ -350,6 +353,18 @@ function createSettingsWindow() {
     // 设置页的「宠物」区域一打开就显示当前宠物（和托盘一致）
     settingsWin.webContents.send(CH.PET_ACTIVE, petInfo());
   });
+  // 最大化/还原状态同步给标题栏按钮（图标和提示跟着变）
+  const sendWinState = () => {
+    if (settingsWin && !settingsWin.isDestroyed()) {
+      settingsWin.webContents.send(CH.SETTINGS_WIN_STATE, {
+        maximized: settingsWin.isMaximized(), minimized: settingsWin.isMinimized()
+      });
+    }
+  };
+  settingsWin.on('maximize', sendWinState);
+  settingsWin.on('unmaximize', sendWinState);
+  settingsWin.on('minimize', sendWinState);
+  settingsWin.on('restore', sendWinState);
   settingsWin.on('closed', () => {
     settingsWin = null;
     // P0-1：设置窗口关闭后同步清空 InputManager 里的引用，别让它拿着已销毁窗口的旧引用。
@@ -704,6 +719,20 @@ function registerIpc() {
   }));
 
   ipcMain.on(CH.DRAG_SETTINGS, guard(() => { if (input) input.beginSettingsDrag(); }));
+  ipcMain.on(CH.MIN_SETTINGS, guard(() => {
+    if (settingsWin && !settingsWin.isDestroyed()) settingsWin.minimize();
+  }));
+  ipcMain.on(CH.TOGGLE_MAX_SETTINGS, guard(() => {
+    if (!settingsWin || settingsWin.isDestroyed()) return;
+    if (settingsWin.isMaximized()) settingsWin.unmaximize(); else settingsWin.maximize();
+  }));
+  ipcMain.on(CH.MARK_UPDATE_SEEN, guard((_e, version) => {
+    const v = String(version || '').slice(0, 32);
+    if (v && settings.lastSeenVersion !== v) {
+      saveSettings({ lastSeenVersion: v });
+      broadcast(settings);
+    }
+  }));
 
   ipcMain.on(CH.CHECK_UPDATE, guard(() => checkUpdate()));
   ipcMain.on(CH.OPEN_FEEDBACK, guard(() => shell.openExternal(REPO_URL + '/issues')));
@@ -754,11 +783,30 @@ function registerIpc() {
   // 第 4 条：关于页版本 + 构建指纹（源码运行 found=false → 显示开发版）
   ipcMain.handle(CH.GET_BUILD_INFO, guard(() => {
     const info = BuildInfo.readBuildInfo(__dirname);
+    const remote = latestManifest;
     return {
       version: app.getVersion(),
       sha8: info.found ? info.sha8 : '',
       kind: info.kind,
-      dev: !app.isPackaged || !info.found
+      dev: !app.isPackaged || !info.found,
+      // 关于页更新公告：只有版本确实比当前新、且没看过才算未读
+      notes: remote ? String(remote.notes || '') : '',
+      published: remote ? String(remote.published || '') : '',
+      remoteVersion: remote ? String(remote.version || '') : '',
+      unread: !!(remote && newerVersion(remote.version, app.getVersion())
+        && settings.lastSeenVersion !== remote.version)
+    };
+  }));
+  // 关于页：打开该页时才请求一次公告（不做后台定时联网），失败则用上次缓存
+  ipcMain.handle(CH.GET_UPDATE_NOTES, guard(async () => {
+    try { await fetchUpdateManifest(); } catch (_) { /* 离线时静默 */ }
+    const remote = latestManifest;
+    return {
+      notes: remote ? String(remote.notes || '') : '',
+      published: remote ? String(remote.published || '') : '',
+      remoteVersion: remote ? String(remote.version || '') : '',
+      unread: !!(remote && newerVersion(remote.version, app.getVersion())
+        && settings.lastSeenVersion !== remote.version)
     };
   }));
   // 第 5/6 条：撤销与恢复默认
@@ -786,6 +834,8 @@ const UPDATE_MANIFEST_API = 'https://api.github.com/repos/071721/maorongrong/con
 const UPDATE_MANIFEST_RAW = 'https://raw.githubusercontent.com/071721/maorongrong/main/latest.json';
 const UPDATE_TIMEOUT = 12000;
 const DOWNLOAD_TIMEOUT = 180000;
+// 最近一次拿到的发布清单：关于页显示本次更新内容/未读提示用，失败时保留旧值。
+let latestManifest = null;
 
 function httpsGetBuffer(url, redirects, timeoutMs) {
   return new Promise((resolve, reject) => {
@@ -829,10 +879,14 @@ async function fetchUpdateManifest() {
     const json = JSON.parse(buf.toString('utf8'));
     if (!json || typeof json.content !== 'string') throw new Error('contents response has no content');
     const text = Buffer.from(json.content.replace(/\s/g, ''), 'base64').toString('utf8');
-    return Verify.parseManifest(text);
+    const manifest = Verify.parseManifest(text);
+    latestManifest = manifest;
+    return manifest;
   } catch (apiErr) {
     const buf = await httpsGetBuffer(UPDATE_MANIFEST_RAW, 0, UPDATE_TIMEOUT);
-    return Verify.parseManifest(buf.toString('utf8'));
+    const manifest = Verify.parseManifest(buf.toString('utf8'));
+    latestManifest = manifest;
+    return manifest;
   }
 }
 function newerVersion(latest, current) {
@@ -859,11 +913,7 @@ function restartAndUpdate(zipPath, sha256, published) {
   const exe = path.join(appRoot, '毛茸茸.exe');
   const updater = path.join(appDir, 'src', 'main', 'updater.js');
   if (!fs.existsSync(updater) || !fs.existsSync(exe) || !fs.existsSync(zipPath)) {
-    dialog.showMessageBox({
-      type: 'warning', title: tr('checkUpdateBtn'),
-      message: tr('updateFail'), detail: 'updater or package missing',
-      buttons: [tr('aboutOk')], defaultId: 0
-    });
+    showUpdateError(tr('updateFail'), 'updater or package missing');
     return;
   }
   try {
@@ -877,11 +927,24 @@ function restartAndUpdate(zipPath, sha256, published) {
     child.unref();
     app.exit(0);
   } catch (e) {
-    dialog.showMessageBox({
+    showUpdateError(tr('updateDiskFail'), e && e.message || e);
+  }
+}
+
+// 更新失败统一出口：显示原因，并给「复制错误信息」按钮，方便直接贴给我们。
+async function showUpdateError(message, detail) {
+  const text = [String(message || ''), String(detail || '')].filter(Boolean).join('\n');
+  let choice = { response: 1 };
+  try {
+    choice = await dialog.showMessageBox({
       type: 'warning', title: tr('checkUpdateBtn'),
-      message: tr('updateDiskFail'), detail: String(e && e.message || e),
-      buttons: [tr('aboutOk')], defaultId: 0
+      message: String(message || tr('updateFail')),
+      detail: String(detail || ''),
+      buttons: [tr('updateCopyError'), tr('aboutOk')], defaultId: 1
     });
+  } catch (_) { /* 弹窗失败不影响返回结果 */ }
+  if (choice.response === 0) {
+    try { clipboard.writeText(text); } catch (_) { /* 剪贴板不可用时静默 */ }
   }
 }
 
@@ -909,11 +972,7 @@ async function checkUpdate() {
     try {
       buf = await httpsGetBuffer(Verify.downloadUrl(manifest, REPO_URL), 0, DOWNLOAD_TIMEOUT);
     } catch (e) {
-      dialog.showMessageBox({
-        type: 'warning', title: tr('checkUpdateBtn'),
-        message: tr('updateNetFail'), detail: String(e && e.message || e),
-        buttons: [tr('aboutOk')], defaultId: 0
-      });
+      await showUpdateError(tr('updateNetFail'), e && e.message || e);
       return;
     }
     // 下载完成后落到临时目录（绝不落安装目录）；写盘失败单独报磁盘原因。
@@ -925,11 +984,7 @@ async function checkUpdate() {
       try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch (e) { /* 旧残留覆盖即可 */ }
       fs.writeFileSync(tmpFile, buf);
     } catch (e) {
-      dialog.showMessageBox({
-        type: 'warning', title: tr('checkUpdateBtn'),
-        message: tr('updateDiskFail'), detail: String(e && e.message || e),
-        buttons: [tr('aboutOk')], defaultId: 0
-      });
+      await showUpdateError(tr('updateDiskFail'), e && e.message || e);
       return;
     }
 
@@ -937,14 +992,9 @@ async function checkUpdate() {
     const result = Verify.verifyBuffer(fs.readFileSync(tmpFile), manifest.assets.win64);
     if (!result.ok) {
       try { fs.unlinkSync(tmpFile); } catch (e) { /* 已尽力删除 */ }
-      dialog.showMessageBox({
-        type: 'warning', title: tr('checkUpdateBtn'),
-        message: tr('updateVerifyFail'),
-        detail: result.reason === 'sha256'
-          ? 'sha256 mismatch: expected ' + result.expected + ', got ' + result.actual
-          : 'size mismatch: expected ' + result.expected + ', got ' + result.actual,
-        buttons: [tr('aboutOk')], defaultId: 0
-      });
+      await showUpdateError(tr('updateVerifyFail'), result.reason === 'sha256'
+        ? 'sha256 mismatch: expected ' + result.expected + ', got ' + result.actual
+        : 'size mismatch: expected ' + result.expected + ', got ' + result.actual);
       return;
     }
     // 校验通过才出现「重启并更新」按钮；源码运行时只给手动路径，避免覆盖项目源码。
@@ -964,12 +1014,7 @@ async function checkUpdate() {
       shell.showItemInFolder(tmpFile);
     }
   } catch (e) {
-    dialog.showMessageBox({
-      type: 'warning', title: tr('checkUpdateBtn'),
-      message: tr('updateFail'),
-      detail: String(e && e.message || e),
-      buttons: [tr('aboutOk')], defaultId: 0
-    });
+    await showUpdateError(tr('updateFail'), e && e.message || e);
   }
 }
 

@@ -28,6 +28,10 @@ module.exports = {
   DRAG_BEGIN: 'drag-begin',
   DRAG_END: 'drag-end',
   DRAG_SETTINGS: 'drag-settings',
+  // 设置窗口：最小化 / 最大化还原（自绘标题栏窗口没有系统按钮）
+  MIN_SETTINGS: 'min-settings',
+  TOGGLE_MAX_SETTINGS: 'toggle-max-settings',
+  SETTINGS_WIN_STATE: 'settings-win-state',
   CHECK_UPDATE: 'check-update',
   OPEN_FEEDBACK: 'open-feedback',
   APP_QUIT: 'app-quit',
@@ -38,6 +42,10 @@ module.exports = {
   GET_TYPING_COUNT: 'get-typing-count',
   // 第 4 条：关于页版本号 + 包 sha256 前 8 位（源码运行显示开发版）
   GET_BUILD_INFO: 'get-build-info',
+  // 关于页看过的版本：用于「未读更新内容」提示
+  MARK_UPDATE_SEEN: 'mark-update-seen',
+  // 关于页打开时主动取一次公告（不定时联网）
+  GET_UPDATE_NOTES: 'get-update-notes',
   // 第 5/6 条：设置撤销与恢复默认
   UNDO_SETTINGS: 'undo-settings',
   RESET_SETTINGS: 'reset-settings',

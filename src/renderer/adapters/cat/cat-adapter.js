@@ -923,6 +923,8 @@
           earTwitch = 7;
         },
         stopGroom, sleep: goSleep, wake: wakeUp,
+        // 演示摸头：和真实悬停摸头走同一套 petting 状态
+        happy: (on) => { hoverPet = !!on; syncPet(); },
         state: () => ({ amt: groomAmt, start: groomStart, until: groomUntil, idleMs: performance.now() - lastActivity, can: canGroom() })
       };
     }

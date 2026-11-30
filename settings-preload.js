@@ -11,10 +11,16 @@ contextBridge.exposeInMainWorld('cat', {
   dragSettings: (x, y) => ipcRenderer.send('drag-settings', {
     x: x * (window.devicePixelRatio || 1), y: y * (window.devicePixelRatio || 1)
   }),
+  // 自绘标题栏的窗口控制
+  minSettings: () => ipcRenderer.send('min-settings'),
+  toggleMaxSettings: () => ipcRenderer.send('toggle-max-settings'),
+  onWinState: (cb) => ipcRenderer.on('settings-win-state', (_e, state) => cb(state)),
   checkUpdate: () => ipcRenderer.send('check-update'),
   openFeedback: () => ipcRenderer.send('open-feedback'),
   getTypingCount: () => ipcRenderer.invoke('get-typing-count'),
   getBuildInfo: () => ipcRenderer.invoke('get-build-info'),
+  getUpdateNotes: () => ipcRenderer.invoke('get-update-notes'),
+  markUpdateSeen: (version) => ipcRenderer.send('mark-update-seen', version),
   // 第 5/6 条：撤销与恢复默认
   undoSettings: () => ipcRenderer.invoke('undo-settings'),
   resetSettings: (keys) => ipcRenderer.invoke('reset-settings', keys),

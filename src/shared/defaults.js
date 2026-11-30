@@ -30,6 +30,8 @@
     // 窗口和启动
     lock: false, alwaysOnTop: true, green: false, autoLaunch: false,
     autoUpdate: true, lightweight: false,
+    // 关于页已看过的更新公告版本（留空表示还没看过任何版本）
+    lastSeenVersion: '',
     // 隐私
     privacy: false, showTypedLetter: true, privacyBadge: true,
     privacyShortcut: 'Control+Alt+P',

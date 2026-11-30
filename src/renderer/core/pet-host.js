@@ -142,17 +142,17 @@
       // 第 10 条：有 AnimationSource 时统一走 play()，否则兼容旧 pose 钩子。
       if (this.animationSource) {
         const name = p.kind === 'typing' ? 'typing'
-          : p.kind === 'personality' ? 'shake' : p.kind;
+          : p.kind === 'personality' ? 'shake'
+          : p.kind === 'pet' ? 'happy' : p.kind;
         this.animationSource.play(name);
         return;
       }
       if (p.kind === 'sleep' && typeof pose.sleep === 'function') pose.sleep();
-      else if ((p.kind === 'pet' || p.kind === 'personality') && typeof pose.happy === 'function') pose.happy(true);
-      else if (p.kind === 'typing' && typeof pose.groom === 'function') pose.groom();
+      else if (p.kind === 'pet' && typeof pose.happy === 'function') pose.happy(true);
+      else if (p.kind === 'typing' && typeof pose.typing === 'function') pose.typing(true);
       else if (p.kind === 'personality') {
-        // 猫/狗的甩毛钩子（有的适配器有 shake）
+        // 性格演示只在有 shake 钩子的物种上出现（当前：狗狗甩毛）
         if (typeof pose.shake === 'function') pose.shake();
-        else if (typeof pose.groom === 'function') pose.groom();
       }
     }
 

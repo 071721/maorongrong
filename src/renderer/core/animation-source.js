@@ -34,6 +34,22 @@
       this.pose = pose || null;
       this.playing = new Set();
       this.ctx = null;
+      this._typingTimers = [];
+    }
+    // 演示打字：适配器本来只在真实键盘事件到达时才有反应，这里是同一条入口的
+    // 模拟输入（不写设置、不记录按键内容），2 秒后 stop 会把模拟按键松开。
+    _sendKey(name, state) {
+      if (!this.adapter || typeof this.adapter.handleEvent !== 'function') return;
+      const T = (root && root.MRREvents && root.MRREvents.TYPE) || { KEYBOARD_ACTIVITY: 'keyboard.activity' };
+      this.adapter.handleEvent({
+        type: T.KEYBOARD_ACTIVITY,
+        payload: { name, state, hand: 'left', keyCategory: name === 'space' ? 'special' : 'letter' }
+      });
+    }
+    _clearTyping() {
+      this._typingTimers.forEach((t) => clearTimeout(t));
+      this._typingTimers = [];
+      ['a', 's', 'd', 'f', 'j', 'k', 'l', 'space'].forEach((k) => this._sendKey(k, 'up'));
     }
     load(ctx) {
       this.ctx = ctx || null;
@@ -58,15 +74,22 @@
           if (typeof p.shake === 'function') p.shake();
           else if (typeof p.groom === 'function') p.groom();
           break;
-        case 'typing':
-          // 打字是持续状态，由真实键盘事件驱动；这里只记标记，不改姿态。
+        case 'typing': {
+          // 用适配器自己的键盘入口跑一段短促输入，猫狗都能看到真实打字反应。
+          this._clearTyping();
+          ['a', 's', 'd', 'f', 'j', 'k', 'l', 'space'].forEach((key, i) => {
+            this._typingTimers.push(setTimeout(() => this._sendKey(key, 'down'), i * 170));
+            this._typingTimers.push(setTimeout(() => this._sendKey(key, 'up'), i * 170 + 110));
+          });
           break;
+        }
         default:
           break;
       }
       return true;
     }
     stop(name) {
+      if (!name || name === 'typing') this._clearTyping();
       if (!name) {
         if (this.playing.has('sleep') && this.pose && typeof this.pose.wake === 'function') this.pose.wake();
         if (this.pose && typeof this.pose.happy === 'function') this.pose.happy(false);
@@ -89,6 +112,7 @@
     }
     destroy() {
       this.stop();
+      this._clearTyping();
       this.adapter = null;
       this.pose = null;
       this.ctx = null;

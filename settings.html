@@ -39,8 +39,15 @@
   #logo i { width: 6px; height: 6px; border-radius: 50%; background: var(--on-accent); display: block; }
   #bar b { font-size: 13px; font-weight: 700; letter-spacing: .3px; }
   #bar .sp { flex: 1; }
+  .winbtn {
+    width: 26px; height: 24px; display: flex; align-items: center; justify-content: center;
+    border-radius: 6px; color: var(--txt-dim); cursor: pointer; flex: 0 0 26px;
+  }
+  .winbtn svg { width: 12px; height: 12px; stroke: currentColor; stroke-width: 1.3; fill: none;
+    stroke-linecap: round; stroke-linejoin: round; }
+  .winbtn:hover { background: var(--accent-s); color: var(--txt); }
   #close {
-    width: 24px; height: 24px; line-height: 22px; text-align: center; border-radius: 6px;
+    width: 26px; height: 24px; line-height: 22px; text-align: center; border-radius: 6px;
     font-size: 16px; color: var(--txt-dim); cursor: pointer;
   }
   #close:hover { background: var(--accent-s); color: var(--txt); }
@@ -243,12 +250,20 @@
     background: rgba(38,50,46,.92); color: #fff; font-size: 12px; padding: 6px 14px;
     border-radius: 8px; opacity: 0; pointer-events: none; transition: all .2s ease;
   }
+  .about-badge {
+    font-size: 10px; line-height: 16px; padding: 0 6px; border-radius: 8px;
+    background: var(--accent); color: var(--on-accent); font-weight: 700;
+  }
   #toast.on { opacity: 1; transform: translate(-50%, 0); }
   a { color: var(--accent-d); }
 </style>
 </head>
 <body>
-  <div id="bar"><span id="logo"><i></i></span><b data-i18n="title">毛茸茸设置</b><span class="sp"></span><div id="close">×</div></div>
+  <div id="bar"><span id="logo"><i></i></span><b data-i18n="title">毛茸茸设置</b><span class="sp"></span>
+    <div class="winbtn" id="min" title="最小化"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></div>
+    <div class="winbtn" id="max" title="最大化"><svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="6.4" height="6.4"/><path d="M3.8 2.2V1h6.2v6.2H9"/></svg></div>
+    <div id="close">×</div>
+  </div>
 
   <div id="shell">
     <!-- ================= 左侧分区 ================= -->
@@ -363,13 +378,14 @@
           </div>
         </div>
 
+        <div id="furSection">
         <div class="grp-hd" data-i18n="grpFur">毛色</div>
         <div class="card">
           <div class="row">
             <span class="lbl" data-i18n="fur">毛色</span>
             <div class="ctl"><select id="fur"></select></div>
           </div>
-          <div class="row">
+          <div class="row" id="patternRow">
             <span class="lbl" data-i18n="pattern">花纹</span>
             <div class="ctl">
               <select id="pattern">
@@ -415,6 +431,8 @@
           </div>
           <p class="hint" data-i18n="furHint">选好的颜色会马上用在毛茸茸身上并保存。</p>
         </div>
+        </div>
+        <p id="furDogHint" class="hint" data-i18n="furDogHint" style="display:none">狗狗的花色就是「种类 / 花色」里的品种卡片；猫咪的毛色设置不适用于狗狗。</p>
 
         <div class="grp-hd" data-i18n="grpEyes">眼睛与表情</div>
         <div class="card">
@@ -460,7 +478,7 @@
             </div>
           </div>
           <label class="chk"><input type="checkbox" id="showMuzzle"><span data-i18n="showMuzzle">显示嘴巴（鼻子和嘴）图层</span></label>
-          <div style="padding:10px 0 2px"><button class="demo" data-demo="personality" data-i18n="demoPersonality">演示性格（甩毛）</button></div>
+          <div id="personalityDemoRow" style="padding:10px 0 2px"><button class="demo" data-demo="personality" data-i18n="demoPersonality">演示性格（甩毛）</button></div>
         </div>
       </section>
 
@@ -634,6 +652,10 @@
         <div class="card">
           <div class="about-line"><span data-i18n="aboutVersion">版本</span><b id="aboutVer">—</b></div>
           <div class="about-line"><span data-i18n="aboutBuild">构建指纹</span><b id="aboutSha">—</b></div>
+          <div id="aboutNotesBox" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--hair)">
+            <div class="about-line"><span data-i18n="aboutNotes">本次更新内容</span><b id="aboutUnread" class="about-badge" hidden data-i18n="aboutUnread">新</b></div>
+            <p id="aboutNotes" class="hint" style="margin-top:6px;white-space:pre-wrap">—</p>
+          </div>
           <p class="hint" style="margin-top:8px" data-i18n="aboutBuildHint">报问题时带上版本号和这 8 位指纹，就能对上具体是哪次构建。源码运行时显示「开发版」。</p>
         </div>
 

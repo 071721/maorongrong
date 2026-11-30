@@ -879,12 +879,55 @@
   };
 
 
+  // v0.4.0 补充文案：集中加在最后，避免五份大对象各改一遍时漏语言。
+  const EXTRA = {
+    'zh-CN': {
+      updateCopyError: '复制错误信息', aboutNotes: '本次更新内容', aboutUnread: '新',
+      aboutNotesNone: '这次没有写更新说明。',
+      greenLettersHint: '绿幕模式已自动隐藏键帽字母，避免直播时泄露输入。',
+      furDogHint: '狗狗的花色就是「种类 / 花色」里的品种卡片；猫咪的毛色设置不适用于狗狗。',
+      minSettings: '最小化', maxSettings: '最大化', restoreSettings: '还原',
+      maineCancel: '已取消缅因猫', maineApply: '已切换到缅因猫'
+    },
+    'zh-TW': {
+      updateCopyError: '複製錯誤訊息', aboutNotes: '本次更新內容', aboutUnread: '新',
+      aboutNotesNone: '這次沒有寫更新說明。',
+      greenLettersHint: '綠幕模式已自動隱藏鍵帽字母，避免直播時洩露輸入。',
+      furDogHint: '狗狗的花色就是「種類 / 花色」裡的品種卡片；貓咪的毛色設定不適用於狗狗。',
+      minSettings: '最小化', maxSettings: '最大化', restoreSettings: '還原',
+      maineCancel: '已取消緬因貓', maineApply: '已切換到緬因貓'
+    },
+    ja: {
+      updateCopyError: 'エラーをコピー', aboutNotes: '今回の更新内容', aboutUnread: '新着',
+      aboutNotesNone: '今回の更新説明はありません。',
+      greenLettersHint: 'グリーン背景ではキー文字を自動で隠しました（配信時の入力漏れを防ぐため）。',
+      furDogHint: '犬の毛柄は「種類 / 毛柄」の品種カードで選びます。猫の毛色設定は犬には適用されません。',
+      minSettings: '最小化', maxSettings: '最大化', restoreSettings: '元に戻す',
+      maineCancel: 'メインクーンを解除しました', maineApply: 'メインクーンに切り替えました'
+    },
+    en: {
+      updateCopyError: 'Copy error', aboutNotes: "What's new", aboutUnread: 'New',
+      aboutNotesNone: 'No release notes this time.',
+      greenLettersHint: 'Keycap letters were hidden automatically in green screen mode.',
+      furDogHint: 'Dogs use the breed cards under Kind / coat; cat fur settings do not apply to dogs.',
+      minSettings: 'Minimize', maxSettings: 'Maximize', restoreSettings: 'Restore',
+      maineCancel: 'Maine Coon cleared', maineApply: 'Switched to Maine Coon'
+    },
+    ko: {
+      updateCopyError: '오류 복사', aboutNotes: '이번 업데이트 내용', aboutUnread: '새로움',
+      aboutNotesNone: '이번 업데이트 설명이 없어요.',
+      greenLettersHint: '그린 스크린 모드에서 키캡 글자를 자동으로 숨겼어요.',
+      furDogHint: '강아지 무늬는 「종류 / 무늬」의 품종 카드에서 선택해요. 고양이 털색 설정은 적용되지 않아요.',
+      minSettings: '최소화', maxSettings: '최대화', restoreSettings: '복원',
+      maineCancel: '메인쿤 해제', maineApply: '메인쿤으로 전환'
+    }
+  };
   const dict = {
-    'zh-CN': { t: zhCN, fur: FUR['zh-CN'] },
-    'zh-TW': { t: zhTW, fur: FUR['zh-TW'] },
-    ja: { t: ja, fur: FUR.ja },
-    en: { t: en, fur: FUR.en },
-    ko: { t: ko, fur: FUR.ko }
+    'zh-CN': { t: Object.assign({}, zhCN, EXTRA['zh-CN']), fur: FUR['zh-CN'] },
+    'zh-TW': { t: Object.assign({}, zhTW, EXTRA['zh-TW']), fur: FUR['zh-TW'] },
+    ja: { t: Object.assign({}, ja, EXTRA.ja), fur: FUR.ja },
+    en: { t: Object.assign({}, en, EXTRA.en), fur: FUR.en },
+    ko: { t: Object.assign({}, ko, EXTRA.ko), fur: FUR.ko }
   };
 
   // 系统语言 -> 我们支持的 5 种之一

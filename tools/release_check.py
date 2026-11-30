@@ -9,7 +9,7 @@
 
 做四件事，任何一步失败立即 exit 1：
     1. 解压 zip 到临时目录，断言关键文件/目录齐全、宠物包白名单、版本一致；
-    2. 跑现有 8 套回归（tools/v03*_check.js）；
+    2. 跑现有回归（tools/v03*_check.js 与 tools/v040_*_check.js）；
     3. 输出 zip 的 sha256；
     4. 写项目根 latest.json 草稿（与 build_portable.py 共用同一个写出函数）。
 
@@ -40,6 +40,8 @@ REGRESSIONS = [
     "v034_check.js",
     "v035_check.js",
     "v036_check.js",
+    "v040_ux_check.js",
+    "v040_demo_check.js",
 ]
 EXE = "毛茸茸.exe"
 APP_PREFIX = "resources/app/"
@@ -184,7 +186,7 @@ def check_release(zip_path, skip_regression=False, latest_path=None):
         return False, errors, info
 
     if not skip_regression:
-        log("[2/4] 跑 8 套回归 …")
+        log("[2/4] 跑 %d 套回归 …" % len(REGRESSIONS))
         reg_errors, total = run_regressions()
         errors.extend(reg_errors)
         info["assertions"] = total

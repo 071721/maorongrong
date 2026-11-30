@@ -814,6 +814,13 @@
           sleep: goSleep, wake: wakeUp,
           happy: (on) => { hoverPet = !!on; syncPet(); },
           groom: () => { nextGroomAt = 0; lastActivity = performance.now() - 20000; startGroom(); },   // 强制舔一次（验证用）
+          // 狗的通用性格演示：抖耳 + 歪头甩一下（猫卡片不会显示这个按钮）
+          shake: () => {
+            if (body.classList.contains('sleeping')) wakeUp();
+            earTwitch = 18;
+            headTiltTarget = (Math.random() > 0.5 ? 1 : -1) * 12;
+            later(() => { headTiltTarget = 0; }, 900);
+          },
           groomState: () => ({ amt: groomAmt, side: groomSide, until: groomUntil }),
           state: () => ({ idleMs: performance.now() - lastActivity })
         };

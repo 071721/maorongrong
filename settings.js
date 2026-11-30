@@ -224,8 +224,16 @@
     $(id).addEventListener('change', (e) => push({ [id]: e.target.checked }));
   }
   ['whiteEdge','showSettingsHandle','showKeyboard','showMouse','mouseLeft','highlight','holdKey',
-   'gameFollow','showLetters','showMuzzle','oddEyes','lock','alwaysOnTop','green','autoLaunch',
+   'gameFollow','showLetters','showMuzzle','oddEyes','lock','alwaysOnTop','autoLaunch',
    'privacy','showTypedLetter','privacyBadge','typingStats','lightweight'].forEach(bindChk);
+  // 绿幕联动：开绿幕时强制关掉键帽字母，避免直播时露出输入内容（小只 1.1.5 同款修复）
+  $('green').addEventListener('change', (e) => {
+    const on = e.target.checked;
+    const patch = { green: on };
+    if (on && s.showLetters) { patch.showLetters = false; toast(T('greenLettersHint')); }
+    push(patch);
+    syncUI();
+  });
   $('activeKeysOnly').addEventListener('change', (e) => {
     $('activeKeysRows').style.display = e.target.checked ? '' : 'none';
     push({ activeKeysOnly: e.target.checked });
@@ -380,10 +388,11 @@
       });
     }
     if (breeds) {
+      // 缅因猫是猫咪包的一个花色：选中它时只亮缅因猫卡，不再同时亮「猫咪」卡。
+      const chipId = (activeId === 'official.cat.default' && s.pattern === 'mainecoon')
+        ? 'pattern:mainecoon' : activeId;
       [...breeds.children].forEach((b) => {
-        const on = b.dataset.id === activeId
-          || (b.dataset.id === 'pattern:mainecoon'
-              && activeId === 'official.cat.default' && s.pattern === 'mainecoon');
+        const on = b.dataset.id === chipId;
         b.classList.toggle('on', on);
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
         b.disabled = petSwitching;
@@ -392,6 +401,12 @@
       });
       // 名字放在 thumb 的 title 里由下面 render 时写入，这里只补「当前」标记
     }
+    // 外观页按物种分区：狗不使用猫的毛色/花纹设置，性格演示只对狗显示。
+    const dog = activeSpecies === 'dog';
+    const furSec = $('furSection'); if (furSec) furSec.style.display = dog ? 'none' : '';
+    const dogHint = $('furDogHint'); if (dogHint) dogHint.style.display = dog ? '' : 'none';
+    const patRow = $('patternRow'); if (patRow) patRow.style.display = dog ? 'none' : '';
+    const demoRow = $('personalityDemoRow'); if (demoRow) demoRow.style.display = dog ? '' : 'none';
   }
   function renderPetCards(info) {
     if (!info) return;
@@ -478,6 +493,10 @@
     if (!id || petSwitching) return;
     const cur = document.querySelector('#breedGrid .breed-chip.on');
     if (cur && cur.dataset.id === id) return;   // 已经是当前花色，不用再切
+    // 离开缅因猫卡时清掉 mainecoon 花纹，别把大体型带到别的宠物上。
+    if (s.pattern === 'mainecoon' && id !== 'pattern:mainecoon') {
+      push({ pattern: 'solid' });
+    }
     petSwitching = true;
     [...document.querySelectorAll('#petGrid .petcard, #breedGrid .breed-chip')]
       .forEach((b) => { b.disabled = true; });
@@ -507,7 +526,15 @@
     if (petSwitching) return;
     const activeId = lastPetInfo && lastPetInfo.activeId;
     if (activeId === 'official.cat.default') {
-      window.cat.applySettings(maineFurSet());
+      // 再点一次当前卡片 = 取消缅因猫，回到默认黑猫（卡片可以取消选中）
+      if (s.pattern === 'mainecoon') {
+        const names = (I18N.dict[resolveLang()] || I18N.dict['zh-CN']).fur || [];
+        applyFurSet(FURS[0], names[0] || T('custom'));
+        toast(T('maineCancel'));
+      } else {
+        applyFurSet(maineFurSet(), T('breedMaine'));
+        toast(T('maineApply'));
+      }
       paintPetCards(activeId);
       return;
     }
@@ -538,6 +565,8 @@
     navItems.forEach((n) => n.classList.toggle('on', n.dataset.page === name));
     const sc = $('scroll');
     if (sc) sc.scrollTop = 0;
+    // 打开「帮助与反馈」才取一次更新公告（不做后台定时联网）
+    if (name === 'help') loadUpdateNotes();
   }
   navItems.forEach((n) => n.addEventListener('click', () => showPage(n.dataset.page)));
   showPage('pet');
@@ -662,8 +691,16 @@
 
   // ---------- 拖动 / 关闭 ----------
   $('bar').addEventListener('mousedown', (e) => {
-    if (e.target.id === 'close') return;
+    if (e.target.closest('.winbtn') || e.target.id === 'close') return;
     window.cat.dragSettings(e.screenX, e.screenY);
+  });
+  if ($('min')) $('min').addEventListener('click', () => window.cat.minSettings && window.cat.minSettings());
+  if ($('max')) $('max').addEventListener('click', () => window.cat.toggleMaxSettings && window.cat.toggleMaxSettings());
+  if (window.cat.onWinState) window.cat.onWinState((st) => {
+    if (!$('max')) return;
+    const maxed = !!(st && st.maximized);
+    $('max').title = T(maxed ? 'restoreSettings' : 'maxSettings');
+    $('max').classList.toggle('restoring', maxed);
   });
   $('close').addEventListener('click', () => window.cat.closeSettings());
   $('feedback').addEventListener('click', () => window.cat.openFeedback());
@@ -681,7 +718,10 @@
   // 第 7 条：演示一下（只发事件，不写设置）
   [...document.querySelectorAll('.demo[data-demo]')].forEach((el) => {
     el.addEventListener('click', () => {
-      if (window.cat.demoBehavior) window.cat.demoBehavior(el.dataset.demo);
+      const kind = el.dataset.demo;
+      // 性格演示是某些物种才有的行为（当前：狗狗甩毛）；猫卡片不显示也不触发。
+      if (kind === 'personality' && activeSpecies !== 'dog') return;
+      if (window.cat.demoBehavior) window.cat.demoBehavior(kind);
     });
   });
 
@@ -697,12 +737,28 @@
     else if (r && !r.canceled) toast(T('toastCfgFail'));
   });
 
-  // ---------- 关于：版本 + 构建指纹（第 4 条） ----------
+  // ---------- 关于：版本 + 构建指纹（第 4 条）+ 更新公告 ----------
+  let notesLoaded = false;
+  function loadUpdateNotes(force) {
+    if (!window.cat.getUpdateNotes) return;
+    if (notesLoaded && !force) return;
+    notesLoaded = true;
+    window.cat.getUpdateNotes().then((info) => {
+      if (!info) return;
+      $('aboutNotes').textContent = String(info.notes || '')
+        || (info.remoteVersion ? T('aboutNotesNone') : '—');
+      $('aboutUnread').hidden = !info.unread;
+      // 看过了就记下版本，下次不再提示未读
+      if (info.remoteVersion && window.cat.markUpdateSeen) window.cat.markUpdateSeen(info.remoteVersion);
+    }).catch(() => { $('aboutNotes').textContent = '—'; });
+  }
   if (window.cat.getBuildInfo) {
     window.cat.getBuildInfo().then((info) => {
       if (!info) return;
       $('aboutVer').textContent = 'v' + (info.version || '?');
       $('aboutSha').textContent = info.dev ? T('buildDev') : (info.sha8 || T('buildDev'));
+      if (info.notes) $('aboutNotes').textContent = info.notes;
+      $('aboutUnread').hidden = !info.unread;
     }).catch(() => { $('aboutVer').textContent = '—'; $('aboutSha').textContent = T('buildDev'); });
   }
 

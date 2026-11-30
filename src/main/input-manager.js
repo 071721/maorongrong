@@ -163,6 +163,8 @@ class InputManager {
   beginSettingsDrag() {
     const sw = this.settingsWin;
     if (!sw || sw.isDestroyed()) return;
+    // 最大化时拖标题栏不该把窗口挪出屏幕（Windows 最大化窗口 setPosition 无意义）
+    if (typeof sw.isMaximized === 'function' && sw.isMaximized()) return;
     const b = sw.getBounds();
     const p = screen.getCursorScreenPoint();
     this.settingsDrag = { mx: p.x, my: p.y, wx: b.x, wy: b.y };
@@ -208,6 +210,9 @@ function buildKeyNameMap(UiohookKey) {
   const add = (code, name) => { if (typeof code === 'number') m.set(code, name); };
   'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach((c) => add(UiohookKey[c], c.toLowerCase()));
   '0123456789'.split('').forEach((c) => add(UiohookKey[c], c));
+  // 小键盘（uiohook-napi 叫 Numpad0~9，不是 Kp0~9）：映射成主键盘同名的数字，
+  // 这样「指定生效按键」里按 1，小键盘的 1 也能触发宠物动作。
+  '0123456789'.split('').forEach((c) => add(UiohookKey['Numpad' + c], c));
   const special = {
     Space: 'space', Enter: 'enter', Backspace: 'backspace', Tab: 'tab',
     Escape: 'escape', CapsLock: 'caps lock',
@@ -221,7 +226,10 @@ function buildKeyNameMap(UiohookKey) {
     Insert: 'insert', Delete: 'delete',
     Semicolon: ';', Equal: '=', Comma: ',', Minus: '-', Period: '.',
     Slash: '/', Backquote: '`', BracketLeft: '[', BracketRight: ']',
-    Backslash: '\\', Quote: "'"
+    Backslash: '\\', Quote: "'",
+    // 小键盘符号键也映射到主键盘名字，分类时能识别成 digit / special
+    NumpadEnter: 'enter', NumpadDecimal: '.', NumpadAdd: '+',
+    NumpadSubtract: '-', NumpadMultiply: '*', NumpadDivide: '/'
   };
   Object.entries(special).forEach(([k, v]) => add(UiohookKey[k], v));
   return m;
