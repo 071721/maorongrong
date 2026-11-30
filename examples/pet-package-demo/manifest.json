@@ -1,0 +1,19 @@
+{
+  "manifestVersion": 1,
+  "schemaVersion": 2,
+  "id": "community.cat.demo",
+  "name": { "zh-CN": "示例猫", "en": "Demo Cat" },
+  "description": { "zh-CN": "一个最小的声明式宠物包示例", "en": "A minimal declarative pet package" },
+  "version": "1.0.0",
+  "author": "WorkBuddy",
+  "species": "cat",
+  "runtime": { "minVersion": "0.3.0", "adapter": "cat" },
+  "appearance": { "type": "svg" },
+  "animations": {
+    "idle": { "type": "native" },
+    "typing": { "type": "native" },
+    "sleep": { "type": "native" }
+  },
+  "behaviors": { "entry": "behaviors/default.json" },
+  "capabilities": ["keyboard.activity", "mouse.position"]
+}

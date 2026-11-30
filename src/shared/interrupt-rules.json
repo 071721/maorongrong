@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "priority": {
+    "destroy": 100,
+    "interaction": 90,
+    "keyboard": 80,
+    "mouse": 60,
+    "auto": 40,
+    "sleep": 30,
+    "idle": 10
+  },
+  "order": ["drag", "pet", "typing", "groom", "sleep", "idle"],
+  "interrupt": {
+    "typing": ["groom", "sleep"],
+    "pet": ["groom", "sleep", "idle"],
+    "drag": ["*"],
+    "groom": ["idle"]
+  },
+  "note": "执行清单第 8 条：动画打断规则数据化。priority 与原 event-types.js 完全一致；order/interrupt 供新宠物声明式使用。改本文件即改运行时行为，无需改 JS。"
+}

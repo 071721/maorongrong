@@ -14,6 +14,12 @@ contextBridge.exposeInMainWorld('cat', {
   checkUpdate: () => ipcRenderer.send('check-update'),
   openFeedback: () => ipcRenderer.send('open-feedback'),
   getTypingCount: () => ipcRenderer.invoke('get-typing-count'),
+  getBuildInfo: () => ipcRenderer.invoke('get-build-info'),
+  // 第 5/6 条：撤销与恢复默认
+  undoSettings: () => ipcRenderer.invoke('undo-settings'),
+  resetSettings: (keys) => ipcRenderer.invoke('reset-settings', keys),
+  // 第 7 条：演示一下（临时行为，不写设置）
+  demoBehavior: (kind) => ipcRenderer.send('demo-behavior', kind),
   exportConfig: () => ipcRenderer.invoke('export-config'),
   importConfig: () => ipcRenderer.invoke('import-config'),
   // 宠物切换（v0.3.3）：列表与切换都走主进程 PetPackageManager，和托盘菜单

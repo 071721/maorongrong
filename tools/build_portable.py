@@ -74,7 +74,37 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-def write_latest(ver, zip_path, out_path=None):
+def app_fingerprint(app_dir):
+    """执行清单第 4 条：对 resources/app 下所有文件算一个稳定摘要。
+    注意 zip 自身的 sha256 不能写进包内（循环依赖），所以包内记的是
+    「应用内容指纹」；打完 zip 后把整包 sha256 另写进 latest.json.buildSha，
+    两个值都能让用户报问题时对上号。"""
+    h = hashlib.sha256()
+    for dirpath, dirnames, filenames in os.walk(app_dir):
+        dirnames.sort()
+        for fn in sorted(filenames):
+            full = os.path.join(dirpath, fn)
+            h.update(os.path.relpath(full, app_dir).replace("\\", "/").encode("utf-8"))
+            with open(full, "rb") as f:
+                for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                    h.update(chunk)
+    return h.hexdigest()
+
+
+def write_build_info(app_dir, ver, sha256, published):
+    """写包内 build-info.json（关于页读取；详见 src/shared/build-info.js）。"""
+    data = {
+        "version": ver,
+        "sha256": sha256,
+        "published": published,
+        "kind": "content",
+    }
+    with open(os.path.join(app_dir, "build-info.json"), "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+
+def write_latest(ver, zip_path, out_path=None, build_sha=None):
     """发布脚本自动生成项目根 latest.json（执行清单第 1 条）。
     发布说明可用环境变量 MAORONGRONG_RELEASE_NOTES 覆盖；downloadName 是
     GitHub Release 附件的 ASCII 名（附件不支持中文），内容不变故 sha256 仍对得上。"""
@@ -85,6 +115,7 @@ def write_latest(ver, zip_path, out_path=None):
         "version": ver,
         "published": datetime.date.today().isoformat(),
         "notes": notes,
+        "buildSha": build_sha or "",
         "assets": {
             "win64": {
                 "file": os.path.basename(zip_path),
@@ -258,6 +289,12 @@ def main():
     if "--zip" in sys.argv:
         log("压缩整包 …")
         ver = json.load(open(os.path.join(ROOT, "package.json"), encoding="utf-8")).get("version", "0.0.0")
+        # 第 4 条：zip 不能自包含自身 sha（循环依赖），所以包内 build-info.json
+        # 写「应用内容指纹」；latest.json.buildSha 记同一个值，关于页显示前 8 位。
+        # assets.win64.sha256 仍是整包 sha（第 1 条下载校验用，两条链互不干扰）。
+        published = datetime.date.today().isoformat()
+        fp = app_fingerprint(app)
+        write_build_info(app, ver, fp, published)
         zip_path = os.path.join(ROOT, "dist", "毛茸茸-v%s-win64.zip" % ver)
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
             for dirpath, _, filenames in os.walk(OUT):
@@ -265,7 +302,7 @@ def main():
                     full = os.path.join(dirpath, fn)
                     z.write(full, os.path.relpath(full, OUT))
         log("已打包：%s（%.1f MB）" % (zip_path, os.path.getsize(zip_path) / 1024 / 1024))
-        write_latest(ver, zip_path)
+        write_latest(ver, zip_path, build_sha=fp)
 
     return 0
 

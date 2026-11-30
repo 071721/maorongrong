@@ -10,6 +10,8 @@ const { InputManager } = require('./src/main/input-manager');
 const { PetPackageManager } = require('./src/main/pet-package-manager');
 const { TYPE } = require('./src/shared/event-types');
 const Verify = require('./src/shared/update-verify');
+const BuildInfo = require('./src/shared/build-info');
+const MRRDefaults = require('./src/shared/defaults');
 
 // v0.3 平台服务：输入统一由 InputManager 转成标准事件，宠物由 PetPackageManager 管理
 const eventBus = new MainEventBus();
@@ -37,58 +39,7 @@ const SIZES = {
   large:  { w: 475, h: 625,  label: '较大' }
 };
 
-const DEFAULT_SETTINGS = {
-  // 外观
-  lang: 'zh-CN',
-  fur: '#1c1c1c', iris: '#c9d97d', irisR: '#c9d97d', oddEyes: false, furName: '黑猫',
-  pattern: 'solid',        // 花纹：solid/paws/bicolor/tabby/tabbyWhite/calico/point
-  fur2: '', fur3: '',      // 花纹色 / 三花的第二色（空=自动）
-  earColor: '', earInner: '#d8a3ae', tailColor: '', pawColor: '',
-  pupilColor: '', pupilColorR: '', armEdge: 1, armEdgeColor: '',
-  furCustoms: [],
-  scale: 'normal',        // 旧档位字段，保留兼容；实际大小以 catSize 连续倍率为准
-  catSize: 100,           // 自定义大小倍率（百分比，60~160）
-  opacity: 100,
-  sleepMin: 5,            // 0 = 不睡
-  whiteEdge: true,
-  showSettingsHandle: false, // 右上角设置齿轮入口（v0.3.6：默认关）
-  showMuzzle: true,       // 嘴巴（鼻子 + 嘴）图层
-  glintShow: true,        // 眼睛高光（瞳孔上的小白点）
-  glintX: -100,           // 高光横向位置（百分比，夹在瞳孔内）
-  glintY: -45,            // 高光纵向位置
-  glintSize: 100,         // 高光大小（100 = 原始 6px 半径）
-  uiAccent: '#5ec8a6',    // 设置界面的主题色（薄荷绿）
-  // 键盘和鼠标
-  showKeyboard: true,
-  showMouse: true,
-  mouseLeft: true,
-  highlight: true,
-  holdKey: true,
-  eyeFollow: true,
-  gameFollow: false,
-  showLetters: false,
-  kbColor: '#33363a',
-  kbHiColor: '#f2a851',
-  mouseColor: '#f4f0e1',
-  mouseHiColor: '#f0a35a',
-  // 窗口和启动
-  lock: false,
-  alwaysOnTop: true,
-  green: false,
-  autoLaunch: false,
-  autoUpdate: true,
-  lightweight: false,      // 轻量模式：猫不动时降帧、鼠标静止时降轮询、隐藏时不画
-  // 隐私
-  privacy: false,
-  showTypedLetter: true,
-  privacyBadge: true,
-  privacyShortcut: 'Control+Alt+P',
-  // v0.3.6b：指定生效按键 —— 开启后只有列表里的键会触发宠物动作
-  activeKeysOnly: false,
-  activeKeys: [],
-  typingStats: false,      // 打字计数（只记次数，不记内容）
-  winPos: null             // 猫窗口位置 {x,y}，多显示器下按最近显示器恢复
-};
+const DEFAULT_SETTINGS = MRRDefaults.clone();
 let settings = { ...DEFAULT_SETTINGS };
 
 // 当前界面语言：system 时跟随系统
@@ -145,9 +96,45 @@ function loadSettings() {
   delete settings.mini;
   try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch (_) { /* ignore */ }
 }
+// 执行清单第 5 条：设置撤销栈（限深 10）。写盘前压当前快照，只在成功后提交。
+const UNDO_DEPTH = 10;
+const undoStack = [];
+function pushUndo() {
+  undoStack.push(JSON.stringify(settings));
+  if (undoStack.length > UNDO_DEPTH) undoStack.shift();
+}
 function saveSettings(data) {
+  pushUndo();
   settings = { ...settings, ...data };
-  try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch (_) { /* ignore */ }
+  try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); }
+  catch (_) { undoStack.pop(); /* 写盘失败不留下幽灵快照 */ }
+}
+// 撤销一步：恢复上一个快照、落盘、同步 UI 与运行态。
+function undoSettings() {
+  if (!undoStack.length) return { ok: false, reason: 'empty' };
+  settings = JSON.parse(undoStack.pop());
+  try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); }
+  catch (_) { return { ok: false, reason: 'disk' }; }
+  broadcast(settings);
+  refreshTrayMenu();
+  return { ok: true, count: undoStack.length };
+}
+// 第 6 条：恢复单项/全部默认值（唯一来源 src/shared/defaults.js）。
+function resetSettings(keys) {
+  const patch = {};
+  if (Array.isArray(keys) && keys.length) {
+    for (const k of keys) {
+      const p = MRRDefaults.patchFor(String(k));
+      if (p) Object.assign(patch, p);
+    }
+  } else {
+    Object.assign(patch, MRRDefaults.clone());
+  }
+  if (!Object.keys(patch).length) return { ok: false, reason: 'unknown' };
+  saveSettings(patch);
+  broadcast(settings);
+  refreshTrayMenu();
+  return { ok: true, keys: Object.keys(patch) };
 }
 function loadTypeCount() {
   try {
@@ -564,6 +551,26 @@ function toggleLock() {
   refreshTrayMenu();
 }
 
+// 第 7 条：行为参数「演示一下」。不写设置、不进撤销栈；用标准事件临时跑一次，
+// 2 秒后自动结束。真实输入由渲染层 PetHost 立即打断（见 pet-host.js）。
+let demoTimer = null;
+function applyDemo(kind) {
+  if (!win || win.isDestroyed()) return;
+  const token = String(Date.now()) + Math.random().toString(36).slice(2, 7);
+  const start = TYPE.DEMO;
+  eventBus.emit(start, { kind, token, end: false }, 'settings-demo');
+  if (demoTimer) clearTimeout(demoTimer);
+  demoTimer = setTimeout(() => {
+    demoTimer = null;
+    if (win && !win.isDestroyed()) {
+      win.webContents.send(CH.EVENT, {
+        type: TYPE.DEMO, timestamp: Date.now(), source: 'settings-demo',
+        payload: { kind, token, end: true }
+      });
+    }
+  }, 2000);
+}
+
 // ================= 标准事件转发 =================
 // InputManager 发出的标准事件统一转发到宠物渲染层；渲染层里的 PetRuntime
 // 再分发给当前宠物的 Adapter。隐私截断发生在 InputManager（源头）。
@@ -744,6 +751,25 @@ function registerIpc() {
     }
   }));
   ipcMain.handle(CH.GET_TYPING_COUNT, guard(() => ({ count: typeCount, enabled: !!settings.typingStats })));
+  // 第 4 条：关于页版本 + 构建指纹（源码运行 found=false → 显示开发版）
+  ipcMain.handle(CH.GET_BUILD_INFO, guard(() => {
+    const info = BuildInfo.readBuildInfo(__dirname);
+    return {
+      version: app.getVersion(),
+      sha8: info.found ? info.sha8 : '',
+      kind: info.kind,
+      dev: !app.isPackaged || !info.found
+    };
+  }));
+  // 第 5/6 条：撤销与恢复默认
+  ipcMain.handle(CH.UNDO_SETTINGS, guard(() => undoSettings()));
+  ipcMain.handle(CH.RESET_SETTINGS, guard((_e, keys) => resetSettings(keys)));
+  // 第 7 条：演示不写盘、不进设置；只往当前窗口发一次带 demo 标记的标准事件。
+  ipcMain.on(CH.DEMO_BEHAVIOR, guard((_e, kind) => {
+    const k = String(kind || '');
+    if (!['sleep', 'pet', 'typing', 'personality'].includes(k)) return;
+    applyDemo(k);
+  }));
 }
 
 // 位置记忆：猫下次打开还要在原地（多显示器下按最近显示器恢复）
@@ -827,7 +853,7 @@ function isInstalledApp() {
 }
 
 // 退出后由独立进程替换源码：只动 resources/app，不碰 node_modules 与用户设置。
-function restartAndUpdate(zipPath) {
+function restartAndUpdate(zipPath, sha256, published) {
   const appDir = app.getAppPath();
   const appRoot = path.resolve(appDir, '..', '..');
   const exe = path.join(appRoot, '毛茸茸.exe');
@@ -845,7 +871,8 @@ function restartAndUpdate(zipPath) {
     env.ELECTRON_RUN_AS_NODE = '1';  // 让 Electron 运行时以纯 Node 模式跑 updater
     const child = spawn(process.execPath, [
       updater, '--zip', zipPath, '--app', appDir,
-      '--pid', String(process.pid), '--exe', exe
+      '--pid', String(process.pid), '--exe', exe,
+      '--sha', String(sha256 || ''), '--published', String(published || '')
     ], { cwd: appRoot, env, detached: true, stdio: 'ignore' });
     child.unref();
     app.exit(0);
@@ -932,7 +959,7 @@ async function checkUpdate() {
       buttons, defaultId: 0
     });
     if (installed && done.response === 0) {
-      restartAndUpdate(tmpFile);
+      restartAndUpdate(tmpFile, manifest.assets.win64.sha256, manifest.published);
     } else if (done.response === 0 || (installed && done.response === 1)) {
       shell.showItemInFolder(tmpFile);
     }

@@ -7,6 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
+const BuildInfo = require('../shared/build-info');
 
 function parseArgs(argv) {
   const args = {};
@@ -117,6 +118,14 @@ function main(argv) {
     const srcApp = path.join(tmp, 'resources', 'app');
     if (!fs.existsSync(srcApp)) throw new Error('zip has no resources/app');
     applyUpdate(srcApp, appDir);
+    // 第 4 条：更新包来自已校验的 zip，安装后把它的整包 sha256 记为 package 类型，
+    // 关于页即可显示「已校验包」的前 8 位（源码包里是内容指纹 content 类型）。
+    if (a.sha && /^[0-9a-f]{8,64}$/i.test(a.sha)) {
+      try {
+        const pkg = JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8'));
+        BuildInfo.writeBuildInfo(appDir, pkg.version, a.sha, a.published, 'package');
+      } catch (e) { /* 写不进不影响更新本身 */ }
+    }
     if (a['no-restart'] !== '1') {
       const appRoot = path.resolve(appDir, '..', '..');
       if (!restart(a.exe, appRoot)) throw new Error('cannot find exe to restart');

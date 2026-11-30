@@ -13,6 +13,42 @@ const KNOWN_ANIMATIONS = ['idle', 'typing', 'blink', 'sleep', 'groom', 'happy', 
 const KNOWN_CAPABILITIES = ['keyboard.activity', 'mouse.position', 'mouse.interaction'];
 const MAX_MANIFEST_BYTES = 64 * 1024;
 
+// 执行清单第 9 条：schemaVersion + 逐级迁移。
+// 新包显式写 schemaVersion: 2；老包缺省按 1 处理，加载时自动升到当前版本。
+const CURRENT_SCHEMA_VERSION = 2;
+
+// v1 -> v2：v1 没有 schemaVersion 字段；appearance.type 缺省 svg，
+// capabilities 缺省空数组（老包都写了，这里只补缺省值，不改变语义）。
+const MIGRATIONS = {
+  1: (m) => {
+    const out = Object.assign({}, m);
+    if (!out.appearance) out.appearance = {};
+    if (!out.appearance.type) out.appearance.type = 'svg';
+    if (!Array.isArray(out.capabilities)) out.capabilities = [];
+    out._migratedFrom = 1;
+    return out;
+  }
+};
+
+// 把老 manifest 升到当前版本；版本非法直接拒绝，不让坏包混进运行时。
+function migrateManifest(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, errors: ['manifest 必须是 JSON 对象'] };
+  }
+  const v = raw.schemaVersion == null ? 1 : raw.schemaVersion;
+  if (!Number.isInteger(v) || v < 1 || v > CURRENT_SCHEMA_VERSION) {
+    return { ok: false, errors: ['schemaVersion 非法：' + String(v) + '（支持 1~' + CURRENT_SCHEMA_VERSION + '）'] };
+  }
+  let cur = Object.assign({}, raw);
+  const from = v;
+  for (let ver = v; ver < CURRENT_SCHEMA_VERSION; ver++) {
+    if (!MIGRATIONS[ver]) return { ok: false, errors: ['缺少 schemaVersion ' + ver + ' 的迁移规则'] };
+    cur = MIGRATIONS[ver](cur);
+  }
+  cur.schemaVersion = CURRENT_SCHEMA_VERSION;
+  return { ok: true, manifest: cur, migratedFrom: from < CURRENT_SCHEMA_VERSION ? from : null };
+}
+
 // 资源路径只允许包内相对路径：禁绝对路径、盘符、协议头、路径穿越
 function isSafeRelPath(p) {
   if (typeof p !== 'string' || !p || p.length > 200) return false;
@@ -41,13 +77,15 @@ function checkSemver(v) {
 
 // 校验一个 manifest 对象；成功返回 { ok:true, manifest:清洗后的规范对象, warnings:[] }，
 // 失败返回 { ok:false, errors:[...] }。baseDir 用于资源存在性检查。
-function validateManifest(raw, baseDir) {
+function validateManifest(input, baseDir) {
   const errors = [];
   const warnings = [];
   const need = (cond, msg) => { if (!cond) errors.push(msg); };
 
-  need(raw && typeof raw === 'object' && !Array.isArray(raw), 'manifest 必须是 JSON 对象');
-  if (errors.length) return { ok: false, errors };
+  // 第 9 条：先按 schemaVersion 迁移，再走原有校验；迁移失败直接返回错误。
+  const mig = migrateManifest(input);
+  if (!mig.ok) return mig;
+  const raw = mig.manifest;
 
   need(raw.manifestVersion === 1, 'manifestVersion 必须为 1');
   need(typeof raw.id === 'string' && /^[a-z0-9]+(\.[a-z0-9_-]+){2,3}$/.test(raw.id),
@@ -99,6 +137,7 @@ function validateManifest(raw, baseDir) {
   // 清洗：只保留规范字段，杜绝夹带
   const manifest = {
     manifestVersion: 1,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     id: raw.id,
     name,
     description: checkLocalizedText(raw.description) || {},
@@ -111,7 +150,7 @@ function validateManifest(raw, baseDir) {
     behaviors: raw.behaviors && raw.behaviors.entry ? { entry: raw.behaviors.entry } : null,
     capabilities: capabilities.slice()
   };
-  return { ok: true, manifest, warnings };
+  return { ok: true, manifest, warnings, migratedFrom: mig.migratedFrom };
 }
 
 // 从磁盘读取并校验一个 manifest.json 文件
@@ -126,4 +165,5 @@ function loadManifestFile(file) {
   }
 }
 
-module.exports = { validateManifest, loadManifestFile, isSafeRelPath, KNOWN_ADAPTERS, KNOWN_CAPABILITIES, KNOWN_SPECIES };
+module.exports = { validateManifest, loadManifestFile, migrateManifest, isSafeRelPath,
+  CURRENT_SCHEMA_VERSION, KNOWN_ADAPTERS, KNOWN_CAPABILITIES, KNOWN_SPECIES };

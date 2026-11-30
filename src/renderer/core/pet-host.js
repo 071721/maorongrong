@@ -32,10 +32,15 @@
       };
       this.bus = new window.MRREventBus();
       this.runtime = new window.MRRPetRuntime();
+      // 第 10 条：调度器只依赖 AnimationSource 接口；没有接口实现时回退到
+      // 现有 adapter.update，保证老脚本顺序/回归桩不受影响。
       this.scheduler = new window.MRRScheduler((dt, now) => {
+        const src = this.animationSource;
+        if (src && typeof src.update === 'function') { src.update(dt, now); return; }
         const a = this.runtime.adapter;
         if (a && typeof a.update === 'function') a.update(dt, now);
       });
+      this.animationSource = null;
       this.currentContainer = null;
       this.manifest = null;            // 当前已装载宠物的 manifest（切换失败回滚用）
       this.errBox = document.getElementById('err');
@@ -82,6 +87,13 @@
           this.scheduler.setVisible(!!(event.payload && event.payload.visible));
           return;
         }
+        // 第 7 条：演示事件——临时跑一次行为，2 秒后由主进程发 end 恢复。
+        // 不写设置文件；期间任何真实输入事件都会立刻打断演示。
+        if (Evt.TYPE && event.type === Evt.TYPE.DEMO) {
+          this._handleDemo(event);
+          return;
+        }
+        if (this._demoToken) this._stopDemo(true);
         // P0-2 能力门控：只分发 manifest.capabilities 里申请过的事件类型；
         // runtime.* 等平台生命周期事件不属能力范围，不经这里。
         const cap = Evt.capabilityFor && Evt.capabilityFor(event.type);
@@ -101,6 +113,58 @@
       });
       // 页面自身可见性（主进程 visibility 之外的双路保险）
       document.addEventListener('visibilitychange', () => this.scheduler.sync());
+    }
+
+    // 第 7 条：演示.once。用离屏验证钩子（__catPose / __<adapter>Pose / __corgiPose）
+    // 临时触发一次行为，不改设置；真实输入或 end 事件都会恢复。
+    _pose() {
+      if (window.__corgiPose) return window.__corgiPose;
+      if (window.__catPose) return window.__catPose;
+      const key = Object.keys(window).find((k) => /^__.+Pose$/.test(k)
+        && window[k] && typeof window[k] === 'object');
+      return key ? window[key] : null;
+    }
+
+    _handleDemo(event) {
+      const p = event.payload || {};
+      if (p.end || !p.kind) { if (p.end) this._stopDemo(false); return; }
+      const pose = this._pose();
+      if (!pose) return;
+      this._stopDemo(true);   // 连点演示时先撤销上一次，避免姿态叠加
+      this._demoToken = p.token;
+      this._demoRestore = () => {
+        if (this.animationSource) { this.animationSource.stop(); return; }
+        const cur = this._pose();
+        if (!cur) return;
+        if (p.kind === 'sleep' && typeof cur.wake === 'function') cur.wake();
+        if ((p.kind === 'pet' || p.kind === 'personality') && typeof cur.happy === 'function') cur.happy(false);
+      };
+      // 第 10 条：有 AnimationSource 时统一走 play()，否则兼容旧 pose 钩子。
+      if (this.animationSource) {
+        const name = p.kind === 'typing' ? 'typing'
+          : p.kind === 'personality' ? 'shake' : p.kind;
+        this.animationSource.play(name);
+        return;
+      }
+      if (p.kind === 'sleep' && typeof pose.sleep === 'function') pose.sleep();
+      else if ((p.kind === 'pet' || p.kind === 'personality') && typeof pose.happy === 'function') pose.happy(true);
+      else if (p.kind === 'typing' && typeof pose.groom === 'function') pose.groom();
+      else if (p.kind === 'personality') {
+        // 猫/狗的甩毛钩子（有的适配器有 shake）
+        if (typeof pose.shake === 'function') pose.shake();
+        else if (typeof pose.groom === 'function') pose.groom();
+      }
+    }
+
+    _stopDemo(interrupted) {
+      if (!this._demoToken) return;
+      const restore = this._demoRestore;
+      this._demoToken = null;
+      this._demoRestore = null;
+      try { if (restore) restore(); } catch (_) { /* 恢复失败不影响真实输入 */ }
+      if (interrupted && this.runtime.adapter && typeof this.runtime.adapter.handleEvent === 'function') {
+        // 真实输入已由 EventBus 正常分发，这里不再重复发事件
+      }
     }
 
     // 平台壳层开关：右上角设置入口（v0.3.6 默认关）。
@@ -159,6 +223,13 @@
         this.currentContainer = newContainer;
         const adapter = new Adapter();
         await this.runtime.load(manifest, adapter, { scheduler: this.scheduler, context: { host: this } });
+        // 第 10 条：把 SVG 适配器包成 AnimationSource；以后换 Live2D/Spine 只改工厂。
+        if (window.MRRAnimation && typeof window.MRRAnimation.createSource === 'function') {
+          if (this.animationSource) this.animationSource.destroy();
+          const pose = this._pose();
+          this.animationSource = window.MRRAnimation.createSource('svg', adapter, pose);
+          this.animationSource.load({ manifest, host: this });
+        }
         this.runtime.start();
         if (adapter.onSettingsChanged) adapter.onSettingsChanged({});
         this.manifest = manifest;

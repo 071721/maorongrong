@@ -21,11 +21,15 @@
     PET_CLICKED: 'pet.clicked',               // payload: { x, y }
     PET_DRAGGED: 'pet.dragged',               // payload: { x, y }
     VISIBILITY: 'runtime.visibility',         // payload: { visible: true|false }
-    PET_SWITCH: 'runtime.pet-switch'          // payload: { id }
+    PET_SWITCH: 'runtime.pet-switch',         // payload: { id }
+    // 执行清单第 7 条：设置页「演示一下」用；payload: { kind, end?, token? }
+    // runtime.* 不进 capability 门控，任何宠物都能收到；演示不写设置文件。
+    DEMO: 'runtime.demo'
   };
 
   // 动画优先级（数值越大越能打断别人）
-  const PRIORITY = {
+  // 执行清单第 8 条：唯一来源是同目录 interrupt-rules.json；读不到才用回退常量。
+  const PRIORITY_FALLBACK = {
     destroy: 100,     // 隐私模式、强制暂停、销毁
     interaction: 90,  // 用户主动互动（摸头、拖动）
     keyboard: 80,     // 键盘输入（打字）
@@ -34,6 +38,44 @@
     sleep: 30,        // 睡眠
     idle: 10          // 待机装饰动画（歪头、抖耳）
   };
+  const RULES_FALLBACK = {
+    version: 1, priority: PRIORITY_FALLBACK,
+    order: ['drag', 'pet', 'typing', 'groom', 'sleep', 'idle'],
+    interrupt: { typing: ['groom', 'sleep'], pet: ['groom', 'sleep', 'idle'], drag: ['*'], groom: ['idle'] }
+  };
+
+  // 规则加载：Node 侧同步 require JSON；渲染层 file:// 用同步 XHR（Electron 允许），
+  // 失败一律回退内置常量，保证任何环境都能启动。
+  function loadRules() {
+    try {
+      if (typeof module !== 'undefined' && module.exports && typeof require === 'function') {
+        return require('./interrupt-rules.json');
+      }
+      if (typeof XMLHttpRequest !== 'undefined') {
+        const x = new XMLHttpRequest();
+        x.open('GET', 'src/shared/interrupt-rules.json', false);  // 同步，顺序敏感
+        x.send(null);
+        if (x.status === 0 || x.status === 200) {
+          const obj = JSON.parse(x.responseText);
+          if (obj && obj.priority && typeof obj.priority === 'object') return obj;
+        }
+      }
+    } catch (_) { /* 走回退 */ }
+    return RULES_FALLBACK;
+  }
+  const RULES = loadRules();
+  const PRIORITY = Object.assign({}, PRIORITY_FALLBACK, RULES.priority || {});
+
+  // 打断判定：数据来源化后，行为层统一调用这个函数，不再硬编码 if 链。
+  function canInterrupt(actor, target) {
+    const table = RULES.interrupt || {};
+    const list = table[actor];
+    if (!Array.isArray(list)) return false;
+    if (list.includes('*')) return true;
+    if (list.includes(target)) return true;
+    // 兜底：高优先级可打断低优先级
+    return (PRIORITY[actor] || 0) > (PRIORITY[target] || 0);
+  }
 
   // 按键名 -> 分类（隐私模式下主进程只发分类，不发键名）
   function keyCategory(name) {
@@ -76,5 +118,6 @@
     }
   }
 
-  return { TYPE, PRIORITY, keyCategory, makeEvent, stripKeyDetail, capabilityFor };
+  return { TYPE, PRIORITY, PRIORITY_FALLBACK, RULES, canInterrupt,
+    keyCategory, makeEvent, stripKeyDetail, capabilityFor };
 });

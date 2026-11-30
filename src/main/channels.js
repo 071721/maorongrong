@@ -35,5 +35,12 @@ module.exports = {
   PET_LIST: 'pet:list',
   EXPORT_CONFIG: 'export-config',
   IMPORT_CONFIG: 'import-config',
-  GET_TYPING_COUNT: 'get-typing-count'
+  GET_TYPING_COUNT: 'get-typing-count',
+  // 第 4 条：关于页版本号 + 包 sha256 前 8 位（源码运行显示开发版）
+  GET_BUILD_INFO: 'get-build-info',
+  // 第 5/6 条：设置撤销与恢复默认
+  UNDO_SETTINGS: 'undo-settings',
+  RESET_SETTINGS: 'reset-settings',
+  // 第 7 条：行为参数「演示一下」
+  DEMO_BEHAVIOR: 'demo-behavior'
 };

@@ -158,6 +158,15 @@
   details .inner { padding: 2px 0 4px 12px; border-left: 2px solid var(--hair); margin-left: 3px; }
 
   .hint { font-size: 11px; line-height: 1.6; color: var(--txt-dim); margin: 7px 2px 0; }
+  .about-line { display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid var(--hair); font-size: 12px; }
+  .about-line:last-of-type { border-bottom: none; }
+  .about-line span { color: var(--txt-dim); }
+  .about-line b { font-family: Consolas, Menlo, monospace; letter-spacing: .4px; }
+  .demo { margin-left: 6px; padding: 3px 9px; font-size: 11px; cursor: pointer;
+    border: 1px solid var(--accent); border-radius: 12px; background: transparent;
+    color: var(--accent-d); transition: background .14s ease, color .14s ease; }
+  .demo:hover { background: var(--accent); color: var(--on-accent); }
   .btn {
     font-family: inherit; font-size: 12.5px; color: var(--on-accent); background: var(--accent); border: none;
     border-radius: 8px; padding: 7px 16px; cursor: pointer;
@@ -313,8 +322,10 @@
                 <option value="30" data-i18n="sleep30">30 分钟</option>
                 <option value="0" data-i18n="sleepNever">从不</option>
               </select>
+              <button class="demo" data-demo="sleep" data-i18n="demoBtn">演示一下</button>
             </div>
           </div>
+          <p class="hint" data-i18n="demoHint">演示只是临时跑一次，2 秒后自动恢复；期间你打字或摸它会立刻打断，不会改动已保存的设置。</p>
           <label class="chk"><input type="checkbox" id="whiteEdge"><span data-i18n="whiteEdge">毛茸茸周围的白边</span></label>
           <label class="chk"><input type="checkbox" id="showSettingsHandle"><span data-i18n="showSettingsHandle">显示右上角设置入口</span></label>
           <p class="hint" data-i18n="showSettingsHandleHint">默认关闭；打开后右上角会出现齿轮，点它可以打开设置。</p>
@@ -449,6 +460,7 @@
             </div>
           </div>
           <label class="chk"><input type="checkbox" id="showMuzzle"><span data-i18n="showMuzzle">显示嘴巴（鼻子和嘴）图层</span></label>
+          <div style="padding:10px 0 2px"><button class="demo" data-demo="personality" data-i18n="demoPersonality">演示性格（甩毛）</button></div>
         </div>
       </section>
 
@@ -461,6 +473,10 @@
 
         <div class="grp-hd" data-i18n="grpFollow">跟随行为</div>
         <div class="card">
+          <div style="padding:2px 0 10px;display:flex;gap:8px">
+            <button class="demo" data-demo="typing" data-i18n="demoTyping">演示打字反应</button>
+            <button class="demo" data-demo="pet" data-i18n="demoPet">演示摸头反应</button>
+          </div>
           <label class="chk"><input type="checkbox" id="showKeyboard"><span data-i18n="showKeyboard">显示键盘道具</span></label>
           <label class="chk"><input type="checkbox" id="showMouse"><span data-i18n="showMouse">显示鼠标道具</span></label>
           <label class="chk"><input type="checkbox" id="mouseLeft"><span data-i18n="mouseLeft">鼠标在左手边（键盘和鼠标互换位置）</span></label>
@@ -604,11 +620,21 @@
 
         <div class="grp-hd" data-i18n="grpConfig">配置备份</div>
         <div class="card">
-          <div style="padding:10px 0 4px;display:flex;gap:8px">
+          <div style="padding:10px 0 4px;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn ghost" id="undoCfg" data-i18n="undoCfg">撤销上一步</button>
+            <button class="btn ghost" id="resetCfg" data-i18n="resetCfg">恢复默认</button>
             <button class="btn ghost" id="exportCfg" data-i18n="exportCfg">导出配置</button>
             <button class="btn ghost" id="importCfg" data-i18n="importCfg">导入配置</button>
           </div>
           <p class="hint" data-i18n="configHint">导出把现在的全部设置存成 JSON 文件，可以发给朋友；导入会覆盖与文件里相同的设置项（外观、颜色、开关都会跟着变），窗口位置不跟着走。</p>
+          <p class="hint" data-i18n="undoHint">撤销只回退最近一次设置改动（最多 10 步）；恢复默认把所有设置还原到刚安装时的样子。两者都只动设置，不会动打字计数。</p>
+        </div>
+
+        <div class="grp-hd" data-i18n="grpAbout">关于</div>
+        <div class="card">
+          <div class="about-line"><span data-i18n="aboutVersion">版本</span><b id="aboutVer">—</b></div>
+          <div class="about-line"><span data-i18n="aboutBuild">构建指纹</span><b id="aboutSha">—</b></div>
+          <p class="hint" style="margin-top:8px" data-i18n="aboutBuildHint">报问题时带上版本号和这 8 位指纹，就能对上具体是哪次构建。源码运行时显示「开发版」。</p>
         </div>
 
         <div class="grp-hd" data-i18n="grpFeedback">联系我们</div>
@@ -622,6 +648,7 @@
 
   <div id="toast"></div>
   <script src="i18n.js"></script>
+  <script src="src/shared/defaults.js"></script>
   <script src="settings.js"></script>
 </body>
 </html>

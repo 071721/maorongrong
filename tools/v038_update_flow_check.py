@@ -123,8 +123,9 @@ def main():
     i18n = read("i18n.js")
     updater = read(os.path.join("src", "main", "updater.js"))
     build = read(os.path.join("tools", "build_portable.py"))
+    # 第 4 条起 restartAndUpdate 多传 sha/published 两个参数，断言按前缀匹配。
     check("D12: 主进程接了「重启并更新」",
-          "function restartAndUpdate(" in main_src and "restartAndUpdate(tmpFile)" in main_src and
+          "function restartAndUpdate(" in main_src and "restartAndUpdate(tmpFile," in main_src and
           "tr('updateRestart')" in main_src)
     check("D13: 只在便携版显示安装按钮", "function isInstalledApp()" in main_src and "installed && done.response === 0" in main_src)
     check("D14: 三类失败分开提示",

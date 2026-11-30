@@ -56,8 +56,12 @@ app.whenReady().then(async () => {
 
   // ============ 静态：设置链路 ============
   const mainjs = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8');
-  check('B1: main.js 默认值包含 activeKeysOnly:false / activeKeys:[]',
-    /activeKeysOnly:\s*false/.test(mainjs) && /activeKeys:\s*\[\]/.test(mainjs));
+  // v0.4 执行清单第 6 条：默认值已迁到 src/shared/defaults.js（唯一来源），
+  // main.js 通过 MRRDefaults.clone() 取，断言跟着改，检测意图不变。
+  const defaultsjs = fs.readFileSync(path.join(ROOT, 'src', 'shared', 'defaults.js'), 'utf8');
+  check('B1: 默认值包含 activeKeysOnly:false / activeKeys:[]',
+    /activeKeysOnly:\s*false/.test(defaultsjs) && /activeKeys:\s*\[\]/.test(defaultsjs)
+    && /MRRDefaults\.clone\(\)/.test(mainjs));
   check('B2: main.js BOOL_KEYS 收录 activeKeysOnly（进设置白名单）',
     /'privacyBadge', 'typingStats', 'lightweight', 'activeKeysOnly'/.test(mainjs));
   check('B3: main.js 对 activeKeys 做数组/长度校验（≤16 项、每项 ≤24 字符）',

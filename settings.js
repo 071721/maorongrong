@@ -629,11 +629,15 @@
     $(k).addEventListener('input', (e) => push({ [k]: e.target.value }));
   });
   [...document.querySelectorAll('.def[data-def]')].forEach((el) => {
-    el.addEventListener('click', () => {
+    el.addEventListener('click', async () => {
       const k = el.dataset.def;
-      $(k).value = DEFAULTS[k];
-      if (k === 'uiAccent') applyTheme(DEFAULTS.uiAccent);
-      push({ [k]: DEFAULTS[k] });
+      // 第 6 条：默认值唯一来源是主进程 src/shared/defaults.js
+      const D = window.MRRDefaults;
+      const val = D && D.DEFAULTS[k] !== undefined ? D.DEFAULTS[k] : DEFAULTS[k];
+      $(k).value = val;
+      if (k === 'uiAccent') applyTheme(val);
+      if (window.cat.resetSettings) await window.cat.resetSettings([k]);
+      else push({ [k]: val });
     });
   });
 
@@ -664,6 +668,23 @@
   $('close').addEventListener('click', () => window.cat.closeSettings());
   $('feedback').addEventListener('click', () => window.cat.openFeedback());
 
+  // ---------- 设置撤销 / 恢复默认（第 5/6 条） ----------
+  $('undoCfg').addEventListener('click', async () => {
+    const r = window.cat.undoSettings ? await window.cat.undoSettings() : { ok: false };
+    toast(r && r.ok ? T('toastUndone') : T('toastNothingUndo'));
+  });
+  $('resetCfg').addEventListener('click', async () => {
+    if (!window.confirm(T('resetConfirm'))) return;
+    const r = window.cat.resetSettings ? await window.cat.resetSettings([]) : { ok: false };
+    if (r && r.ok) toast(T('toastReset'));
+  });
+  // 第 7 条：演示一下（只发事件，不写设置）
+  [...document.querySelectorAll('.demo[data-demo]')].forEach((el) => {
+    el.addEventListener('click', () => {
+      if (window.cat.demoBehavior) window.cat.demoBehavior(el.dataset.demo);
+    });
+  });
+
   // ---------- 配置导入导出 ----------
   $('exportCfg').addEventListener('click', async () => {
     const r = await window.cat.exportConfig();
@@ -675,6 +696,15 @@
     if (r && r.ok) toast(T('toastCfgImported'));
     else if (r && !r.canceled) toast(T('toastCfgFail'));
   });
+
+  // ---------- 关于：版本 + 构建指纹（第 4 条） ----------
+  if (window.cat.getBuildInfo) {
+    window.cat.getBuildInfo().then((info) => {
+      if (!info) return;
+      $('aboutVer').textContent = 'v' + (info.version || '?');
+      $('aboutSha').textContent = info.dev ? T('buildDev') : (info.sha8 || T('buildDev'));
+    }).catch(() => { $('aboutVer').textContent = '—'; $('aboutSha').textContent = T('buildDev'); });
+  }
 
   applyLang();
   window.cat.getSettings((saved) => { if (saved) { s = { ...saved }; syncUI(); } });

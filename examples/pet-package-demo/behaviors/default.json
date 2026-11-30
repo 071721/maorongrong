@@ -1,0 +1,5 @@
+{
+  "sleepAfterSec": 300,
+  "groomAfterSec": 15,
+  "eyeFollow": true
+}
