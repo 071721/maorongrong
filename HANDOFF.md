@@ -14,13 +14,14 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 2. 当前状态（每次改动请更新这一节）
 
-- 源码版本：0.3.6（package.json；实际提交已含 v0.3.6g 图层修正与 v0.4 共通动画）
-- 最新构建：dist/毛茸茸-v0.3.6-win64.zip（96MB，含 v0.3.6g + v0.4 共通动画 + 更新校验链路 +
+- 源码版本：0.3.7（package.json / package-lock.json；含 v0.3.6g 图层修正、v0.4 共通动画与更新闭环）
+- 最新构建：dist/毛茸茸-v0.3.7-win64.zip（96MB，含 v0.3.6g + v0.4 共通动画 + 更新校验链路 +
   src/main/updater.js 应用内更新器）；dist/毛茸茸/ 为解包绿色版。
-  项目根 latest.json 由新包自动生成，sha256 419f60711dbb…；
+  已另备 ASCII 附件副本 dist/maorongrong-v0.3.7-win64.zip（内容相同，供 GitHub Release 上传）。
+  项目根 latest.json 由新包自动生成，version 0.3.7、sha256 385fa9a5dd22…；
   已通过 tools/release_check.py 完整自检（270 项断言全绿）。
   **latest.json 尚未上传到 GitHub main**：GitHub 集成对仓库无写权限（403），本机 git 被代理拦住（502），
-  需先给集成开 contents:write 或提供可用凭证。
+  需先给集成开 contents:write 或提供可用凭证；上传清单后还要在 tag v0.3.7 的 Release 上挂 ASCII 附件。
   发版过滤：安装包只带 黑猫/柯基/无毛/豹猫/布偶/阿比 6 个宠物包（tools/build_portable.py RELEASE_PETS），
   十只狗**代码在源码里但没进安装包**（还在调，下次发）。
 - 已加入：16 只宠物（含狗）/ 设置页改版（花色卡片化、键位自定义）/ 狗狗共通甩毛动画+吐舌喘气
