@@ -125,8 +125,9 @@ app.whenReady().then(async () => {
   check('C8: 狗尾根上移不盖后爪（尾路径起点 y<530，旧版 543）',
     Number(tailM[2]) > 0 && Number(tailM[2]) < 530, `start=(${tailM[1]},${tailM[2]})`);
 
-  check('C9: 立耳再加宽（EAR_WW 1.6 → 哈士奇耳 path 宽度特征）',
-    /EAR_WW = 1\.60/.test(fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8')));
+  check('C9: 立耳参数 v0.3.6d 用户指定（EAR_WW 1.90 / EAR_EW 0.60）',
+    /EAR_WW = 1\.90/.test(fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8'))
+    && /EAR_EW = 0\.60/.test(fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8')));
 
   check('C10: 前臂描边改细（shiba edge stroke-width 47 = 40+7，不再是 55 光晕）',
     /id="shiba-armL-edge"[^>]*stroke-width="47"/.test(shibaFrag));
@@ -141,6 +142,41 @@ app.whenReady().then(async () => {
   check('C12: 缅因猫花色预览卡（pattern:mainecoon 芯片 + pickMaine + 花纹下拉隐藏）',
     /pattern:mainecoon/.test(setjs2) && /pickMaine/.test(setjs2)
     && /value="mainecoon"[^>]*hidden/.test(html2));
+
+  // ============ v0.3.6d：椭圆阴影（大腿 hint）/ 柯基参考图 / 缅因猫配色 ============
+  const gencats = fs.readFileSync(path.join(ROOT, 'tools/gen_cats.py'), 'utf8');
+  const gendogs = fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8');
+  check('C13: 大腿 hint 生成已清空（gen_dogs.hind_legs / gen_cats.cat_hind_legs 返回空）',
+    /def hind_legs\(p, pal, op='\.5'\):\s*\n\s*"""[\s\S]{0,200}"""\s*\n\s*return \[\]/.test(gendogs)
+    && /def cat_hind_legs\(p, col, op='\.5'\):\s*\n\s*"""[\s\S]{0,200}"""\s*\n\s*return \[\]/.test(gencats));
+
+  check('C14: index.html 里没有残留的半透明大腿椭圆（旧路径 226 482 / 228 480）',
+    !/d="M 226 482 C 226 432/.test(index) && !/d="M 228 480 C 228 432/.test(index)
+    && !/opacity="\.4"/.test(grab('shiba')) && !/opacity="\.38"/.test(grab('ragdoll')));
+
+  const corgiFrag = grab('corgi');
+  check('C15: 柯基前臂整条改白（legFade 全档 #fdfaf3，与白胸衔接无色差）',
+    (corgiFrag.match(/stop-color="#fdfaf3"/g) || []).length >= 10
+    && !/stop-color="#e29a4e"\/>\s*<\/linearGradient>/.test(corgiFrag));
+
+  check('C16: 柯基尾巴粗长朝上（新 path 起点 M 428 536、尖端到 y≈356、带浅色尾尖 clip）',
+    /id="cg-tail-shape"[\s\S]{0,80}M 428 536/.test(corgiFrag)
+    && /C 537 364 546 356 557 362/.test(corgiFrag)
+    && /id="cg-tailClip"/.test(corgiFrag)
+    && (/#cg-tailClip\)"[^>]*fill="#fdfaf3"/.test(corgiFrag)
+      || /fill="#fdfaf3"[^>]*clip-path="url\(#cg-tailClip\)"/.test(corgiFrag)));
+
+  check('C17: 摇尾轴心跟到新尾根 (452 524)',
+    /rotate\(\$\{wag\.toFixed\(2\)\} 452 524\)/.test(
+      fs.readFileSync(path.join(ROOT, 'src/renderer/adapters/corgi/corgi-adapter.js'), 'utf8')));
+
+  check('C18: 缅因猫花色卡套完整预设（maineFurSet：银灰虎斑 + pawColor + armEdgeColor）',
+    /function maineFurSet\(\)/.test(setjs2)
+    && /fur: p\.fur \|\| '#aeb4b0'/.test(setjs2)
+    && /applySettings\(maineFurSet\(\)\)/.test(setjs2));
+
+  check('C19: 缅因猫缩略图注入完整花色（mainecoon_thumb.js 不再只注 pattern）',
+    /fur: '#aeb4b0'/.test(fs.readFileSync(path.join(ROOT, 'tools/mainecoon_thumb.js'), 'utf8')));
 
   const fails = results.filter((r) => !r.ok).length;
   console.log(`TOTAL ${results.length} PASS ${results.length - fails} FAIL ${fails}`);

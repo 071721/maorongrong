@@ -342,7 +342,8 @@
           ? Math.sin(tailWagPhase) * 9 * Math.min(1, petAmt * 1.4)
           : tailWag;
         tailWag *= Math.pow(0.25, dt / 1000);
-        $('cg-tail').setAttribute('transform', `rotate(${wag.toFixed(2)} 448 478)`);
+        // v0.3.6d：尾巴改长上翘后，摇尾轴心跟着挪到新尾根
+        $('cg-tail').setAttribute('transform', `rotate(${wag.toFixed(2)} 452 524)`);
 
         // 舌头：开心时从嘴角交汇点吐出来（跟着头一起动，不再单独补偿 HEAD_DROP）
         const tongue = $('cg-tongue');

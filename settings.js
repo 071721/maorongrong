@@ -483,12 +483,29 @@
     window.cat.switchPet(id);
   }
   // v0.3.6c：缅因猫卡 —— 当前是猫咪包就直接换花纹；否则先切包，切完再补花纹
+  // v0.3.6d：光换 pattern 会留在旧毛色（默认黑猫）—— 把 FURS 里缅因猫那一套
+  // 完整花色一起套上（字段清法与 applyFurSet 一致）
   let pendingMaine = false;
+  function maineFurSet() {
+    const p = FURS.find((f) => f.pattern === 'mainecoon') || {};
+    return {
+      fur: p.fur || '#aeb4b0',
+      fur2: p.fur2 || '', fur3: p.fur3 || '',
+      earColor: '', earInner: '', tailColor: '',
+      pawColor: p.pawColor || '',
+      pattern: 'mainecoon',
+      iris: p.iris || DEFAULTS.iris,
+      irisR: p.iris || DEFAULTS.iris,
+      pupilColor: '', pupilColorR: '',
+      armEdge: 1, armEdgeColor: p.armEdgeColor || '',
+      furName: T('breedMaine')
+    };
+  }
   function pickMaine() {
     if (petSwitching) return;
     const activeId = lastPetInfo && lastPetInfo.activeId;
     if (activeId === 'official.cat.default') {
-      window.cat.applySettings({ pattern: 'mainecoon' });
+      window.cat.applySettings(maineFurSet());
       paintPetCards(activeId);
       return;
     }
@@ -501,7 +518,7 @@
     // v0.3.6c：从别的宠物切回猫咪包后补上缅因猫花纹
     if (pendingMaine && info && info.activeId === 'official.cat.default') {
       pendingMaine = false;
-      window.cat.applySettings({ pattern: 'mainecoon' });
+      window.cat.applySettings(maineFurSet());
     } else if (pendingMaine && info && info.error) {
       pendingMaine = false;   // 切换失败就不强改花纹
     }

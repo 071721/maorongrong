@@ -1,4 +1,6 @@
 /* 缅因猫缩略图：本体是猫咪包的 mainecoon 花纹，用 TEST_PROPS 注入 pattern 后拍猫咪。
+   v0.3.6d：只注 pattern 会落到默认黑猫 —— 这里注入的是 settings.js FURS 里
+   缅因猫那一套完整花色（银灰虎斑 + 白胸白爪），和用户点花色卡时的效果一致。
    用法: electron tools/mainecoon_thumb.js   →  assets/pets/mainecoon.png（透明底未裁剪） */
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
@@ -17,7 +19,10 @@ process.env.TEST_MANIFEST = JSON.stringify({
   animations: { idle: { type: 'native' } },
   capabilities: ['keyboard.activity', 'mouse.position', 'mouse.interaction']
 });
-process.env.TEST_PROPS = JSON.stringify({ pattern: 'mainecoon' });
+process.env.TEST_PROPS = JSON.stringify({
+  fur: '#aeb4b0', fur2: '#5c665f', fur3: '#8f968f', pattern: 'mainecoon',
+  pawColor: '#f2f1ea', armEdgeColor: '#3c4249', iris: '#8a9a4b'
+});
 
 app.whenReady().then(async () => {
   const win = new BrowserWindow({
