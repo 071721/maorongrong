@@ -145,9 +145,12 @@ app.whenReady().then(async () => {
 
   const setjs2 = fs.readFileSync(path.join(ROOT, 'settings.js'), 'utf8');
   const html2 = fs.readFileSync(path.join(ROOT, 'settings.html'), 'utf8');
-  check('C12: 缅因猫花色预览卡（pattern:mainecoon 芯片 + pickMaine + 花纹下拉隐藏）',
+  // v0.5 命名规范方案 A：缅因猫是独立宠物项，不再作为「猫咪的花色」出现在纹理下拉；
+  // 选中它时整块花色区隐藏，改为显示「独立宠物，造型固定」说明。
+  check('C12: 缅因猫独立宠物卡（pattern:mainecoon 芯片 + pickMaine + 纹理下拉不再收录）',
     /pattern:mainecoon/.test(setjs2) && /pickMaine/.test(setjs2)
-    && /value="mainecoon"[^>]*hidden/.test(html2));
+    && !/value="mainecoon"/.test(html2) && /id="maineHint"/.test(html2)
+    && /maineHint/.test(setjs2));
 
   // ============ v0.3.6d：椭圆阴影（大腿 hint）/ 柯基参考图 / 缅因猫配色 ============
   const gencats = fs.readFileSync(path.join(ROOT, 'tools/gen_cats.py'), 'utf8');
@@ -176,10 +179,11 @@ app.whenReady().then(async () => {
     /rotate\(\$\{\(wag \+ shake\.tailRot\)\.toFixed\(2\)\} 452 524\)/.test(
       fs.readFileSync(path.join(ROOT, 'src/renderer/adapters/corgi/corgi-adapter.js'), 'utf8')));
 
-  check('C18: 缅因猫花色卡套完整预设（maineFurSet：银灰虎斑 + pawColor + armEdgeColor）',
+  check('C18: 缅因猫独立宠物卡套完整预设（maineFurSet：银灰虎斑 + pawColor + armEdgeColor）',
     /function maineFurSet\(\)/.test(setjs2)
     && /fur: p\.fur \|\| '#aeb4b0'/.test(setjs2)
-    && /applySettings\(maineFurSet\(\)\)/.test(setjs2));
+    && /armEdgeColor: p\.armEdgeColor/.test(setjs2)
+    && /applyFurSet\(maineFurSet\(\), T\('breedMaine'\)\)/.test(setjs2));
 
   check('C19: 缅因猫缩略图注入完整花色（mainecoon_thumb.js 不再只注 pattern）',
     /fur: '#aeb4b0'/.test(fs.readFileSync(path.join(ROOT, 'tools/mainecoon_thumb.js'), 'utf8')));

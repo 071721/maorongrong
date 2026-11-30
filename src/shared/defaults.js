@@ -25,11 +25,16 @@
     showKeyboard: true, showMouse: true, mouseLeft: true,
     highlight: true, holdKey: true, eyeFollow: true, gameFollow: false,
     showLetters: false,
+    followRange: 100, keySound: false, keyVolume: 60, hoverFade: false,
+    earFold: 'off',
     kbColor: '#33363a', kbHiColor: '#f2a851',
     mouseColor: '#f4f0e1', mouseHiColor: '#f0a35a',
     // 窗口和启动
-    lock: false, alwaysOnTop: true, green: false, autoLaunch: false,
-    autoUpdate: true, lightweight: false,
+    lock: false, lockPet: false, alwaysOnTop: true, fsDodge: true, green: false, autoLaunch: false,
+    // hotkeys：桌面全局快捷键总开关（Ctrl+Alt+P / Ctrl+Alt+L / Ctrl+Shift+Q）
+    hotkeys: true,
+    // autoUpdate 默认关：默认不联网是写进文案的承诺，用户主动开启后才后台查更新
+    autoUpdate: false, lightweight: false,
     // 关于页已看过的更新公告版本（留空表示还没看过任何版本）
     lastSeenVersion: '',
     // 隐私

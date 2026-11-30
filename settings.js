@@ -18,6 +18,7 @@
     { fur: '#ecd9b0', fur2: '#d8bd8c', pattern: 'tabby', armEdgeColor: '#b08a5e', iris: '#a8752c' },
     { fur: '#d0d3d1', fur2: '#d0d3d1', pattern: 'solid', armEdgeColor: '#3c4249', iris: '#3f7f4f' },
     { fur: '#efe3cf', fur2: '#4a3a30', pattern: 'point', earColor: '#4a3a30', tailColor: '#4a3a30', pawColor: '#4a3a30', iris: '#6fa8dc' },
+    { fur: '#f3e2c8', fur2: '#e0b98c', pattern: 'point', earColor: '#c97a42', tailColor: '#c97a42', pawColor: '#e8a878', iris: '#5f92c9' },
     { fur: '#aeb4b0', fur2: '#5c665f', fur3: '#8f968f', pattern: 'mainecoon', pawColor: '#f2f1ea', armEdgeColor: '#3c4249', iris: '#8a9a4b' }
   ];
   // 一套毛色的所有字段（套预设时统一清掉没写的项）
@@ -195,9 +196,6 @@
     }
     $('pattern').value = s.pattern || 'solid';
     if ($('pattern').selectedIndex < 0) $('pattern').value = 'solid';
-    // 缅因猫已不在花纹列表里（在花色预览卡），只有当前就是它时才短暂显示
-    const maineOpt = $('pattern').querySelector('option[value=mainecoon]');
-    if (maineOpt) maineOpt.hidden = s.pattern !== 'mainecoon';
     $('furMain').value = s.fur || '#1c1c1c';
     $('earColor').value = s.earColor || s.fur || '#1c1c1c';
     $('earInner').value = s.earInner || '#d8a3ae';
@@ -206,11 +204,23 @@
     $('pupil').value = s.pupilColor || '#111111';
     $('pupilR').value = s.pupilColorR || s.pupilColor || '#111111';
     ['whiteEdge','showSettingsHandle','showKeyboard','showMouse','mouseLeft','highlight','holdKey',
-     'gameFollow','showLetters','showMuzzle','oddEyes','lock','alwaysOnTop','green','autoLaunch',
-     'privacy','showTypedLetter','privacyBadge','typingStats','lightweight','activeKeysOnly'].forEach((k) => { $(k).checked = !!s[k]; });
+     'gameFollow','showLetters','showMuzzle','oddEyes','lock','lockPet','alwaysOnTop','fsDodge','hotkeys','green','autoLaunch',
+     'autoUpdate','privacy','showTypedLetter','privacyBadge','typingStats','lightweight','activeKeysOnly'].forEach((k) => { $(k).checked = !!s[k]; });
     ['kbColor','kbHiColor','mouseColor','mouseHiColor'].forEach((k) => { $(k).value = s[k]; });
     $('privacyShortcut').value = s.privacyShortcut || 'Control+Alt+P';
     $('gameHint').style.display = s.gameFollow ? 'block' : 'none';
+    // 小只 1.1.6：鼠标跟随幅度 / 按键声音
+    const fr = Math.max(0, Math.min(200, Number(s.followRange != null ? s.followRange : 100)));
+    $('followRange').value = fr;
+    $('followRange-val').textContent = fr + '%';
+    $('followRange').disabled = !s.eyeFollow;
+    $('keySound').checked = !!s.keySound;
+    $('keyVolumeRow').style.display = s.keySound ? '' : 'none';
+    const kv = Math.max(0, Math.min(100, Number(s.keyVolume != null ? s.keyVolume : 60)));
+    $('keyVolume').value = kv;
+    $('keyVolume-val').textContent = kv + '%';
+    $('earFold').value = s.earFold || 'off';
+    $('hoverFade').checked = !!s.hoverFade;
     $('activeKeysRows').style.display = s.activeKeysOnly ? '' : 'none';
     renderActiveKeys();
     refreshTypingStats();
@@ -224,8 +234,8 @@
     $(id).addEventListener('change', (e) => push({ [id]: e.target.checked }));
   }
   ['whiteEdge','showSettingsHandle','showKeyboard','showMouse','mouseLeft','highlight','holdKey',
-   'gameFollow','showLetters','showMuzzle','oddEyes','lock','alwaysOnTop','autoLaunch',
-   'privacy','showTypedLetter','privacyBadge','typingStats','lightweight'].forEach(bindChk);
+   'gameFollow','showLetters','showMuzzle','oddEyes','lock','lockPet','alwaysOnTop','fsDodge','hotkeys','autoLaunch',
+   'autoUpdate','privacy','showTypedLetter','privacyBadge','typingStats','lightweight','hoverFade'].forEach(bindChk);
   // 绿幕联动：开绿幕时强制关掉键帽字母，避免直播时露出输入内容（小只 1.1.5 同款修复）
   $('green').addEventListener('change', (e) => {
     const on = e.target.checked;
@@ -332,6 +342,24 @@
     window.cat.applySettings({ catSize: v });
   });
   $('sleepMin').addEventListener('change', (e) => push({ sleepMin: Number(e.target.value) }));
+  // 小只第二批：跟随幅度 / 按键声音与音量 / 折耳
+  $('followRange').addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    $('followRange-val').textContent = v + '%';
+    s.followRange = v;
+    window.cat.applySettings({ followRange: v });
+  });
+  $('keySound').addEventListener('change', (e) => {
+    $('keyVolumeRow').style.display = e.target.checked ? '' : 'none';
+    push({ keySound: e.target.checked });
+  });
+  $('keyVolume').addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    $('keyVolume-val').textContent = v + '%';
+    s.keyVolume = v;
+    window.cat.applySettings({ keyVolume: v });
+  });
+  $('earFold').addEventListener('change', (e) => push({ earFold: e.target.value }));
   // ---------- 宠物切换：猫 / 狗两张物种卡 + 该物种下的花色 ----------
   // 主进程是唯一权威：这里只发请求，等 pet:active 广播回来再更新界面。
   // 无毛猫、豹猫、布偶猫、阿比西尼亚猫都是「猫咪」这个物种下的花色，
@@ -388,9 +416,9 @@
       });
     }
     if (breeds) {
-      // 缅因猫是猫咪包的一个花色：选中它时只亮缅因猫卡，不再同时亮「猫咪」卡。
-      const chipId = (activeId === 'official.cat.default' && s.pattern === 'mainecoon')
-        ? 'pattern:mainecoon' : activeId;
+      // 缅因猫是独立宠物（A 档：复用猫咪画布与造型，但卡片、选中态、外观记忆都独立）。
+      const maine = activeId === 'official.cat.default' && s.pattern === 'mainecoon';
+      const chipId = maine ? 'pattern:mainecoon' : activeId;
       [...breeds.children].forEach((b) => {
         const on = b.dataset.id === chipId;
         b.classList.toggle('on', on);
@@ -401,11 +429,14 @@
       });
       // 名字放在 thumb 的 title 里由下面 render 时写入，这里只补「当前」标记
     }
-    // 外观页按物种分区：狗不使用猫的毛色/花纹设置，性格演示只对狗显示。
+    // 外观页按物种/宠物分区：狗不使用猫的花色设置；缅因猫造型固定，也不显示花色区。
     const dog = activeSpecies === 'dog';
-    const furSec = $('furSection'); if (furSec) furSec.style.display = dog ? 'none' : '';
+    const maine = activeId === 'official.cat.default' && s.pattern === 'mainecoon';
+    const furSec = $('furSection'); if (furSec) furSec.style.display = (dog || maine) ? 'none' : '';
     const dogHint = $('furDogHint'); if (dogHint) dogHint.style.display = dog ? '' : 'none';
+    const maineHint = $('maineHint'); if (maineHint) maineHint.style.display = maine ? '' : 'none';
     const patRow = $('patternRow'); if (patRow) patRow.style.display = dog ? 'none' : '';
+    // 甩毛演示移到宠物页「行为演示」；目前只有狗有甩毛，按物种显示。
     const demoRow = $('personalityDemoRow'); if (demoRow) demoRow.style.display = dog ? '' : 'none';
   }
   function renderPetCards(info) {
@@ -463,7 +494,8 @@
           chip.addEventListener('click', () => pickPet(p.id));
           breeds.appendChild(chip);
         });
-        // v0.3.6c：缅因猫从花纹下拉移到花色预览卡 —— 本体是猫咪包的 mainecoon 花纹
+        // 缅因猫：独立宠物项（A 档）。卡片名不带任何「猫咪花色」后缀，
+        // 位置紧随「猫咪」，选中时只亮它自己。
         if (activeSpecies === 'cat') {
           const chip = document.createElement('button');
           chip.type = 'button';
@@ -491,22 +523,35 @@
   }
   function pickPet(id) {
     if (!id || petSwitching) return;
+    if (id === 'pattern:mainecoon') { pickMaine(); return; }
     const cur = document.querySelector('#breedGrid .breed-chip.on');
     if (cur && cur.dataset.id === id) return;   // 已经是当前花色，不用再切
-    // 离开缅因猫卡时清掉 mainecoon 花纹，别把大体型带到别的宠物上。
-    if (s.pattern === 'mainecoon' && id !== 'pattern:mainecoon') {
-      push({ pattern: 'solid' });
-    }
+    // 离开缅因猫：恢复进入前的猫咪外观（A 档：缅因猫有自己的独立外观记忆）
+    if (s.pattern === 'mainecoon') restoreCatLook();
+    if (id === (lastPetInfo && lastPetInfo.activeId)) { paintPetCards(id); return; }
     petSwitching = true;
     [...document.querySelectorAll('#petGrid .petcard, #breedGrid .breed-chip')]
       .forEach((b) => { b.disabled = true; });
     toast(T('petSwitching'));
     window.cat.switchPet(id);
   }
-  // v0.3.6c：缅因猫卡 —— 当前是猫咪包就直接换花纹；否则先切包，切完再补花纹
-  // v0.3.6d：光换 pattern 会留在旧毛色（默认黑猫）—— 把 FURS 里缅因猫那一套
-  // 完整花色一起套上（字段清法与 applyFurSet 一致）
+  // 缅因猫（A 档）：独立宠物项，复用猫咪画布与造型；进入时记下猫咪原外观，
+  // 退出时恢复，避免把大体型或缅因毛色带到别的宠物上。
   let pendingMaine = false;
+  let catLookBackup = null;
+  function snapshotCatLook() {
+    const o = { furName: s.furName };
+    COLS.forEach((k) => { o[k] = s[k]; });
+    return o;
+  }
+  function restoreCatLook() {
+    const back = catLookBackup;
+    catLookBackup = null;
+    if (back) { applyFurSet(back, back.furName || T('custom')); return; }
+    // 没有记录（例如启动时就停在缅因猫）：回到默认黑猫，而不是留下缅因灰
+    const names = (I18N.dict[resolveLang()] || I18N.dict['zh-CN']).fur || [];
+    applyFurSet(FURS[0], names[0] || T('custom'));
+  }
   function maineFurSet() {
     const p = FURS.find((f) => f.pattern === 'mainecoon') || {};
     return {
@@ -525,31 +570,36 @@
   function pickMaine() {
     if (petSwitching) return;
     const activeId = lastPetInfo && lastPetInfo.activeId;
-    if (activeId === 'official.cat.default') {
-      // 再点一次当前卡片 = 取消缅因猫，回到默认黑猫（卡片可以取消选中）
-      if (s.pattern === 'mainecoon') {
-        const names = (I18N.dict[resolveLang()] || I18N.dict['zh-CN']).fur || [];
-        applyFurSet(FURS[0], names[0] || T('custom'));
+    if (s.pattern === 'mainecoon') {
+      // 再点一次当前卡片 = 退出缅因猫，回到进入前的猫咪外观
+      if (activeId === 'official.cat.default') {
+        restoreCatLook();
         toast(T('maineCancel'));
-      } else {
-        applyFurSet(maineFurSet(), T('breedMaine'));
-        toast(T('maineApply'));
+        paintPetCards(activeId);
       }
+      return;
+    }
+    if (activeId === 'official.cat.default') {
+      catLookBackup = snapshotCatLook();
+      applyFurSet(maineFurSet(), T('breedMaine'));
+      toast(T('maineApply'));
       paintPetCards(activeId);
       return;
     }
+    catLookBackup = snapshotCatLook();
     pendingMaine = true;
     pickPet('official.cat.default');
   }
   window.cat.onPetActive((info) => {
     // 成功切到目标 / 失败回退 / 首次推送，都会走到这里
     if (info && info.activeId) petSwitching = false;
-    // v0.3.6c：从别的宠物切回猫咪包后补上缅因猫花纹
+    // 从别的宠物切回猫咪包后补上缅因猫造型
     if (pendingMaine && info && info.activeId === 'official.cat.default') {
       pendingMaine = false;
-      window.cat.applySettings(maineFurSet());
+      applyFurSet(maineFurSet(), T('breedMaine'));
     } else if (pendingMaine && info && info.error) {
-      pendingMaine = false;   // 切换失败就不强改花纹
+      pendingMaine = false;   // 切换失败就不强改外观
+      catLookBackup = null;
     }
     renderPetCards(info);
   });
@@ -685,7 +735,8 @@
     window.cat.registerShortcut(acc);
   });
   window.cat.onShortcutResult((res) => {
-    if (res && res.ok) toast(T('toastSaved') + res.accelerator);
+    if (res && res.disabled) toast(T('toastShortcutsOff'));
+    else if (res && res.ok) toast(T('toastSaved') + res.accelerator);
     else toast(T('toastTaken'));
   });
 
@@ -704,6 +755,7 @@
   });
   $('close').addEventListener('click', () => window.cat.closeSettings());
   $('feedback').addEventListener('click', () => window.cat.openFeedback());
+  if ($('feedbackMail')) $('feedbackMail').addEventListener('click', () => window.cat.openMail && window.cat.openMail());
 
   // ---------- 设置撤销 / 恢复默认（第 5/6 条） ----------
   $('undoCfg').addEventListener('click', async () => {

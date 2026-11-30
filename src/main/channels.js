@@ -34,6 +34,8 @@ module.exports = {
   SETTINGS_WIN_STATE: 'settings-win-state',
   CHECK_UPDATE: 'check-update',
   OPEN_FEEDBACK: 'open-feedback',
+  // 第三批第 14 条：用邮件客户端反馈（mailto 预填版本/系统/指纹）
+  OPEN_MAIL: 'open-mail',
   APP_QUIT: 'app-quit',
   // invoke/handle
   PET_LIST: 'pet:list',

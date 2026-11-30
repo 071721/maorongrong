@@ -27,10 +27,12 @@ const DEFAULTS = {
   showLetters: false, showMuzzle: true,
   kbColor: '#33363a', kbHiColor: '#f2a851',
   mouseColor: '#f4f0e1', mouseHiColor: '#f0a35a',
-  lock: false, green: false, privacy: false,
+  lock: false, lockPet: false, fsDodge: true, hotkeys: true, green: false, privacy: false,
   showTypedLetter: true, privacyBadge: true,
   lightweight: false, lang: LANG, uiAccent: '#5ec8a6',
-  privacyShortcut: 'Control+Alt+P', typingStats: false, alwaysOnTop: true, autoLaunch: false
+  privacyShortcut: 'Control+Alt+P', typingStats: false, alwaysOnTop: true, autoLaunch: false,
+  autoUpdate: false, lastSeenVersion: '',
+  followRange: 100, keySound: false, keyVolume: 60, hoverFade: false, earFold: 'off'
 };
 
 const names = PET_NAMES[LANG] || PET_NAMES['zh-CN'];
@@ -64,6 +66,7 @@ contextBridge.exposeInMainWorld('cat', {
   dragSettings: () => {},
   checkUpdate: () => {},
   openFeedback: () => {},
+  openMail: () => {},
   getTypingCount: () => Promise.resolve({ count: 1284, enabled: true }),
   exportConfig: () => Promise.resolve({ ok: true }),
   importConfig: () => Promise.resolve({ ok: true }),

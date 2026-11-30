@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('cat', {
   onWinState: (cb) => ipcRenderer.on('settings-win-state', (_e, state) => cb(state)),
   checkUpdate: () => ipcRenderer.send('check-update'),
   openFeedback: () => ipcRenderer.send('open-feedback'),
+  openMail: () => ipcRenderer.send('open-mail'),
   getTypingCount: () => ipcRenderer.invoke('get-typing-count'),
   getBuildInfo: () => ipcRenderer.invoke('get-build-info'),
   getUpdateNotes: () => ipcRenderer.invoke('get-update-notes'),

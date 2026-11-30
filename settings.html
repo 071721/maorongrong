@@ -278,7 +278,7 @@
       </div>
       <div class="navitem" data-page="props">
         <svg viewBox="0 0 16 16"><rect x="1.6" y="4.4" width="12.8" height="7.2" rx="1.6"/><path d="M4 7h1.6M7.2 7H8.8M10.4 7H12M5 9.2h6"/></svg>
-        <span><span class="nt" data-i18n="secProps">键盘和鼠标</span><span class="ns" data-i18n="subProps">道具与跟随</span></span>
+        <span><span class="nt" data-i18n="secProps">道具</span><span class="ns" data-i18n="subProps">道具与跟随</span></span>
       </div>
       <div class="navitem" data-page="typing">
         <svg viewBox="0 0 16 16"><path d="M2.4 12.6h11.2"/><rect x="3.6" y="8.4" width="2.4" height="3.2" rx=".7"/><rect x="6.9" y="5.4" width="2.4" height="6.2" rx=".7"/><rect x="10.2" y="2.6" width="2.4" height="9" rx=".7"/></svg>
@@ -308,14 +308,14 @@
         </div>
         <div class="grp-hd" data-i18n="grpCast">物种</div>
         <div class="card"><div class="pet-grid" id="petGrid"></div></div>
-        <div class="grp-hd" data-i18n="grpBreed">种类 / 花色</div>
+        <div class="grp-hd" data-i18n="grpBreed">我的宠物</div>
         <div class="card">
           <div class="breed-grid" id="breedGrid"></div>
           <p class="hint" data-i18n="breedHint">同一物种下换种类，不会重置毛色和眼睛。</p>
         </div>
         <p class="hint" id="petHint" data-i18n="petHint">换宠物会立刻生效。想换种类或花色，就在下面选；毛色和眼睛在「外观」里调。</p>
 
-        <div class="grp-hd" data-i18n="grpFloat">悬浮层</div>
+        <div class="grp-hd" data-i18n="grpFloat">体型与显示</div>
         <div class="card">
           <div class="row slider">
             <span class="lbl" data-i18n="catSize">大小（拖动调节，100% 为标准）</span>
@@ -343,7 +343,16 @@
           <p class="hint" data-i18n="demoHint">演示只是临时跑一次，2 秒后自动恢复；期间你打字或摸它会立刻打断，不会改动已保存的设置。</p>
           <label class="chk"><input type="checkbox" id="whiteEdge"><span data-i18n="whiteEdge">毛茸茸周围的白边</span></label>
           <label class="chk"><input type="checkbox" id="showSettingsHandle"><span data-i18n="showSettingsHandle">显示右上角设置入口</span></label>
+          <label class="chk"><input type="checkbox" id="hoverFade"><span data-i18n="hoverFade">鼠标移到宠物身上时变透明（移开后恢复）</span></label>
           <p class="hint" data-i18n="showSettingsHandleHint">默认关闭；打开后右上角会出现齿轮，点它可以打开设置。</p>
+        </div>
+
+        <div class="grp-hd" data-i18n="grpDemo">行为演示</div>
+        <div class="card">
+          <div id="personalityDemoRow" style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="demo" data-demo="personality" data-i18n="demoPersonality">演示性格（甩毛）</button>
+          </div>
+          <p class="hint" data-i18n="demoHint">演示只是临时跑一次，2 秒后自动恢复；期间你打字或摸它会立刻打断，不会改动已保存的设置。</p>
         </div>
       </section>
 
@@ -354,7 +363,7 @@
           <p data-i18n="subLook">主题色、语言，以及毛色和眼睛。</p>
         </div>
 
-        <div class="grp-hd" data-i18n="grpLook">语言与主题</div>
+        <div class="grp-hd" data-i18n="grpLook">界面</div>
         <div class="card">
           <div class="row">
             <span class="lbl" data-i18n="lang">语言</span>
@@ -379,14 +388,14 @@
         </div>
 
         <div id="furSection">
-        <div class="grp-hd" data-i18n="grpFur">毛色</div>
+        <div class="grp-hd" data-i18n="grpFur">花色</div>
         <div class="card">
           <div class="row">
-            <span class="lbl" data-i18n="fur">毛色</span>
+            <span class="lbl" data-i18n="fur">预设</span>
             <div class="ctl"><select id="fur"></select></div>
           </div>
           <div class="row" id="patternRow">
-            <span class="lbl" data-i18n="pattern">花纹</span>
+            <span class="lbl" data-i18n="pattern">纹理</span>
             <div class="ctl">
               <select id="pattern">
                 <option value="solid" data-i18n="patternSolid">纯色</option>
@@ -396,8 +405,17 @@
                 <option value="tabbyWhite" data-i18n="patternTabbyWhite">虎斑 + 白</option>
                 <option value="calico" data-i18n="patternCalico">三花</option>
                 <option value="point" data-i18n="patternPoint">重点色</option>
-                <!-- v0.3.6c：缅因猫移到「花色预览卡」（宠物区）；只在当前就是缅因猫时短暂显示，避免老用户找不到自己的花纹 -->
-                <option value="mainecoon" data-i18n="patternMaine" hidden>缅因猫（大体型）</option>
+              </select>
+            </div>
+          </div>
+          <div class="row" id="earFoldRow">
+            <span class="lbl" data-i18n="earFold">折耳</span>
+            <div class="ctl">
+              <select id="earFold">
+                <option value="off" data-i18n="earFoldOff">不折耳</option>
+                <option value="left" data-i18n="earFoldLeft">左耳折</option>
+                <option value="right" data-i18n="earFoldRight">右耳折</option>
+                <option value="both" data-i18n="earFoldBoth">双耳折</option>
               </select>
             </div>
           </div>
@@ -422,7 +440,7 @@
             <div class="color"><input type="color" id="pawColor" value="#1c1c1c"></div>
           </div>
           <div class="row">
-            <span class="lbl" data-i18n="saveFur">保存为我的毛色</span>
+            <span class="lbl" data-i18n="saveFur">保存为我的花色</span>
             <div class="color" style="gap:6px">
               <input id="furSaveName" class="txt" data-i18n-ph="furNamePh" placeholder="名字，比如：咪咪"
                 style="width:120px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--txt);font-size:12px">
@@ -432,7 +450,8 @@
           <p class="hint" data-i18n="furHint">选好的颜色会马上用在毛茸茸身上并保存。</p>
         </div>
         </div>
-        <p id="furDogHint" class="hint" data-i18n="furDogHint" style="display:none">狗狗的花色就是「种类 / 花色」里的品种卡片；猫咪的毛色设置不适用于狗狗。</p>
+        <p id="furDogHint" class="hint" data-i18n="furDogHint" style="display:none">狗狗的花色就是「我的宠物」里的宠物卡片；猫咪的花色设置不适用于狗狗。</p>
+        <p id="maineHint" class="hint" data-i18n="maineFixedLook" style="display:none">缅因猫是独立宠物：造型与大尾巴固定，不跟猫咪的花色设置共用。</p>
 
         <div class="grp-hd" data-i18n="grpEyes">眼睛与表情</div>
         <div class="card">
@@ -478,18 +497,17 @@
             </div>
           </div>
           <label class="chk"><input type="checkbox" id="showMuzzle"><span data-i18n="showMuzzle">显示嘴巴（鼻子和嘴）图层</span></label>
-          <div id="personalityDemoRow" style="padding:10px 0 2px"><button class="demo" data-demo="personality" data-i18n="demoPersonality">演示性格（甩毛）</button></div>
         </div>
       </section>
 
-      <!-- ========== 键盘和鼠标 ========== -->
+      <!-- ========== 道具 ========== -->
       <section class="page" data-page="props">
         <div class="page-hd">
-          <h1 data-i18n="secProps">键盘和鼠标</h1>
+          <h1 data-i18n="secProps">道具</h1>
           <p data-i18n="subProps">它跟着你敲键盘、动鼠标的方式。</p>
         </div>
 
-        <div class="grp-hd" data-i18n="grpFollow">跟随行为</div>
+        <div class="grp-hd" data-i18n="grpFollow">跟随与演示</div>
         <div class="card">
           <div style="padding:2px 0 10px;display:flex;gap:8px">
             <button class="demo" data-demo="typing" data-i18n="demoTyping">演示打字反应</button>
@@ -503,6 +521,17 @@
           <label class="chk"><input type="checkbox" id="holdKey"><span data-i18n="holdKey">长按按键时，毛茸茸一直按着（关掉则约 2 秒后松开）</span></label>
           <label class="chk"><input type="checkbox" id="gameFollow"><span data-i18n="gameFollow">打游戏时毛茸茸也跟键盘（以管理员身份运行，每次打开会询问一次）</span></label>
           <p class="hint" id="gameHint" style="display:none" data-i18n="gameHint">这一项需要毛茸茸本身有管理员权限才生效：退出毛茸茸，右键「启动毛茸茸」→ 以管理员身份运行。</p>
+          <div class="row slider">
+            <span class="lbl" data-i18n="followRange">跟随幅度（调大后眼睛和头跟鼠标跟得更明显）</span>
+            <input type="range" id="followRange" min="0" max="200" step="5" value="100">
+            <span class="val" id="followRange-val">100%</span>
+          </div>
+          <label class="chk"><input type="checkbox" id="keySound"><span data-i18n="keySound">按键声音（敲键盘时播放轻轻的咔嗒声）</span></label>
+          <div class="row slider" id="keyVolumeRow">
+            <span class="lbl" data-i18n="keyVolume">按键声音的音量</span>
+            <input type="range" id="keyVolume" min="0" max="100" step="5" value="60">
+            <span class="val" id="keyVolume-val">60%</span>
+          </div>
         </div>
 
         <div class="grp-hd" data-i18n="grpPropLook">道具外观</div>
@@ -577,9 +606,14 @@
         <div class="card">
           <label class="chk"><input type="checkbox" id="lock"><span data-i18n="lock">锁定毛茸茸：鼠标可以穿过它，不会误点或拖动</span></label>
           <p class="hint" data-i18n="lockHint">快捷键 Ctrl+Alt+L 也能锁定或解锁毛茸茸。锁定后右键也点不到毛茸茸，要解锁请点菜单栏或任务栏托盘里的毛茸茸图标。</p>
-          <label class="chk"><input type="checkbox" id="alwaysOnTop"><span data-i18n="alwaysOnTop">其他应用全屏时，毛茸茸也显示在上面（关掉则全屏时自动躲开）</span></label>
+          <label class="chk"><input type="checkbox" id="lockPet"><span data-i18n="lockPet">锁定时也能摸头：鼠标划过脑袋仍会眯眼蹭手（依旧点不到、拖不动）</span></label>
+          <label class="chk"><input type="checkbox" id="alwaysOnTop"><span data-i18n="alwaysOnTop">其他应用全屏时，毛茸茸也显示在上面</span></label>
+          <label class="chk"><input type="checkbox" id="fsDodge"><span data-i18n="fsDodge">其他应用全屏时，毛茸茸自动挪到右下角躲开</span></label>
+          <p class="hint" data-i18n="fsDodgeHint">全屏结束后自己回到原位；只挪位置，不改你的置顶与大小设置。</p>
           <label class="chk"><input type="checkbox" id="green"><span data-i18n="green">直播绿幕：毛茸茸背后换成纯绿色</span></label>
           <p class="hint" data-i18n="greenHint">在直播软件里用「窗口采集」选毛茸茸，再加「色度键」滤镜抠掉绿色。</p>
+          <label class="chk"><input type="checkbox" id="hotkeys"><span data-i18n="hotkeys">启用桌面快捷键（Ctrl+Alt+P 隐私 · Ctrl+Alt+L 锁定 · Ctrl+Shift+Q 退出）</span></label>
+          <p class="hint" data-i18n="hotkeysHint">关掉后这三个快捷键不再占用，按键还给其他软件；快捷键设置本身会保留，重新打开即恢复。</p>
         </div>
 
         <div class="grp-hd" data-i18n="grpStart">启动与性能</div>
@@ -587,6 +621,8 @@
           <label class="chk"><input type="checkbox" id="autoLaunch"><span data-i18n="autoLaunch">开机自动启动毛茸茸</span></label>
           <label class="chk"><input type="checkbox" id="lightweight"><span data-i18n="lightweight">轻量模式：毛茸茸不动时自动降帧省 CPU</span></label>
           <p class="hint" data-i18n="lightweightHint">开着时不影响动画质量，只是猫完全静止时降低刷新率、鼠标停一会儿后降低轮询频率；窗口隐藏时暂停绘制。</p>
+          <label class="chk"><input type="checkbox" id="autoUpdate"><span data-i18n="autoUpdate">自动检查更新（后台静默下载，准备好后由你点安装）</span></label>
+          <p class="hint" data-i18n="autoUpdateHint">开启后启动 30 秒查一次、之后每 6 小时一次；新版自动下载并做 SHA-256 校验，准备好后在托盘里提示，点一下才安装。关闭时完全不联网。</p>
           <div style="padding:2px 0 10px"><button class="btn" id="checkUpdate" data-i18n="checkUpdateBtn">检查更新</button></div>
           <p class="hint" style="margin-top:0" data-i18n="checkUpdateHint">只有点击时才向 GitHub 查询一次版本号，不会自动下载或安装。平时完全不联网。</p>
         </div>
@@ -661,8 +697,12 @@
 
         <div class="grp-hd" data-i18n="grpFeedback">联系我们</div>
         <div class="card">
-          <div style="padding:10px 0 4px"><button class="btn" id="feedback" data-i18n="feedback">问题反馈</button></div>
-          <p class="hint" data-i18n="feedbackHint">遇到 bug 或想要新功能，欢迎去 GitHub 仓库的 Issues 提一条，点上面按钮直接打开。</p>
+          <div style="padding:10px 0 4px;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" id="feedback" data-i18n="feedback">GitHub Issues</button>
+            <button class="btn ghost" id="feedbackMail" data-i18n="feedbackMail">写反馈邮件</button>
+          </div>
+          <p class="hint" data-i18n="feedbackHint">遇到 bug 或想要新功能，可以在 Issues 里提一条（点按钮直接打开），也可以用下面的按钮发邮件，方便附截图。</p>
+          <p class="hint" data-i18n="feedbackMailHint">会打开你的邮件 App，自动填好版本、系统与构建指纹；收件地址按仓库主页上的联系方式填写。</p>
         </div>
       </section>
     </main>

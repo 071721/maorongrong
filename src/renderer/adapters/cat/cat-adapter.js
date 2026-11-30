@@ -410,10 +410,26 @@
           }
         }
       }
+      const followK = () => {
+        const v = Number(settings && settings.followRange != null ? settings.followRange : 100);
+        return Math.max(0, Math.min(2, v / 100));
+      };
+      const foldScale = (side) => {
+        if (settings && settings.pattern === 'mainecoon') return 1;   // 缅因猫造型固定
+        const f = (settings && settings.earFold) || 'off';
+        if (f === 'both') return 0.48;
+        if (f === 'left' && side === 'L') return 0.48;
+        if (f === 'right' && side === 'R') return 0.48;
+        return 1;
+      };
       function applyEarsTail() {
-        // 耳朵跟着头走（外层 #ears 用头的同一个变换），这里只做抖动
-        $('ear-L').setAttribute('transform', `rotate(${(-earTwitch - headYaw * 5).toFixed(2)} 300 140)`);
-        $('ear-R').setAttribute('transform', `rotate(${(earTwitch - headYaw * 5).toFixed(2)} 380 140)`);
+        // 耳朵跟着头走（外层 #ears 用头的同一个变换），这里只做抖动与折耳
+        // 折耳用「绕耳根纵向压缩」而不是整只旋转，正面看起来是耳尖塌下来，不像垂耳狗
+        const sL = foldScale('L'), sR = foldScale('R');
+        $('ear-L').setAttribute('transform',
+          `translate(300 140) rotate(${(-earTwitch - headYaw * 5).toFixed(2)}) scale(1 ${sL}) translate(-300 -140)`);
+        $('ear-R').setAttribute('transform',
+          `translate(380 140) rotate(${(earTwitch - headYaw * 5).toFixed(2)}) scale(1 ${sR}) translate(-380 -140)`);
         // 尾巴在 #torso 里，已经跟着身体转了，这里只留甩尾
         $('tail').setAttribute('transform', `rotate(${tailWag.toFixed(2)} 452 468)`);
       }
@@ -528,14 +544,14 @@
           const tx = toCatX(lookPoint.x), ty = toCatY(lookPoint.y);
           const dx = tx - HEAD_CENTER.x, dy = ty - HEAD_CENTER.y;
           const dist = Math.hypot(dx, dy) || 1;
-          const mag = Math.min(15, dist * 0.06);
+          const mag = Math.min(15, dist * 0.06) * followK();
           pupilTX = (dx / dist) * mag;
           pupilTY = (dy / dist) * Math.min(8, mag);
         } else {
           const tx = toCatX(mouseLocal.x), ty = toCatY(mouseLocal.y);
           const dx = tx - HEAD_CENTER.x, dy = ty - HEAD_CENTER.y;
           const dist = Math.hypot(dx, dy) || 1;
-          const mag = Math.min(13, dist * 0.055);
+          const mag = Math.min(13, dist * 0.055) * followK();
           pupilTX = (dx / dist) * mag;
           pupilTY = (dy / dist) * Math.min(8, mag);
         }
@@ -733,7 +749,15 @@
           if (body.classList.contains('sleeping')) wakeUp();
           if (!held.L.size && !held.R.size && !dragging) mouseActiveUntil = performance.now() + 1500;
         } else if (!lastGlobal) { lastGlobal = v; mouseLocal = v; }
-        if (settings.lock) return;
+        if (settings.lock) {
+          // 第三批第 12 条：锁定穿透时仍用全局鼠标位置摸头（设置开启时）；
+          // 只更新 headV，不改 interactive，点击依旧穿透到下层窗口。
+          if (settings.lockPet) {
+            if (inHeadOnly(v.x, v.y)) { headV = v; headSeenAt = performance.now(); }
+            else headV = null;
+          }
+          return;
+        }
         if (inHeadOnly(v.x, v.y)) { headV = v; headSeenAt = performance.now(); }
         const hit = inCat(v.x, v.y) || inGear(v.x, v.y);
         if (hit !== interactive) { interactive = hit; host.api.setInteractive(hit); }

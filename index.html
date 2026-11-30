@@ -23,6 +23,9 @@
   body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; user-select: none; }
   body.green { background: #00b140; }
   .pet-stage { position: absolute; inset: 0; }
+  /* 小只第二批：悬停变透明（只对 SVG 实际绘制区域生效，窗口空白处不触发） */
+  body.pet-hover .pet-stage > svg { transition: opacity .35s ease; }
+  body.pet-hover .pet-stage > svg:hover { opacity: .35; }
   /* 柯基：键盘道具压一点存在感，别让透视抢过宠物本身（猫咪的键盘维持原样） */
   #pet-corgi #cg-props { opacity: .94; }
   svg { width: 100%; height: 100%; overflow: visible; }

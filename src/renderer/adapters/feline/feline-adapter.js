@@ -536,16 +536,29 @@
               + `translate(${cx} ${cy}) rotate(${rot}) translate(${-cx} ${-cy})`);
           }
 
-          // 耳朵：平时抖一下，被摸朝外张开，睡着往后倒，舔毛时放松后倾
+          // 耳朵：平时抖一下，被摸朝外张开，睡着往后倒，舔毛时放松后倾；折耳（仅猫）
           const perk = petAmt * 5 + (def.groom ? groomAmt * 5 : 0);
+          const foldOf = (side) => {
+            if (!def.groom) return 1;
+            const f = (settings && settings.earFold) || 'off';
+            if (f === 'both') return 0.48;
+            if (f === 'left' && side === 'L') return 0.48;
+            if (f === 'right' && side === 'R') return 0.48;
+            return 1;
+          };
+          const sL = foldOf('L'), sR = foldOf('R');
           const eL = $('earL'), eR = $('earR');
           if (eL) {
             eL.setAttribute('transform',
-              `rotate(${(-earTwitch - headYaw * 4 - perk + sleepAmt * 10).toFixed(2)} ${def.ears.L.x} ${def.ears.L.y})`);
+              `translate(${def.ears.L.x} ${def.ears.L.y}) `
+              + `rotate(${(-earTwitch - headYaw * 4 - perk + sleepAmt * 10).toFixed(2)}) `
+              + `scale(1 ${sL}) translate(${-def.ears.L.x} ${-def.ears.L.y})`);
           }
           if (eR) {
             eR.setAttribute('transform',
-              `rotate(${(earTwitch - headYaw * 4 + perk - sleepAmt * 10).toFixed(2)} ${def.ears.R.x} ${def.ears.R.y})`);
+              `translate(${def.ears.R.x} ${def.ears.R.y}) `
+              + `rotate(${(earTwitch - headYaw * 4 + perk - sleepAmt * 10).toFixed(2)}) `
+              + `scale(1 ${sR}) translate(${-def.ears.R.x} ${-def.ears.R.y})`);
           }
 
           // 眼睛：眨眼 / 睡 / 被摸眯起来 / 舔毛眯眼；
@@ -562,7 +575,8 @@
             const tx = toLocalX(look.x), ty = toLocalY(look.y);
             const dx = tx - def.headC.x, dy = ty - def.headC.y;
             const dist = Math.hypot(dx, dy) || 1;
-            const mag = Math.min(7, dist * 0.04);
+            const followV = Number(settings && settings.followRange != null ? settings.followRange : 100);
+            const mag = Math.min(7, dist * 0.04) * Math.max(0, Math.min(2, followV / 100));
             pupilTX = (dx / dist) * mag;
             pupilTY = (dy / dist) * Math.min(5, mag);
           }
@@ -732,7 +746,14 @@
             if (body.classList.contains('sleeping')) wakeUp();
             if (!held.L.size && !held.R.size && !dragging) mouseActiveUntil = performance.now() + 1500;
           }
-          if (settings.lock) return;
+          if (settings.lock) {
+            // 第三批第 12 条：锁定穿透时仍能摸头（只更新 headV，不改 interactive）
+            if (settings.lockPet) {
+              if (inHeadOnly(v.x, v.y)) { headV = v; headSeenAt = performance.now(); }
+              else headV = null;
+            }
+            return;
+          }
           if (inHeadOnly(v.x, v.y)) { headV = v; headSeenAt = performance.now(); }
           const headInNow = headV && inHeadOnly(headV.x, headV.y) && (performance.now() - headSeenAt < 450);
           if (headInNow) {

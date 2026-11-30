@@ -1,6 +1,6 @@
 # 毛茸茸 · 交接说明（HANDOFF）
 > 维护：WorkBuddy｜ 最后更新：2026-11-30
-> 新会话/新工具接手，先按顺序读：本文件 → README.md → 当前执行清单.md（在做）→ 长期发展清单.md（愿景）→ tools 里的 check 脚本
+> 新会话/新工具接手，先按顺序读：本文件 → README.md → docs/小只功能对照与可借鉴清单.md（在做）→ 长期发展清单.md（愿景）→ tools 里的 check 脚本
 
 ## 1. 这是什么
 
@@ -10,7 +10,13 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 当前 16 只宠物：黑猫、柯基（手写 SVG + 专属 Adapter）＋
 无毛猫/豹猫/布偶猫/阿比猫（tools/gen_cats.py 生成，共用 feline-adapter）＋
 十只狗柴犬/哈士奇/金毛/萨摩耶/边牧/澳牧/德牧/田园犬/贵宾/比熊（tools/gen_dogs.py 生成，同用 feline-adapter）。
-设置页另有缅因猫花色卡（本体是猫咪包的 mainecoon 花纹，不占独立宠物包）。
+设置页另有缅因猫：按 2026-11-30 命名规范确认，它是**独立宠物项**（A 档：复用猫咪画布与
+`mainecoon` 造型，有自己的卡片、选中态与外观记忆），不再叫「猫咪花色」。
+
+桌面体验（v0.4.1 待发版，源码已落）：**全屏躲位**（前台全屏时挪到右下角、退出回原位、
+30 秒看门狗收屏）、**锁定时也能摸头**（可选，点击仍穿透）、**自动检查更新**（默认关，
+开启后静默下载 + SHA-256 校验、托盘提示，由用户点安装）、**反馈邮件**（mailto 预填版本/系统/指纹，
+与 GitHub Issues 并列）。
 
 ## 2. 当前状态（每次改动请更新这一节）
 
@@ -29,13 +35,44 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   只保留两个 v0.4.0 包；GitHub 上的旧 Release 保留作回退。
   发版过滤：安装包只带 黑猫/柯基/无毛/豹猫/布偶/阿比 6 个宠物包（tools/build_portable.py RELEASE_PETS），
   十只狗**代码在源码里但没进安装包**（还在调，下次发）。
+- **v0.4.1 构建（2026-11-30 18:45 打包，待发布）**：dist/毛茸茸-v0.4.1-win64.zip（99.0 MB / 103775782 字节），
+  整包 sha256 `7b2ab3a0d666…`，buildSha `8cb6910d103d…`；ASCII 副本 dist/maorongrong-v0.4.1-win64.zip；
+  `latest.json` 已由打包脚本生成（version 0.4.1）。release_check 13 套 **363 项全绿**，
+  真实启动冒烟通过。发布状态见第 2 节末行。
 - 已加入：16 只宠物（含狗）/ 设置页改版（花色卡片化、键位自定义）/ 狗狗共通甩毛动画+吐舌喘气
   （src/renderer/adapters/dog-common.js，柯基验证）/ 四猫对齐黑猫行为（瞳孔跟随、舔毛）/ 发版过滤
-- 进行中：十只狗按用户参考图继续调形；狗共通甩毛只在柯基验证过，其他犬种接 dog-common 待做
-- 下一步：狗调完后改 RELEASE_PETS 重打包；品种专属动作（见草稿表：歪头/嘹叫/追光标等）按表逐步加
-- 当前任务：见 `当前执行清单.md`（12 条**全部完成｜2026-11-30**）：1~3 发布可靠性与更新闭环；
-  4 关于页版本+指纹；5~7 撤销/恢复默认/演示；8~10 打断数据化/schema迁移/AnimationSource；
-  11 LICENSE；12 宠物包规范+校验器+示例包。宠物库仓库 maorongrong-pets 待建。
+- 进行中：小只清单**第一批、第二批、第三批（11~14）全部完成**；v0.4.1 已打包，发版中
+- 2026-11-30 晚间：命名规范方案 A 落地（侧栏「道具」、宠物页「我的宠物 / 体型与显示 / 行为演示」、
+  外观页「界面 / 花色 / 纹理」、道具页「跟随与演示」；甩毛演示移到宠物页）；缅因猫改为独立宠物项
+  （初进/退出恢复猫咪原花色）。新增小只第二批：跟随幅度滑条、按键声音+音量、悬停变透明、
+  折耳（左/右/双，仅猫）、火焰重点色预设。新增 `tools/v041_second_batch_check.js`（20 项），
+  回归总项 **319**（11 套），全部绿；`当前执行清单.md` 已归档并删除。
+- 2026-11-30 深夜：小只清单**第三批 11~14 完成**——
+  11 全屏躲位：`src/main/fullscreen-watch.js`（常驻 PowerShell 每 2.2 秒采样前台窗口矩形，
+  只在状态变化时输出 `FS 0/1`）+ `src/shared/win-utils.js`（停靠/可见性/收敛三个纯函数）+
+  主进程进全屏挪右下角、退出回原位（躲位期间不写 winPos）、30 秒看门狗把屏外窗口收回来、
+  退出全屏后重设置顶层级；设置项 `fsDodge`（默认开）。
+  12 锁定时摸头：`lockPet`（默认关），三个适配器在 lock 分支只更新 headV、不切 interactive。
+  13 自动更新：`autoUpdate` 默认改**关**（原来默认 true 却从没生效过，文案也写着不联网）；
+  开启后启动 30 秒查一次、之后每 6 小时，静默下载 + SHA-256 校验 → `pendingUpdate` → 托盘入口
+  + 系统通知，**绝不自动重启**。
+  14 反馈邮件：`mailto:` 预填版本/系统/构建指纹（收件人有意留空，不硬编码编造地址），
+  帮助页保留 GitHub Issues 并排一个「写反馈邮件」。
+  新增 `tools/v042_third_batch_check.js`（25 项），回归总项 **344**（12 套）全绿；
+  v033 A3 断言同步改成「缅因猫独立显示」。截图新增 `docs/设置页-窗口-中文.png` 等三张。
+- 2026-11-30 v0.4.1（用户点名 5 项）：
+  ① 桌面快捷键总开关：`hotkeys`（默认开），窗口页新增开关；关掉时 `syncGlobalShortcuts()` 走
+  `unregisterAll()`，三个键（Ctrl+Alt+P / Ctrl+Alt+L / Ctrl+Shift+Q）全部还给其他软件，
+  文件里只保留一份注册出口（启动、applySettings 都走它）。
+  ② 设置窗最小化进任务栏：设置窗口 `skipTaskbar: false`（宠物主窗口仍 true）；最小化前先
+  `setAlwaysOnTop(false)`、`restore` 时挂回，避免置顶窗口缩成「看不见还在最上层」。
+  ③ 默认值确认：`fsDodge: true`、`autoUpdate: false`（未改，仅加断言锁住）。
+  ④ 反馈邮箱落地：`FEEDBACK_EMAIL = 'baimob349@gmail.com'`，mailto 收件人已填；五语文案同步改「收件地址已填好」。
+  ⑤ 版本升 0.4.1、打包、发版自检。新增 `tools/v043_check.js`（19 项），回归总项 **363**（13 套）全绿。
+- 下一步：发布 v0.4.1（latest.json + Release 附件）；之后狗调完改 RELEASE_PETS 再打包。
+- 当前任务：见 `docs/小只功能对照与可借鉴清单.md`——第一批、第二批、第三批全部完成；
+  原 `当前执行清单.md` 的 12 条已于 2026-11-30 全部完成（归档见长期清单附录 B），原文件已删除。
+  宠物库仓库 maorongrong-pets 待建。
 - 长期路线：见 `长期发展清单.md`（平台化愿景 + 施工图，定位「毛茸茸是平台，猫只是第一个官方宠物」）
 
 ## 3. 怎么跑
@@ -46,20 +83,23 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 - 设置存放：%APPDATA%\desktop-cat\cat-settings.json（package.json 的 name 是 desktop-cat，不要改，
   改了等于换应用数据目录）
 - 打包：python tools/build_portable.py --zip（发版宠物清单在脚本顶部 RELEASE_PETS；打包后自动生成 latest.json）
-- 发版自检：python tools/release_check.py（包体结构 + 8 套回归 + sha256 + latest.json 草稿；
+- 发版自检：python tools/release_check.py（包体结构 + 13 套回归（363 项）+ sha256 + latest.json 草稿；
   第 4 条起把包内 build-info.json 的指纹同步写进 latest.json.buildSha；失败 exit 1）
 
 ## 4. 目录地图
 
 - main.js 主进程入口
-- src/main 键盘钩子/事件总线/宠物包管理/updater.js（退出后替换源码并重启）
-- src/shared 事件类型、Manifest 校验与更新清单校验（update-verify.js）
+- src/main 键盘钩子/事件总线/宠物包管理/updater.js（退出后替换源码并重启）/
+  fullscreen-watch.js（Windows 前台全屏探测，常驻 PowerShell 采样）
+- src/shared 事件类型、Manifest 校验与更新清单校验（update-verify.js）、
+  win-utils.js（停靠/可见性/收敛三个纯函数，主进程与测试共用）
 - src/renderer 渲染层（core/pet-host + pet-runtime；services/keyboard-props；
   adapters/：cat（黑猫）、corgi（柯基）、feline（四猫+十狗通用）、dog-common（狗共通行为））
 - index.html 全部宠物 SVG（黑猫/柯基手写段 + 生成段）
 - pets/ 宠物包（manifest + behaviors）
 - tools/ 生成器（gen_cats.py / gen_dogs.py）、抓帧预览（pet_preview / pet_thumb / *_breed_shot）、
-  回归（v03*_check.js 8 套 + v037_update_check.js/py + v037_release_check_check.py + v038_update_flow_check.py）、
+  回归（v03*_check.js 8 套 + v037_update_check.js/py + v037_release_check_check.py + v038_update_flow_check.py
+  + v040/v041/v042/v043 四套契约测试）、
   发布自检（release_check.py）、打包（build_portable.py，打包后自动生成项目根 latest.json）
 - docs/ 效果图与三语截图
 - dist/ 构建产物
@@ -67,9 +107,12 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 5. 验证（改完必跑）
 
-- 回归（从旧到新全跑，共 270 项，全部必须绿）：
+- 回归（从旧到新全跑，共 363 项，全部必须绿）：
   node tools/v03_check.js → v031_privacy_check → v031_check → v032_check → v033_check
-  → v034_check → v035_check → v036_check（最新，48 项）
+  → v034_check → v035_check → v036_check（48 项）
+  → v040_ux_check（24）→ v040_demo_check（5）→ v041_second_batch_check（20，命名规范+第二批）
+  → v042_third_batch_check（25，全屏躲位/锁定摸头/自动更新/反馈邮件）
+  → v043_check（19，快捷键总开关/设置窗任务栏/反馈邮箱/版本号）
 - 执行清单第 4~12 条（纯 Node/Python）：v039_build_info_check.py（23）
   + v039_settings_ux_check.py（40）+ v039_architecture_check.py（30）
   + v039_license_petpack_check.py（21）
@@ -87,7 +130,7 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 **自动（必跑）**：`python tools/release_check.py`
 - 解压 zip 到临时目录，断言 毛茸茸.exe / resources/app/src / resources/app/pets / resources/app/package.json
 - 断言包内版本与项目根 package.json 一致、official 只含 RELEASE_PETS（狗包没调完别混进去）
-- 跑 8 套回归（270 项）、输出 sha256、写 latest.json 草稿；任何一步失败 exit 1
+- 跑 13 套回归（363 项）、输出 sha256、写 latest.json 草稿；任何一步失败 exit 1
 
 **人工（脚本覆盖不到）**：
 - [ ] 双击能出宠物、能打字、能打开设置页
@@ -107,19 +150,17 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 - 用户返工习惯：改完必须重拍交付图（缩略图 17 张 + 四态预览 + 并列图 + 设置页花色卡 + docs 三语），
   脚本都在 tools/ 里
 
-## 8. 两份清单（别混用）
+## 8. 现在看哪份清单（别混用）
 
-- **`当前执行清单.md`**：用户 2026-11-30 贴的 12 条优化任务，**现在就要做**。
-  P0 发布可靠性（latest.json + sha256 校验 / release_check.py）→ P1 更新体验 → P2 设置页 →
-  P3 行为与宠物包 → P4 分发许可。先做 1/2/11；3 依赖 1，4 依赖 2，12 依赖 9。
-  每条做完回第 2 节改状态。
-- **`长期发展清单.md`**：建议2 + 《v0.3具体方案》的平台化愿景与施工图。
-  定位「毛茸茸是平台，猫只是第一个官方宠物」。四层架构（生态层 / Pet Runtime /
-  通用桌面能力 / 安全基础设施）；宠物包（JSON + SVG + 音效，不上传 JS）与插件
-  （v0.7 后沙箱）严格分离；v0.2 打底 → v0.3 运行时 → v0.4 .mrpet 宠物包 →
-  v0.5 多宠物 → v0.6 创作工坊 → v0.7 插件 SDK → v1.0 开放生态；
-  宠物运行完全离线，不急着上云 / 账号 / 第三方 JS。
+- **`docs/小只功能对照与可借鉴清单.md`**：当前唯一在做的工作清单。第一批（1~5）、
+  第二批（6~10）、**第三批（11~14，系统级）均已完成**；四批全做完 → **可以统一发一次版**，
+  发版流程见 `长期发展清单.md` 附录 A，等用户确认后执行。
+- **`长期发展清单.md`**：平台化愿景与施工图（v0.2 打底 → v0.3 运行时 → v0.4 .mrpet →
+  v0.5 多宠物 → v0.6 创作工坊 → v0.7 插件 SDK → v1.0 开放生态），附录 A 是 GitHub 发版通道，
+  附录 B 是已完成的 12 条执行清单归档。
+- 原 `当前执行清单.md`（2026-11-30 的 12 条）**已全部完成并归档**：明细见长期清单附录 B，
+  原文件按要求送回收站删除，不再作为入口。
 
 v0.2/v0.3 已施工完；执行清单 1~12 全部完成，v0.4 .mrpet 宠物包阶段的发布底座已就绪。
-任何阶段发版前都必须过第 5 节 270 项回归与第 6 节发布自检脚本。
+任何阶段发版前都必须过第 5 节 344 项回归与第 6 节发布自检脚本。
 原文档已留档：docs/建议2.docx、docs/v0.3具体方案.docx（长期清单按原文补全）。

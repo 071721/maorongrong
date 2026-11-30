@@ -61,8 +61,8 @@ app.whenReady().then(async () => {
       /ipcMain\.handle\(CH\.PET_LIST,\s*guard\(/.test(main), 'main.js');
     check('A2: pet:switch 复用 switchPet（不另立切换逻辑）且经过 guard',
       /ipcMain\.on\(CH\.PET_SWITCH,\s*guard\([^)]*\)\s*=>\s*\{[\s\S]{0,200}?switchPet\(id\)/.test(main), 'main.js');
-    check('A3: 宠物显示名带品种（猫咪 · 缅因猫），托盘与设置页共用 petLabel',
-      /function petLabel\(/.test(main) && /BREED_LABEL/.test(main)
+    check('A3: 宠物显示名由 petLabel 统一生成（狗带品种后缀，缅因猫独立显示「缅因猫」）',
+      /function petLabel\(/.test(main) && /breedMaine/.test(main)
       && /petLabel\(m\)/.test(main), 'main.js');
     check('A4: 切换成功/失败都会广播 pet:active（两处显示一致）',
       (main.match(/broadcastPet\(/g) || []).length >= 5, 'count=' + (main.match(/broadcastPet\(/g) || []).length);

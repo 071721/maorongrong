@@ -488,7 +488,14 @@
           if (body.classList.contains('sleeping')) wakeUp();
           if (!held.L.size && !held.R.size && !dragging) mouseActiveUntil = performance.now() + 1500;
         }
-        if (settings.lock) return;
+        if (settings.lock) {
+          // 第三批第 12 条：锁定穿透时仍能摸头（只更新 headV，不改 interactive）
+          if (settings.lockPet) {
+            if (inHeadOnly(v.x, v.y)) { headV = v; headSeenAt = performance.now(); }
+            else headV = null;
+          }
+          return;
+        }
         if (inHeadOnly(v.x, v.y)) { headV = v; headSeenAt = performance.now(); }
         // 摸头：悬停约半秒开始开心摇尾巴
         const headInNow = headV && inHeadOnly(headV.x, headV.y) && (performance.now() - headSeenAt < 450);

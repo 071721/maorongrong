@@ -94,6 +94,11 @@
           return;
         }
         if (this._demoToken) this._stopDemo(true);
+        // 小只第二批：按键声音（默认关，音量可调；只用 Web Audio 合成，不新增音频资源）
+        if (event.type === Evt.TYPE.KEYBOARD_ACTIVITY
+            && event.payload && event.payload.state === 'down') {
+          this._keyClick();
+        }
         // P0-2 能力门控：只分发 manifest.capabilities 里申请过的事件类型；
         // runtime.* 等平台生命周期事件不属能力范围，不经这里。
         const cap = Evt.capabilityFor && Evt.capabilityFor(event.type);
@@ -172,7 +177,35 @@
     syncShell() {
       try {
         document.body.classList.toggle('show-settings-handle', !!this.settings.showSettingsHandle);
+        // 小只第二批：悬停变透明（CSS 在 index.html 里只对 SVG 的绘制区域生效）
+        document.body.classList.toggle('pet-hover', !!this.settings.hoverFade);
       } catch (_) { /* 测试桩里没有 body 时静默跳过 */ }
+    }
+
+    // 小只第二批：键盘咔嗒声。默认关；第一次按下去才创建 AudioContext，
+    // 避免启动时无故占用音频设备。
+    _keyClick() {
+      if (!this.settings || !this.settings.keySound) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!this._audio) this._audio = new AC();
+        const ctx = this._audio;
+        if (ctx.state === 'suspended') ctx.resume();
+        const v = Math.max(0, Math.min(100, Number(this.settings.keyVolume == null ? 60 : this.settings.keyVolume)));
+        const gain = ctx.createGain();
+        gain.gain.value = 0.02 + (v / 100) * 0.12;
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.value = 700 + Math.random() * 260;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        const t = ctx.currentTime;
+        gain.gain.setValueAtTime(gain.gain.value, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+        osc.start(t);
+        osc.stop(t + 0.06);
+      } catch (_) { /* 没有音频设备时静默，不影响键盘动画 */ }
     }
 
     // 装载结果回报（P1-1）：主进程据此决定是否持久化 activePetId / 回滚。

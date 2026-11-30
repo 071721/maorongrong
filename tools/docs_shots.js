@@ -11,9 +11,11 @@ app.disableHardwareAcceleration();
 const ROOT = path.join(__dirname, '..');
 const W = 860, H = 780;
 const SHOTS = [
-  ['zh-CN', '设置页-中文.png'],
-  ['en', '设置页-英文.png'],
-  ['ja', '设置页-日语.png']
+  ['zh-CN', '设置页-中文.png', 'pet'],
+  ['en', '设置页-英文.png', 'pet'],
+  ['ja', '设置页-日语.png', 'pet'],
+  ['zh-CN', '设置页-窗口-中文.png', 'window'],
+  ['en', '设置页-窗口-英文.png', 'window'],
 ];
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -49,11 +51,11 @@ app.whenReady().then(async () => {
   }
 
   const outDir = path.join(ROOT, 'docs');
-  for (const [lang, file] of SHOTS) {
+  for (const [lang, file, page] of SHOTS) {
     await win.loadFile(path.join(ROOT, 'settings.html'), { search: '?lang=' + encodeURIComponent(lang) });
     await wait(750);
     await fitViewport();
-    await js(`document.querySelector('.navitem[data-page="pet"]').click(); 1`);
+    await js(`document.querySelector('.navitem[data-page="${page || 'pet'}"]').click(); 1`);
     await wait(350);
     const img = await win.capturePage();
     fs.writeFileSync(path.join(outDir, file), img.toPNG());

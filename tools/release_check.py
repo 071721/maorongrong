@@ -42,6 +42,9 @@ REGRESSIONS = [
     "v036_check.js",
     "v040_ux_check.js",
     "v040_demo_check.js",
+    "v041_second_batch_check.js",
+    "v042_third_batch_check.js",
+    "v043_check.js",
 ]
 EXE = "毛茸茸.exe"
 APP_PREFIX = "resources/app/"
