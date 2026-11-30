@@ -8,6 +8,7 @@ const { MainEventBus } = require('./src/main/event-bus');
 const { InputManager } = require('./src/main/input-manager');
 const { PetPackageManager } = require('./src/main/pet-package-manager');
 const { TYPE } = require('./src/shared/event-types');
+const Verify = require('./src/shared/update-verify');
 
 // v0.3 平台服务：输入统一由 InputManager 转成标准事件，宠物由 PetPackageManager 管理
 const eventBus = new MainEventBus();
@@ -752,41 +753,60 @@ function rememberWinPos() {
   saveSettings({ winPos: { x: b.x, y: b.y } });
 }
 
-// 检查更新：只在用户主动点击时请求一次 GitHub Release，绝不自动下载或安装。
-function fetchLatestRelease() {
+// 检查更新：只在用户主动点击时请求一次发布清单，确认后才下载；绝不自动安装。
+// 执行清单第 1 条：读 latest.json → 比版本 → 下载 → sha256 校验 → 不符删包报错。
+const UPDATE_MANIFEST_API = 'https://api.github.com/repos/071721/maorongrong/contents/latest.json';
+const UPDATE_MANIFEST_RAW = 'https://raw.githubusercontent.com/071721/maorongrong/main/latest.json';
+const UPDATE_TIMEOUT = 12000;
+const DOWNLOAD_TIMEOUT = 180000;
+
+function httpsGetBuffer(url, redirects, timeoutMs) {
   return new Promise((resolve, reject) => {
-    const req = https.get(
-      'https://api.github.com/repos/071721/maorongrong/releases/latest',
-      {
-        headers: {
-          'User-Agent': 'maorongrong-update-check',
-          'Accept': 'application/vnd.github+json'
-        },
-        timeout: 8000
+    const hops = redirects || 0;
+    if (hops > 5) return reject(new Error('too many redirects'));
+    let target;
+    try { target = new URL(url); } catch (e) { return reject(e); }
+    if (target.protocol !== 'https:') return reject(new Error('only https is allowed'));
+    const req = https.get(target, {
+      headers: {
+        'User-Agent': 'maorongrong-update-check',
+        'Accept': 'application/vnd.github+json, application/octet-stream'
       },
-      (res) => {
-        if (res.statusCode !== 200) {
-          res.resume();
-          return reject(new Error('HTTP ' + res.statusCode));
-        }
-        let body = '';
-        res.setEncoding('utf8');
-        res.on('data', (chunk) => { body += chunk; });
-        res.on('end', () => {
-          try {
-            const info = JSON.parse(body);
-            resolve({
-              version: String(info.tag_name || '').replace(/^v/i, '').trim(),
-              page: info.html_url || (REPO_URL + '/releases/latest'),
-              notes: String(info.body || '').split('\n').slice(0, 12).join('\n')
-            });
-          } catch (e) { reject(e); }
-        });
+      timeout: timeoutMs || UPDATE_TIMEOUT
+    }, (res) => {
+      const code = res.statusCode || 0;
+      if (code >= 300 && code < 400 && res.headers.location) {
+        res.resume();
+        let next;
+        try { next = new URL(res.headers.location, target).toString(); } catch (e) { return reject(e); }
+        return httpsGetBuffer(next, hops + 1, timeoutMs).then(resolve, reject);
       }
-    );
+      if (code !== 200) {
+        res.resume();
+        return reject(new Error('HTTP ' + code));
+      }
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => resolve(Buffer.concat(chunks)));
+      res.on('error', reject);
+    });
     req.on('timeout', () => req.destroy(new Error('timeout')));
     req.on('error', reject);
   });
+}
+
+async function fetchUpdateManifest() {
+  // 优先 GitHub Contents API（与现有检查更新同一 host），失败再退 raw。
+  try {
+    const buf = await httpsGetBuffer(UPDATE_MANIFEST_API, 0, UPDATE_TIMEOUT);
+    const json = JSON.parse(buf.toString('utf8'));
+    if (!json || typeof json.content !== 'string') throw new Error('contents response has no content');
+    const text = Buffer.from(json.content.replace(/\s/g, ''), 'base64').toString('utf8');
+    return Verify.parseManifest(text);
+  } catch (apiErr) {
+    const buf = await httpsGetBuffer(UPDATE_MANIFEST_RAW, 0, UPDATE_TIMEOUT);
+    return Verify.parseManifest(buf.toString('utf8'));
+  }
 }
 function newerVersion(latest, current) {
   const parse = (v) => String(v).split(/[.\-]/).map((x) => parseInt(x, 10) || 0);
@@ -799,9 +819,8 @@ function newerVersion(latest, current) {
 }
 async function checkUpdate() {
   try {
-    const info = await fetchLatestRelease();
-    if (!info.version) throw new Error('no version');
-    if (!newerVersion(info.version, app.getVersion())) {
+    const manifest = await fetchUpdateManifest();
+    if (!newerVersion(manifest.version, app.getVersion())) {
       dialog.showMessageBox({
         type: 'info', title: tr('appName'),
         message: tr('updateLatest').replace('{v}', app.getVersion()),
@@ -809,14 +828,53 @@ async function checkUpdate() {
       });
       return;
     }
-    dialog.showMessageBox({
+    const choice = await dialog.showMessageBox({
       type: 'info', title: tr('checkUpdateBtn'),
-      message: tr('updateFound').replace('{v}', info.version),
-      detail: info.notes,
+      message: tr('updateFound').replace('{v}', manifest.version),
+      detail: String(manifest.notes || '').slice(0, 600),
       buttons: [tr('updateDownload'), tr('updateLater')], defaultId: 0
-    }).then(({ response }) => {
-      if (response === 0) shell.openExternal(info.page);
     });
+    if (choice.response !== 0) return;
+
+    // 下载到临时目录，不落安装目录；校验失败立刻删掉。
+    let buf;
+    try {
+      buf = await httpsGetBuffer(Verify.downloadUrl(manifest, REPO_URL), 0, DOWNLOAD_TIMEOUT);
+    } catch (e) {
+      dialog.showMessageBox({
+        type: 'warning', title: tr('checkUpdateBtn'),
+        message: tr('updateNetFail'), detail: String(e && e.message || e),
+        buttons: [tr('aboutOk')], defaultId: 0
+      });
+      return;
+    }
+    const tmpDir = path.join(app.getPath('temp'), 'maorongrong-update');
+    fs.mkdirSync(tmpDir, { recursive: true });
+    const tmpFile = path.join(tmpDir, path.basename(manifest.assets.win64.file));
+    try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch (e) { /* 旧残留清不掉就直接覆盖 */ }
+    fs.writeFileSync(tmpFile, buf);
+
+    // 从磁盘读回校验：写盘出错也算坏包，一律删除。
+    const result = Verify.verifyBuffer(fs.readFileSync(tmpFile), manifest.assets.win64);
+    if (!result.ok) {
+      try { fs.unlinkSync(tmpFile); } catch (e) { /* 已尽力删除 */ }
+      dialog.showMessageBox({
+        type: 'warning', title: tr('checkUpdateBtn'),
+        message: tr('updateVerifyFail'),
+        detail: result.reason === 'sha256'
+          ? 'sha256 mismatch: expected ' + result.expected + ', got ' + result.actual
+          : 'size mismatch: expected ' + result.expected + ', got ' + result.actual,
+        buttons: [tr('aboutOk')], defaultId: 0
+      });
+      return;
+    }
+    const done = await dialog.showMessageBox({
+      type: 'info', title: tr('checkUpdateBtn'),
+      message: tr('updateVerified'),
+      detail: tmpFile + '\n\n' + tr('updateVerifiedHint'),
+      buttons: [tr('openUpdateFolder'), tr('updateLater')], defaultId: 0
+    });
+    if (done.response === 0) shell.showItemInFolder(tmpFile);
   } catch (e) {
     dialog.showMessageBox({
       type: 'warning', title: tr('checkUpdateBtn'),

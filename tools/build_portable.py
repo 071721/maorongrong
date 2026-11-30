@@ -22,6 +22,8 @@ electron 运行时 + 我们的源码，手工拼出一个可分发的目录：
    当前目录形式天然绕开这个坑，asarUnpack 配置只是留给未来的保险。
 3. locales 只留用得到的 6 个语言包，省 50MB 左右。
 """
+import datetime
+import hashlib
 import json
 import os
 import shutil
@@ -62,6 +64,42 @@ RUNTIME_MODULES = ["uiohook-napi", "node-gyp-build"]
 
 def log(msg):
     print(msg, flush=True)
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def write_latest(ver, zip_path, out_path=None):
+    """发布脚本自动生成项目根 latest.json（执行清单第 1 条）。
+    发布说明可用环境变量 MAORONGRONG_RELEASE_NOTES 覆盖；downloadName 是
+    GitHub Release 附件的 ASCII 名（附件不支持中文），内容不变故 sha256 仍对得上。"""
+    notes = os.environ.get("MAORONGRONG_RELEASE_NOTES", "").strip()
+    if not notes:
+        notes = "毛茸茸 v%s 便携版（Windows x64）" % ver
+    data = {
+        "version": ver,
+        "published": datetime.date.today().isoformat(),
+        "notes": notes,
+        "assets": {
+            "win64": {
+                "file": os.path.basename(zip_path),
+                "sha256": sha256_file(zip_path),
+                "size": os.path.getsize(zip_path),
+                "downloadName": "maorongrong-v%s-win64.zip" % ver,
+            }
+        },
+    }
+    out = out_path or os.path.join(ROOT, "latest.json")
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    log("已生成更新清单：%s（sha256 %s）" % (out, data["assets"]["win64"]["sha256"][:12]))
+    return data
 
 
 def rmtree(p):
@@ -227,6 +265,7 @@ def main():
                     full = os.path.join(dirpath, fn)
                     z.write(full, os.path.relpath(full, OUT))
         log("已打包：%s（%.1f MB）" % (zip_path, os.path.getsize(zip_path) / 1024 / 1024))
+        write_latest(ver, zip_path)
 
     return 0
 

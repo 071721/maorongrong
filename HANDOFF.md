@@ -1,6 +1,6 @@
 # 毛茸茸 · 交接说明（HANDOFF）
 > 维护：WorkBuddy（袁炜）｜ 最后更新：2026-11-30
-> 新会话/新工具接手，先按顺序读：本文件 → README.md → tools 里的 check 脚本
+> 新会话/新工具接手，先按顺序读：本文件 → README.md → 当前执行清单.md（在做）→ 长期发展清单.md（愿景）→ tools 里的 check 脚本
 
 ## 1. 这是什么
 
@@ -22,6 +22,8 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   （src/renderer/adapters/dog-common.js，柯基验证）/ 四猫对齐黑猫行为（瞳孔跟随、舔毛）/ 发版过滤
 - 进行中：十只狗按用户参考图继续调形；狗共通甩毛只在柯基验证过，其他犬种接 dog-common 待做
 - 下一步：狗调完后改 RELEASE_PETS 重打包；品种专属动作（见草稿表：歪头/嘹叫/追光标等）按表逐步加
+- 当前任务：见 `当前执行清单.md`（12 条；第 1 条 latest.json + 客户端 sha256 校验已完成，其余未开始）
+- 长期路线：见 `长期发展清单.md`（平台化愿景 + 施工图，定位「毛茸茸是平台，猫只是第一个官方宠物」）
 
 ## 3. 怎么跑
 
@@ -36,13 +38,13 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 - main.js 主进程入口
 - src/main 键盘钩子/事件总线/宠物包管理
-- src/shared 事件类型与 Manifest 校验
+- src/shared 事件类型、Manifest 校验与更新清单校验（update-verify.js）
 - src/renderer 渲染层（core/pet-host + pet-runtime；services/keyboard-props；
   adapters/：cat（黑猫）、corgi（柯基）、feline（四猫+十狗通用）、dog-common（狗共通行为））
 - index.html 全部宠物 SVG（黑猫/柯基手写段 + 生成段）
 - pets/ 宠物包（manifest + behaviors）
 - tools/ 生成器（gen_cats.py / gen_dogs.py）、抓帧预览（pet_preview / pet_thumb / *_breed_shot）、
-  回归（v03*_check.js 8 套）、打包（build_portable.py）
+  回归（v03*_check.js 8 套 + v037_update_check.js/py）、打包（build_portable.py，打包后自动生成项目根 latest.json）
 - docs/ 效果图与三语截图
 - dist/ 构建产物
 - 参考软件/ 仅参考，勿提交（里面有 cookies*.txt，属敏感文件，已 gitignore）
@@ -52,6 +54,8 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 - 回归（从旧到新全跑，共 270 项，全部必须绿）：
   node tools/v03_check.js → v031_privacy_check → v031_check → v032_check → v033_check
   → v034_check → v035_check → v036_check（最新，48 项）
+- 更新链路（纯 Node/Python，无 Electron）：node tools/v037_update_check.js（12 项）
+  + python tools/v037_update_check.py（9 项）
 - Electron 工具要用 `env -u ELECTRON_RUN_AS_NODE ./node_modules/.bin/electron tools/xxx.js` 方式跑
   （agent shell 带的 ELECTRON_RUN_AS_NODE 会让 Electron 秒退，打包版烟测同理）
 - 必过项：宠物挂载、打字（键位高亮+爪子到位）、睡觉、切换宠物后无残留、
@@ -80,3 +84,20 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 - 猫的节点前缀是 sp/bg/rd/ab 短名（不是 petId），测试别拿 petId 拼 id
 - 用户返工习惯：改完必须重拍交付图（缩略图 17 张 + 四态预览 + 并列图 + 设置页花色卡 + docs 三语），
   脚本都在 tools/ 里
+
+## 8. 两份清单（别混用）
+
+- **`当前执行清单.md`**：用户 2026-11-30 贴的 12 条优化任务，**现在就要做**。
+  P0 发布可靠性（latest.json + sha256 校验 / release_check.py）→ P1 更新体验 → P2 设置页 →
+  P3 行为与宠物包 → P4 分发许可。先做 1/2/11；3 依赖 1，4 依赖 2，12 依赖 9。
+  每条做完回第 2 节改状态。
+- **`长期发展清单.md`**：建议2 + 《v0.3具体方案》的平台化愿景与施工图。
+  定位「毛茸茸是平台，猫只是第一个官方宠物」。四层架构（生态层 / Pet Runtime /
+  通用桌面能力 / 安全基础设施）；宠物包（JSON + SVG + 音效，不上传 JS）与插件
+  （v0.7 后沙箱）严格分离；v0.2 打底 → v0.3 运行时 → v0.4 .mrpet 宠物包 →
+  v0.5 多宠物 → v0.6 创作工坊 → v0.7 插件 SDK → v1.0 开放生态；
+  宠物运行完全离线，不急着上云 / 账号 / 第三方 JS。
+
+v0.2/v0.3 已施工完；v0.4 施工前置条件是执行清单里的 1~4、8~10（1 已完成）。
+任何阶段发版前都必须过第 5 节 270 项回归与第 6 节发布检查。
+原文档已留档：docs/建议2.docx、docs/v0.3具体方案.docx（长期清单按原文补全）。
