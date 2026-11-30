@@ -21,9 +21,12 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   项目根 latest.json 由新包自动生成，version 0.4.0、整包 sha256 c5d1f6642155…、
   buildSha 1c90ce7ab2cc…（包内应用内容指纹，关于页显示前 8 位）；
   已通过 tools/release_check.py 完整自检（270 项断言全绿），v037~v039 新增 8 套测试亦全绿。
-  **latest.json 尚未上传到 GitHub main**：2026-11-30 用户重新授权后再次实测，GitHub 集成写文件仍
-  返回 403 Resource not accessible by integration；本机 git 仍被代理拦住（Empty reply from server）。
-  需人工上传：main 分支 latest.json + tag v0.4.0 的 Release 挂 ASCII 附件（步骤见本次交付说明）。
+  **已发布（2026-11-30 14:45）**：用户人工上传 main 分支 latest.json 与 tag v0.4.0 的 Release 附件；
+  远端核对通过——raw latest.json 为 version 0.4.0、buildSha 1c90ce7ab2cc…，GitHub 附件 digest
+  `sha256:c5d1f6642155…`、size 101015031 与本地清单/整包完全一致。GitHub 集成写文件仍 403、
+  本机 git 仍被代理拦住，后续发版仍需人工上传，除非给集成开 Contents 写权限。
+  本地 dist/ 下 7 个 v0.3.x 旧压缩包（含两个安装向导包）已按用户确认送回收站，可还原；
+  只保留两个 v0.4.0 包；GitHub 上的旧 Release 保留作回退。
   发版过滤：安装包只带 黑猫/柯基/无毛/豹猫/布偶/阿比 6 个宠物包（tools/build_portable.py RELEASE_PETS），
   十只狗**代码在源码里但没进安装包**（还在调，下次发）。
 - 已加入：16 只宠物（含狗）/ 设置页改版（花色卡片化、键位自定义）/ 狗狗共通甩毛动画+吐舌喘气
