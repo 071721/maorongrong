@@ -1,5 +1,5 @@
 # 毛茸茸 · 交接说明（HANDOFF）
-> 维护：WorkBuddy（袁炜）｜ 最后更新：2026-11-30
+> 维护：WorkBuddy｜ 最后更新：2026-11-30
 > 新会话/新工具接手，先按顺序读：本文件 → README.md → 当前执行清单.md（在做）→ 长期发展清单.md（愿景）→ tools 里的 check 脚本
 
 ## 1. 这是什么
@@ -15,14 +15,16 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 ## 2. 当前状态（每次改动请更新这一节）
 
 - 源码版本：0.3.6（package.json；实际提交已含 v0.3.6g 图层修正与 v0.4 共通动画）
-- 最新构建：dist/毛茸茸-v0.3.6-win64.zip（96MB，含 v0.3.6g）；dist/毛茸茸/ 为解包绿色版。
+- 最新构建：dist/毛茸茸-v0.3.6-win64.zip（96MB，含 v0.3.6g + v0.4 共通动画 + 更新校验链路）；
+  dist/毛茸茸/ 为解包绿色版。项目根 latest.json 由新包自动生成，sha256 28b1478c2968…；
+  已通过 tools/release_check.py 完整自检（270 项断言全绿）。
   发版过滤：安装包只带 黑猫/柯基/无毛/豹猫/布偶/阿比 6 个宠物包（tools/build_portable.py RELEASE_PETS），
   十只狗**代码在源码里但没进安装包**（还在调，下次发）。
 - 已加入：16 只宠物（含狗）/ 设置页改版（花色卡片化、键位自定义）/ 狗狗共通甩毛动画+吐舌喘气
   （src/renderer/adapters/dog-common.js，柯基验证）/ 四猫对齐黑猫行为（瞳孔跟随、舔毛）/ 发版过滤
 - 进行中：十只狗按用户参考图继续调形；狗共通甩毛只在柯基验证过，其他犬种接 dog-common 待做
 - 下一步：狗调完后改 RELEASE_PETS 重打包；品种专属动作（见草稿表：歪头/嘹叫/追光标等）按表逐步加
-- 当前任务：见 `当前执行清单.md`（12 条；第 1 条 latest.json + 客户端 sha256 校验已完成，其余未开始）
+- 当前任务：见 `当前执行清单.md`（12 条；第 1 条 latest.json + 客户端 sha256 校验、第 2 条 release_check.py 已完成，其余未开始）
 - 长期路线：见 `长期发展清单.md`（平台化愿景 + 施工图，定位「毛茸茸是平台，猫只是第一个官方宠物」）
 
 ## 3. 怎么跑
@@ -32,7 +34,8 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 - 环境：Node 18+，Electron 30；node_modules 已装好，不要重装、不要改名
 - 设置存放：%APPDATA%\desktop-cat\cat-settings.json（package.json 的 name 是 desktop-cat，不要改，
   改了等于换应用数据目录）
-- 打包：python tools/build_portable.py --zip（发版宠物清单在脚本顶部 RELEASE_PETS）
+- 打包：python tools/build_portable.py --zip（发版宠物清单在脚本顶部 RELEASE_PETS；打包后自动生成 latest.json）
+- 发版自检：python tools/release_check.py（包体结构 + 8 套回归 + sha256 + latest.json 草稿；失败 exit 1）
 
 ## 4. 目录地图
 
@@ -44,7 +47,8 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 - index.html 全部宠物 SVG（黑猫/柯基手写段 + 生成段）
 - pets/ 宠物包（manifest + behaviors）
 - tools/ 生成器（gen_cats.py / gen_dogs.py）、抓帧预览（pet_preview / pet_thumb / *_breed_shot）、
-  回归（v03*_check.js 8 套 + v037_update_check.js/py）、打包（build_portable.py，打包后自动生成项目根 latest.json）
+  回归（v03*_check.js 8 套 + v037_update_check.js/py + v037_release_check_check.py）、
+  发布自检（release_check.py）、打包（build_portable.py，打包后自动生成项目根 latest.json）
 - docs/ 效果图与三语截图
 - dist/ 构建产物
 - 参考软件/ 仅参考，勿提交（里面有 cookies*.txt，属敏感文件，已 gitignore）
@@ -55,7 +59,7 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   node tools/v03_check.js → v031_privacy_check → v031_check → v032_check → v033_check
   → v034_check → v035_check → v036_check（最新，48 项）
 - 更新链路（纯 Node/Python，无 Electron）：node tools/v037_update_check.js（12 项）
-  + python tools/v037_update_check.py（9 项）
+  + python tools/v037_update_check.py（9 项）+ python tools/v037_release_check_check.py（14 项）
 - Electron 工具要用 `env -u ELECTRON_RUN_AS_NODE ./node_modules/.bin/electron tools/xxx.js` 方式跑
   （agent shell 带的 ELECTRON_RUN_AS_NODE 会让 Electron 秒退，打包版烟测同理）
 - 必过项：宠物挂载、打字（键位高亮+爪子到位）、睡觉、切换宠物后无残留、
@@ -64,10 +68,12 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 6. 发布前检查清单（上次错包就是漏了这步）
 
-- [ ] 打包后解压到空目录，确认 毛茸茸.exe 存在
-- [ ] resources/app 下 src/ 与 pets/ 齐全（漏带会双击没反应）
-- [ ] resources/app/pets/official 里只有 RELEASE_PETS 清单内的宠物包（狗包没调完别混进去）
-- [ ] resources/app/package.json 的 version 与包名一致
+**自动（必跑）**：`python tools/release_check.py`
+- 解压 zip 到临时目录，断言 毛茸茸.exe / resources/app/src / resources/app/pets / resources/app/package.json
+- 断言包内版本与项目根 package.json 一致、official 只含 RELEASE_PETS（狗包没调完别混进去）
+- 跑 8 套回归（270 项）、输出 sha256、写 latest.json 草稿；任何一步失败 exit 1
+
+**人工（脚本覆盖不到）**：
 - [ ] 双击能出宠物、能打字、能打开设置页
 - [ ] 绿色版与安装版分别验一遍
 - [ ] 更新包只含源码，别把 node_modules 打进去
@@ -98,6 +104,6 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   v0.5 多宠物 → v0.6 创作工坊 → v0.7 插件 SDK → v1.0 开放生态；
   宠物运行完全离线，不急着上云 / 账号 / 第三方 JS。
 
-v0.2/v0.3 已施工完；v0.4 施工前置条件是执行清单里的 1~4、8~10（1 已完成）。
-任何阶段发版前都必须过第 5 节 270 项回归与第 6 节发布检查。
+v0.2/v0.3 已施工完；v0.4 施工前置条件是执行清单里的 1~4、8~10（1、2 已完成）。
+任何阶段发版前都必须过第 5 节 270 项回归与第 6 节发布自检脚本。
 原文档已留档：docs/建议2.docx、docs/v0.3具体方案.docx（长期清单按原文补全）。
