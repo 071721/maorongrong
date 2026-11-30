@@ -352,11 +352,14 @@
           <stop offset=".88" stop-color="#fdfaf3"/>
           <stop offset="1" stop-color="#fdfaf3"/>
         </linearGradient>
-        <!-- v0.3.6c：前臂深褐描边（objectBoundingBox 随腿旋转）；顶端渐隐=上不封顶 -->
+        <!-- v0.3.6c：前臂深褐描边（objectBoundingBox 随腿旋转）。
+             v0.3.6f：腿上端藏进白胸下层，描边只在露出的下段出现
+            （上端无描边；腿 bbox 约 30% 在胸口里） -->
         <linearGradient id="cg-armOutline" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#6b4423" stop-opacity="0"/>
-          <stop offset=".28" stop-color="#6b4423" stop-opacity=".85"/>
-          <stop offset=".88" stop-color="#6b4423" stop-opacity=".85"/>
+          <stop offset=".40" stop-color="#6b4423" stop-opacity="0"/>
+          <stop offset=".58" stop-color="#6b4423" stop-opacity=".85"/>
+          <stop offset=".93" stop-color="#6b4423" stop-opacity=".85"/>
           <stop offset="1" stop-color="#6b4423" stop-opacity="0"/>
         </linearGradient>
       </defs>
@@ -409,20 +412,9 @@
           <path d="M 266 583 L 266 574 M 280 584 L 280 575" stroke="#e3d5bb" stroke-width="2" stroke-linecap="round"/>
           <path d="M 400 584 L 400 575 M 414 583 L 414 574" stroke="#e3d5bb" stroke-width="2" stroke-linecap="round"/>
         </g>
-        <!-- 胸口白毛：v0.3.6e 下段向外扩宽并圆角下沿（用户：前臂白往上圆润延伸到肚皮白）——
-             盖住两条白腿的顶端，白腿从白肚里长出来，中间不再露橘色 -->
-        <g id="cg-chest">
-          <path fill="#fdfaf3" d="M 301 334
-            C 294 358 283 392 282 428
-            C 281 464 278 496 272 518
-            C 267 536 273 550 286 556
-            C 302 562 320 566 340 566
-            C 360 566 378 562 394 556
-            C 407 550 413 536 408 518
-            C 402 496 399 464 398 428
-            C 396 392 385 358 379 334 Z"/>
-        </g>
-        <!-- 前腿：短、直、粗，没有肩部外凸也没有肌肉块；D 由 Adapter 实时生成 -->
+        <!-- 前腿：短、直、粗，没有肩部外凸也没有肌肉块；D 由 Adapter 实时生成。
+             v0.3.6f：画在白胸下层 —— 腿从白肚里长出来，上端和描边都被白胸盖住
+            （参考图：腿顶端无描边、不露在橙色身体上） -->
         <g id="cg-arms" stroke="none">
           <g id="cg-armL">
             <path id="cg-armL-body" fill="url(#cg-legFadeL)" stroke="url(#cg-armOutline)"
@@ -440,6 +432,20 @@
                 stroke="#e2d8c4" stroke-width="2.4" stroke-linecap="round" fill="none"/>
             </g>
           </g>
+        </g>
+        <!-- 胸口白毛：v0.3.6f 下段再放宽成铃形（腿顶端 x 263-417 都要罩住）、
+             底沿中央微垂到腿间 —— 参考图：白胸盖住两腿顶端，腿从其下缘长出。
+             注意本组画在 cg-arms 之后，直接盖住腿的上端（含描边）。 -->
+        <g id="cg-chest">
+          <path fill="#fdfaf3" d="M 301 334
+            C 294 358 283 392 282 428
+            C 281 464 276 492 266 514
+            C 254 538 254 556 268 564
+            C 288 574 312 578 340 578
+            C 368 578 392 574 412 564
+            C 426 556 426 538 414 514
+            C 404 492 399 464 398 428
+            C 396 392 385 358 379 334 Z"/>
         </g>
       </g>
       <g id="cg-head">
@@ -1129,12 +1135,12 @@
         </g>
         <g id="shiba-head" transform="translate(340 196) scale(1.28) translate(-340 -196)">
           <g id="shiba-earL">
-            <path fill="#dc9350" d="M 361 171 Q 324 113 270 -51 Q 262 99 270 163 Q 313 179 361 171 Z"/>
-            <path fill="#e8b6a4" opacity=".9" d="M 353 159 Q 308 121 278 -11 Q 278 119 280 153 Z"/>
+            <path fill="#dc9350" d="M 361 171 Q 324 113 270 23 Q 262 99 270 163 Q 313 179 361 171 Z"/>
+            <path fill="#e8b6a4" opacity=".9" d="M 353 159 Q 308 121 278 50 Q 278 119 280 153 Z"/>
           </g>
           <g id="shiba-earR">
-            <path fill="#dc9350" d="M 319 171 Q 356 113 410 -51 Q 418 99 410 163 Q 367 179 319 171 Z"/>
-            <path fill="#e8b6a4" opacity=".9" d="M 327 159 Q 372 121 402 -11 Q 402 119 400 153 Z"/>
+            <path fill="#dc9350" d="M 319 171 Q 356 113 410 23 Q 418 99 410 163 Q 367 179 319 171 Z"/>
+            <path fill="#e8b6a4" opacity=".9" d="M 327 159 Q 372 121 402 50 Q 402 119 400 153 Z"/>
           </g>
           <path id="shiba-head-shape" fill="#dc9350" d="M 340 104 C 402 104 440 143 440 192 C 440 236 422 268 386 282 C 360 290 320 290 294 282 C 258 268 240 236 240 192 C 240 143 278 104 340 104 Z"/>
           <g clip-path="url(#shiba-headClip)" fill="#fbf4e8">
@@ -1237,12 +1243,12 @@
         </g>
         <g id="husky-head" transform="translate(340 194) scale(1.28) translate(-340 -194)">
           <g id="husky-earL">
-            <path fill="#e8e9e7" d="M 362 169 Q 324 111 268 -53 Q 260 97 268 161 Q 312 177 362 169 Z"/>
-            <path fill="#d3aeb0" opacity=".9" d="M 354 157 Q 306 119 276 -13 Q 276 117 278 151 Z"/>
+            <path fill="#e8e9e7" d="M 362 169 Q 324 111 268 21 Q 260 97 268 161 Q 312 177 362 169 Z"/>
+            <path fill="#d3aeb0" opacity=".9" d="M 354 157 Q 306 119 276 48 Q 276 117 278 151 Z"/>
           </g>
           <g id="husky-earR">
-            <path fill="#e8e9e7" d="M 318 169 Q 356 111 412 -53 Q 420 97 412 161 Q 368 177 318 169 Z"/>
-            <path fill="#d3aeb0" opacity=".9" d="M 326 157 Q 374 119 404 -13 Q 404 117 402 151 Z"/>
+            <path fill="#e8e9e7" d="M 318 169 Q 356 111 412 21 Q 420 97 412 161 Q 368 177 318 169 Z"/>
+            <path fill="#d3aeb0" opacity=".9" d="M 326 157 Q 374 119 404 48 Q 404 117 402 151 Z"/>
           </g>
           <path id="husky-head-shape" fill="#e8e9e7" d="M 340 98 C 404 98 444 138 444 190 C 444 236 425 269 388 284 C 361 292 319 292 292 284 C 255 269 236 236 236 190 C 236 138 276 98 340 98 Z"/>
           <g clip-path="url(#husky-headClip)">
@@ -1454,12 +1460,12 @@
         </g>
         <g id="samoyed-head" transform="translate(340 196) scale(1.28) translate(-340 -196)">
           <g id="samoyed-earL">
-            <path fill="#fbfaf6" d="M 353 157 Q 321 99 273 4 Q 265 85 273 149 Q 310 165 353 157 Z"/>
-            <path fill="#e8cfca" opacity=".9" d="M 345 145 Q 307 107 281 31 Q 281 105 283 139 Z"/>
+            <path fill="#fbfaf6" d="M 353 157 Q 321 99 273 55 Q 265 85 273 149 Q 310 165 353 157 Z"/>
+            <path fill="#e8cfca" opacity=".9" d="M 345 145 Q 307 107 281 73 Q 281 105 283 139 Z"/>
           </g>
           <g id="samoyed-earR">
-            <path fill="#fbfaf6" d="M 327 157 Q 359 99 407 4 Q 415 85 407 149 Q 370 165 327 157 Z"/>
-            <path fill="#e8cfca" opacity=".9" d="M 335 145 Q 373 107 399 31 Q 399 105 397 139 Z"/>
+            <path fill="#fbfaf6" d="M 327 157 Q 359 99 407 55 Q 415 85 407 149 Q 370 165 327 157 Z"/>
+            <path fill="#e8cfca" opacity=".9" d="M 335 145 Q 373 107 399 73 Q 399 105 397 139 Z"/>
           </g>
           <path id="samoyed-head-shape" fill="#fbfaf6" d="M 340 100 C 407 100 448 140 448 192 C 448 238 429 271 390 286 C 362 294 318 294 290 286 C 251 271 232 238 232 192 C 232 140 273 100 340 100 Z"/>
           <g fill="#fbfaf6" opacity=".6">
@@ -1806,12 +1812,12 @@
         </g>
         <g id="germanshepherd-head" transform="translate(340 190) scale(1.28) translate(-340 -190)">
           <g id="germanshepherd-earL">
-            <path fill="#c08a4a" d="M 362 162 Q 323 104 265 -57 Q 257 90 265 154 Q 311 170 362 162 Z"/>
-            <path fill="#a87258" opacity=".9" d="M 354 150 Q 305 112 273 -18 Q 273 110 275 144 Z"/>
+            <path fill="#c08a4a" d="M 362 162 Q 323 104 265 16 Q 257 90 265 154 Q 311 170 362 162 Z"/>
+            <path fill="#a87258" opacity=".9" d="M 354 150 Q 305 112 273 42 Q 273 110 275 144 Z"/>
           </g>
           <g id="germanshepherd-earR">
-            <path fill="#c08a4a" d="M 318 162 Q 357 104 415 -57 Q 423 90 415 154 Q 369 170 318 162 Z"/>
-            <path fill="#a87258" opacity=".9" d="M 326 150 Q 375 112 407 -18 Q 407 110 405 144 Z"/>
+            <path fill="#c08a4a" d="M 318 162 Q 357 104 415 16 Q 423 90 415 154 Q 369 170 318 162 Z"/>
+            <path fill="#a87258" opacity=".9" d="M 326 150 Q 375 112 407 42 Q 407 110 405 144 Z"/>
           </g>
           <path id="germanshepherd-head-shape" fill="#c08a4a" d="M 340 96 C 400 96 436 135 436 186 C 436 231 419 263 384 278 C 359 286 321 286 296 278 C 261 263 244 231 244 186 C 244 135 280 96 340 96 Z"/>
           <g clip-path="url(#germanshepherd-headClip)">
@@ -1906,12 +1912,12 @@
         </g>
         <g id="rural-head" transform="translate(340 196) scale(1.28) translate(-340 -196)">
           <g id="rural-earL">
-            <path fill="#d9a866" d="M 363 168 Q 324 110 266 -45 Q 258 96 266 160 Q 311 176 363 168 Z"/>
-            <path fill="#dba692" opacity=".9" d="M 355 156 Q 305 118 274 -7 Q 274 116 276 150 Z"/>
+            <path fill="#d9a866" d="M 363 168 Q 324 110 266 27 Q 258 96 266 160 Q 311 176 363 168 Z"/>
+            <path fill="#dba692" opacity=".9" d="M 355 156 Q 305 118 274 52 Q 274 116 276 150 Z"/>
           </g>
           <g id="rural-earR">
-            <path fill="#d9a866" d="M 317 168 Q 356 110 414 -45 Q 422 96 414 160 Q 369 176 317 168 Z"/>
-            <path fill="#dba692" opacity=".9" d="M 325 156 Q 375 118 406 -7 Q 406 116 404 150 Z"/>
+            <path fill="#d9a866" d="M 317 168 Q 356 110 414 27 Q 422 96 414 160 Q 369 176 317 168 Z"/>
+            <path fill="#dba692" opacity=".9" d="M 325 156 Q 375 118 406 52 Q 406 116 404 150 Z"/>
           </g>
           <path id="rural-head-shape" fill="#d9a866" d="M 340 102 C 404 102 444 141 444 192 C 444 237 425 269 388 284 C 361 292 319 292 292 284 C 255 269 236 237 236 192 C 236 141 276 102 340 102 Z"/>
           <g clip-path="url(#rural-headClip)" fill="#f5ead5" opacity=".92">

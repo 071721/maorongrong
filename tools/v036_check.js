@@ -125,11 +125,11 @@ app.whenReady().then(async () => {
   check('C8: 狗尾根上移不盖后爪（尾路径起点 y<530，旧版 543）',
     Number(tailM[2]) > 0 && Number(tailM[2]) < 530, `start=(${tailM[1]},${tailM[2]})`);
 
-  check('C9: 立耳参数 v0.3.6d/e 用户指定（EAR_WW 1.90 / EAR_EW 0.60 / EAR_OUT 0.55 / EAR_HK 2.0）',
+  check('C9: 立耳参数 v0.3.6d/f 用户指定（EAR_WW 1.90 / EAR_EW 0.60 / EAR_OUT 0.55 / EAR_HK 1.33）',
     /EAR_WW = 1\.90/.test(fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8'))
     && /EAR_EW = 0\.60/.test(fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8'))
     && /EAR_OUT = 0\.55/.test(fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8'))
-    && /EAR_HK = 2\.0/.test(fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8')));
+    && /EAR_HK = 1\.33/.test(fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8')));
 
   check('C10: 前臂描边改细（shiba edge stroke-width 47 = 40+7，不再是 55 光晕）',
     /id="shiba-armL-edge"[^>]*stroke-width="47"/.test(shibaFrag));
@@ -187,14 +187,19 @@ app.whenReady().then(async () => {
     !/-keyboard/.test(thumbsrc) && !/-mouse[^s]/.test(thumbsrc)
     && !/-keyboard/.test(mainethumb));
 
-  check('C21: 柯基尾巴减半（scale 0.5 包裹）+ 胸白下段圆润接腿（cg-chest 外扩到 272/408）',
+  check('C21: 柯基尾巴减半（scale 0.5 包裹）+ 白胸铃形下段（v0.3.6f 外扩到 254/426 罩住腿顶端）',
     /translate\(452 530\) scale\(0\.5\) translate\(-452 -530\)/.test(corgiFrag)
-    && /C 267 536 273 550 286 556/.test(corgiFrag)
-    && /C 407 550 413 536 408 518/.test(corgiFrag));
+    && /C 254 538 254 556 268 564/.test(corgiFrag)
+    && /C 426 556 426 538 414 514/.test(corgiFrag));
 
-  check('C22: 立耳加高后画布余量（main.js PET_HEADROOM 狗 140，预览/缩略图脚本同步）',
-    /shiba: 140, husky: 140/.test(fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8'))
-    && /shiba: 140, husky: 140/.test(thumbsrc));
+  check('C23: 柯基前腿画在白胸下层（cg-arms 在 cg-chest 之前）+ 描边只留在露出下段',
+    corgiFrag.indexOf('id="cg-arms"') < corgiFrag.indexOf('id="cg-chest"')
+    && /stop offset="\.40" stop-color="#6b4423" stop-opacity="0"/.test(corgiFrag)
+    && /stop offset="\.58" stop-color="#6b4423" stop-opacity="\.85"/.test(corgiFrag));
+
+  check('C22: 立耳降 1/3 后画布余量收紧（main.js PET_HEADROOM 狗 70，预览/缩略图脚本同步）',
+    /shiba: 70, husky: 70/.test(fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8'))
+    && /shiba: 70, husky: 70/.test(thumbsrc));
 
   const fails = results.filter((r) => !r.ok).length;
   console.log(`TOTAL ${results.length} PASS ${results.length - fails} FAIL ${fails}`);
