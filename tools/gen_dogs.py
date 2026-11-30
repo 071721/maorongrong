@@ -147,7 +147,9 @@ def fade_defs(p, arm, edge, y0=400, y1=440, e0=456, e1=496):
 DOG_STRETCH = 1.22   # v0.3.6b：十只狗身体再拉长（柯基不在本生成器里，不动）
 HEAD_K = 1.28        # v0.3.6b：整个头按参考图放大（头组统一 scale，柯基除外）
 EAR_WW = 1.90        # 立耳向中间拉宽：耳宽倍率（最终视觉值；v0.3.6d 用户指定 1.90）
-EAR_EW = 0.60        # 立耳向中间收：耳距倍率（最终视觉值；v0.3.6d 用户指定 0.60）
+EAR_EW = 0.60        # 立耳向中间收：耳距倍率（最终视觉值；v0.3.6d 用户指定 0.60，v0.3.6e 不变）
+EAR_OUT = 0.55       # 立耳外缘系数：耳尖/耳根外角相对耳中心的偏移（原 0.42；v0.3.6e 外端点回到 v0.3.6c 位置）
+EAR_HK = 2.0         # 立耳高度倍率（v0.3.6e 用户指定：耳高调高一倍）
 # 耳朵画在放大的头组内时，用这组上下文把「最终想要的视觉参数」反解回组内坐标
 _EAR_CTX = {'hy': 196.0, 'k': 1.0}
 
@@ -229,10 +231,14 @@ def arms_block(p, pal, sh, rest, w, pad, paw_rx, paw_ry, toe_marks=None, edge_op
 
 def ears_point(p, pal, top=26, width=54, spread=118, root_y=168, inner=True):
     """尖立耳：柴犬 / 哈士奇 / 德牧 / 田园犬 / 萨摩耶。
-    画在放大的头组里 —— 这里把最终视觉值反解回组内坐标：耳尖高度不变（用户要求），
-    耳宽 ×EAR_WW、耳距 ×EAR_EW（向中间拉宽）。"""
+    画在放大的头组里 —— 这里把最终视觉值反解回组内坐标。
+    v0.3.6e：耳距不变（EAR_EW 0.60）、耳高 ×EAR_HK、外端点（耳尖/耳根外角）
+    外扩回 v0.3.6c 的位置（外缘系数 0.42→EAR_OUT）。"""
     hy, k = _EAR_CTX['hy'], _EAR_CTX['k']
+    inner_dy = 20
     if k != 1.0:
+        top = root_y - (root_y - top) * EAR_HK          # 耳高加倍（最终视觉值）
+        inner_dy = (root_y - top) * 0.14                # 内耳尖随耳高等比（原 20/142）
         top = hy + (top - hy) / k
         root_y = hy + (root_y - hy) / k
         width = width * EAR_WW / k
@@ -241,9 +247,9 @@ def ears_point(p, pal, top=26, width=54, spread=118, root_y=168, inner=True):
     for side in ('L', 'R'):
         sgn = -1 if side == 'L' else 1
         x = 340 + sgn*spread/2
-        tip = x + sgn*width*.42
+        tip = x + sgn*width*EAR_OUT
         base_in = 340 + sgn*(spread/2-width*.62)
-        base_out = 340 + sgn*(spread/2+width*.42)
+        base_out = 340 + sgn*(spread/2+width*EAR_OUT)
         out.append(f'          <g id="{p}-ear{side}">')
         out.append(f'            <path fill="{pal["base"]}" d="M {base_in:.0f} {root_y:.0f} '
                    f'Q {x-sgn*width*.15:.0f} {root_y-58:.0f} {tip:.0f} {top:.0f} '
@@ -253,7 +259,7 @@ def ears_point(p, pal, top=26, width=54, spread=118, root_y=168, inner=True):
             ix = x + sgn*width*.22
             out.append(f'            <path fill="{pal["inner"]}" opacity=".9" '
                        f'd="M {base_in+sgn*8:.0f} {root_y-12:.0f} '
-                       f'Q {ix-sgn*12:.0f} {root_y-50:.0f} {tip-sgn*8:.0f} {top+20:.0f} '
+                       f'Q {ix-sgn*12:.0f} {root_y-50:.0f} {tip-sgn*8:.0f} {top+inner_dy:.0f} '
                        f'Q {base_out-sgn*8:.0f} {root_y-52:.0f} {base_out-sgn*10:.0f} {root_y-18:.0f} Z"/>')
         out.append('          </g>')
     return out

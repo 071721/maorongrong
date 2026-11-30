@@ -125,9 +125,11 @@ app.whenReady().then(async () => {
   check('C8: 狗尾根上移不盖后爪（尾路径起点 y<530，旧版 543）',
     Number(tailM[2]) > 0 && Number(tailM[2]) < 530, `start=(${tailM[1]},${tailM[2]})`);
 
-  check('C9: 立耳参数 v0.3.6d 用户指定（EAR_WW 1.90 / EAR_EW 0.60）',
+  check('C9: 立耳参数 v0.3.6d/e 用户指定（EAR_WW 1.90 / EAR_EW 0.60 / EAR_OUT 0.55 / EAR_HK 2.0）',
     /EAR_WW = 1\.90/.test(fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8'))
-    && /EAR_EW = 0\.60/.test(fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8')));
+    && /EAR_EW = 0\.60/.test(fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8'))
+    && /EAR_OUT = 0\.55/.test(fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8'))
+    && /EAR_HK = 2\.0/.test(fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8')));
 
   check('C10: 前臂描边改细（shiba edge stroke-width 47 = 40+7，不再是 55 光晕）',
     /id="shiba-armL-edge"[^>]*stroke-width="47"/.test(shibaFrag));
@@ -177,6 +179,22 @@ app.whenReady().then(async () => {
 
   check('C19: 缅因猫缩略图注入完整花色（mainecoon_thumb.js 不再只注 pattern）',
     /fur: '#aeb4b0'/.test(fs.readFileSync(path.join(ROOT, 'tools/mainecoon_thumb.js'), 'utf8')));
+
+  // ============ v0.3.6e：缩略图带道具 / 柯基尾减半+白胸接腿 / 耳高加倍 ============
+  const thumbsrc = fs.readFileSync(path.join(ROOT, 'tools/pet_thumb.js'), 'utf8');
+  const mainethumb = fs.readFileSync(path.join(ROOT, 'tools/mainecoon_thumb.js'), 'utf8');
+  check('C20: 缩略图统一保留键盘/鼠标道具（pet_thumb / mainecoon_thumb 不再隐藏）',
+    !/-keyboard/.test(thumbsrc) && !/-mouse[^s]/.test(thumbsrc)
+    && !/-keyboard/.test(mainethumb));
+
+  check('C21: 柯基尾巴减半（scale 0.5 包裹）+ 胸白下段圆润接腿（cg-chest 外扩到 272/408）',
+    /translate\(452 530\) scale\(0\.5\) translate\(-452 -530\)/.test(corgiFrag)
+    && /C 267 536 273 550 286 556/.test(corgiFrag)
+    && /C 407 550 413 536 408 518/.test(corgiFrag));
+
+  check('C22: 立耳加高后画布余量（main.js PET_HEADROOM 狗 140，预览/缩略图脚本同步）',
+    /shiba: 140, husky: 140/.test(fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8'))
+    && /shiba: 140, husky: 140/.test(thumbsrc));
 
   const fails = results.filter((r) => !r.ok).length;
   console.log(`TOTAL ${results.length} PASS ${results.length - fails} FAIL ${fails}`);

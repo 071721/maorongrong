@@ -9,8 +9,8 @@ const fs = require('fs');
 app.disableHardwareAcceleration();
 const adapter = process.argv[2] || 'corgi';
 const HEADROOM = { sphynx: 86, bengal: 46, abyssinian: 46,
-  shiba: 60, husky: 60, golden: 60, samoyed: 60, bordercollie: 60,
-  australian: 60, germanshepherd: 60, rural: 60, poodle: 60, bichon: 60 };
+  shiba: 140, husky: 140, golden: 140, samoyed: 140, bordercollie: 140,
+  australian: 140, germanshepherd: 140, rural: 140, poodle: 140, bichon: 140 };
 const CANVAS_H = 500 + (HEADROOM[adapter] || 0);
 
 const suffix = process.argv[3] || 'now';

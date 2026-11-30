@@ -1,4 +1,4 @@
-/* 宠物缩略图（离屏）：给设置页的角色卡片抓一张宠物静态图（隐藏键盘/鼠标道具）
+/* 宠物缩略图（离屏）：给设置页的角色卡片抓一张宠物静态图（v0.3.6e：统一保留键盘/鼠标道具）
    用法: electron tools/pet_thumb.js <adapter> [输出文件名]
         adapter 取 cat / corgi / sphynx / bengal / ragdoll / abyssinian，输出文件默认同名
    输出: assets/pets/<输出文件名>.png（透明底，未裁剪，裁剪交给后面的 PIL 步骤） */
@@ -9,8 +9,8 @@ const fs = require('fs');
 app.disableHardwareAcceleration();
 const adapter = process.argv[2] || 'corgi';
 const HEADROOM = { sphynx: 86, bengal: 46, abyssinian: 46,
-  shiba: 60, husky: 60, golden: 60, samoyed: 60, bordercollie: 60,
-  australian: 60, germanshepherd: 60, rural: 60, poodle: 60, bichon: 60 };
+  shiba: 140, husky: 140, golden: 140, samoyed: 140, bordercollie: 140,
+  australian: 140, germanshepherd: 140, rural: 140, poodle: 140, bichon: 140 };
 const CANVAS_H = 500 + (HEADROOM[adapter] || 0);
 
 const outName = process.argv[3] || adapter;
@@ -41,11 +41,8 @@ app.whenReady().then(async () => {
   const js = (code) => win.webContents.executeJavaScript(code).catch((e) => {
     console.log('SCRIPT-ERROR:', String((e && e.message) || e).slice(0, 200)); return null;
   });
-  // 只留宠物本体：道具层、其它宠物、角标都藏起来
+  // 只留宠物本体：其它宠物、角标都藏起来（v0.3.6e：键盘/鼠标道具统一保留）
   await js(`(() => {
-    document.querySelectorAll('[id$="-keyboard"], [id$="-mouse"]').forEach((el) => {
-      el.style.display = 'none';
-    });
     const badge = document.getElementById('badge'); if (badge) badge.style.display = 'none';
     const handle = document.getElementById('settings-handle'); if (handle) handle.style.display = 'none';
     const typed = document.getElementById('typed'); if (typed) typed.style.display = 'none';

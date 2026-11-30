@@ -363,8 +363,9 @@
       <g id="cg-torso">
         <!-- 短尾：埋在宽臀后侧，几乎看不出来（彭布罗克） -->
         <g id="cg-tail">
-          <!-- v0.3.6d：尾巴按参考图重做 —— 粗、长、朝上翘（旧版贴臀小圆疙瘩太短太趴）。
-               根部埋在臀后（bodyg 会盖住），露出的部分向上扬，尖端一截奶油色。 -->
+          <!-- v0.3.6e：尾巴长度减半（用户指定）—— 整体以尾根 (452,530) 为锚缩 0.5，
+               朝向不变仍上翘，根部照旧埋在臀后（bodyg 盖住），尖端奶油色保留。 -->
+          <g transform="translate(452 530) scale(0.5) translate(-452 -530)">
           <path id="cg-tail-shape" fill="#e29a4e" d="M 428 536
             C 458 524 484 502 500 474
             C 516 446 528 412 534 380
@@ -382,6 +383,7 @@
             C 526 520 504 538 480 546
             C 460 552 436 550 428 536 Z"/></clipPath>
           <path d="M 480 350 H 600 V 416 H 480 Z" fill="#fdfaf3" clip-path="url(#cg-tailClip)"/>
+          </g>
         </g>
         <g id="cg-bodyg">
           <!-- 柯基躯干：宽胸、低重心、长身短腿，不是竖着的蛋 -->
@@ -407,14 +409,17 @@
           <path d="M 266 583 L 266 574 M 280 584 L 280 575" stroke="#e3d5bb" stroke-width="2" stroke-linecap="round"/>
           <path d="M 400 584 L 400 575 M 414 583 L 414 574" stroke="#e3d5bb" stroke-width="2" stroke-linecap="round"/>
         </g>
-        <!-- 胸口白毛：v0.3.6c 随身体收窄同步变窄，从下巴垂到两腿之间 -->
+        <!-- 胸口白毛：v0.3.6e 下段向外扩宽并圆角下沿（用户：前臂白往上圆润延伸到肚皮白）——
+             盖住两条白腿的顶端，白腿从白肚里长出来，中间不再露橘色 -->
         <g id="cg-chest">
           <path fill="#fdfaf3" d="M 301 334
             C 294 358 283 392 282 428
-            C 280 478 289 522 297 554
-            C 310 552 331 560 340 560
-            C 349 560 370 552 382 554
-            C 391 522 399 478 397 428
+            C 281 464 278 496 272 518
+            C 267 536 273 550 286 556
+            C 302 562 320 566 340 566
+            C 360 566 378 562 394 556
+            C 407 550 413 536 408 518
+            C 402 496 399 464 398 428
             C 396 392 385 358 379 334 Z"/>
         </g>
         <!-- 前腿：短、直、粗，没有肩部外凸也没有肌肉块；D 由 Adapter 实时生成 -->
@@ -1124,12 +1129,12 @@
         </g>
         <g id="shiba-head" transform="translate(340 196) scale(1.28) translate(-340 -196)">
           <g id="shiba-earL">
-            <path fill="#dc9350" d="M 361 171 Q 324 113 280 60 Q 272 99 280 163 Q 313 179 361 171 Z"/>
-            <path fill="#e8b6a4" opacity=".9" d="M 353 159 Q 308 121 288 80 Q 288 119 290 153 Z"/>
+            <path fill="#dc9350" d="M 361 171 Q 324 113 270 -51 Q 262 99 270 163 Q 313 179 361 171 Z"/>
+            <path fill="#e8b6a4" opacity=".9" d="M 353 159 Q 308 121 278 -11 Q 278 119 280 153 Z"/>
           </g>
           <g id="shiba-earR">
-            <path fill="#dc9350" d="M 319 171 Q 356 113 400 60 Q 408 99 400 163 Q 367 179 319 171 Z"/>
-            <path fill="#e8b6a4" opacity=".9" d="M 327 159 Q 372 121 392 80 Q 392 119 390 153 Z"/>
+            <path fill="#dc9350" d="M 319 171 Q 356 113 410 -51 Q 418 99 410 163 Q 367 179 319 171 Z"/>
+            <path fill="#e8b6a4" opacity=".9" d="M 327 159 Q 372 121 402 -11 Q 402 119 400 153 Z"/>
           </g>
           <path id="shiba-head-shape" fill="#dc9350" d="M 340 104 C 402 104 440 143 440 192 C 440 236 422 268 386 282 C 360 290 320 290 294 282 C 258 268 240 236 240 192 C 240 143 278 104 340 104 Z"/>
           <g clip-path="url(#shiba-headClip)" fill="#fbf4e8">
@@ -1232,12 +1237,12 @@
         </g>
         <g id="husky-head" transform="translate(340 194) scale(1.28) translate(-340 -194)">
           <g id="husky-earL">
-            <path fill="#e8e9e7" d="M 362 169 Q 324 111 278 58 Q 270 97 278 161 Q 312 177 362 169 Z"/>
-            <path fill="#d3aeb0" opacity=".9" d="M 354 157 Q 306 119 286 78 Q 286 117 288 151 Z"/>
+            <path fill="#e8e9e7" d="M 362 169 Q 324 111 268 -53 Q 260 97 268 161 Q 312 177 362 169 Z"/>
+            <path fill="#d3aeb0" opacity=".9" d="M 354 157 Q 306 119 276 -13 Q 276 117 278 151 Z"/>
           </g>
           <g id="husky-earR">
-            <path fill="#e8e9e7" d="M 318 169 Q 356 111 402 58 Q 410 97 402 161 Q 368 177 318 169 Z"/>
-            <path fill="#d3aeb0" opacity=".9" d="M 326 157 Q 374 119 394 78 Q 394 117 392 151 Z"/>
+            <path fill="#e8e9e7" d="M 318 169 Q 356 111 412 -53 Q 420 97 412 161 Q 368 177 318 169 Z"/>
+            <path fill="#d3aeb0" opacity=".9" d="M 326 157 Q 374 119 404 -13 Q 404 117 402 151 Z"/>
           </g>
           <path id="husky-head-shape" fill="#e8e9e7" d="M 340 98 C 404 98 444 138 444 190 C 444 236 425 269 388 284 C 361 292 319 292 292 284 C 255 269 236 236 236 190 C 236 138 276 98 340 98 Z"/>
           <g clip-path="url(#husky-headClip)">
@@ -1449,12 +1454,12 @@
         </g>
         <g id="samoyed-head" transform="translate(340 196) scale(1.28) translate(-340 -196)">
           <g id="samoyed-earL">
-            <path fill="#fbfaf6" d="M 353 157 Q 321 99 282 80 Q 274 85 282 149 Q 310 165 353 157 Z"/>
-            <path fill="#e8cfca" opacity=".9" d="M 345 145 Q 307 107 290 100 Q 290 105 292 139 Z"/>
+            <path fill="#fbfaf6" d="M 353 157 Q 321 99 273 4 Q 265 85 273 149 Q 310 165 353 157 Z"/>
+            <path fill="#e8cfca" opacity=".9" d="M 345 145 Q 307 107 281 31 Q 281 105 283 139 Z"/>
           </g>
           <g id="samoyed-earR">
-            <path fill="#fbfaf6" d="M 327 157 Q 359 99 398 80 Q 406 85 398 149 Q 370 165 327 157 Z"/>
-            <path fill="#e8cfca" opacity=".9" d="M 335 145 Q 373 107 390 100 Q 390 105 388 139 Z"/>
+            <path fill="#fbfaf6" d="M 327 157 Q 359 99 407 4 Q 415 85 407 149 Q 370 165 327 157 Z"/>
+            <path fill="#e8cfca" opacity=".9" d="M 335 145 Q 373 107 399 31 Q 399 105 397 139 Z"/>
           </g>
           <path id="samoyed-head-shape" fill="#fbfaf6" d="M 340 100 C 407 100 448 140 448 192 C 448 238 429 271 390 286 C 362 294 318 294 290 286 C 251 271 232 238 232 192 C 232 140 273 100 340 100 Z"/>
           <g fill="#fbfaf6" opacity=".6">
@@ -1801,12 +1806,12 @@
         </g>
         <g id="germanshepherd-head" transform="translate(340 190) scale(1.28) translate(-340 -190)">
           <g id="germanshepherd-earL">
-            <path fill="#c08a4a" d="M 362 162 Q 323 104 276 52 Q 268 90 276 154 Q 311 170 362 162 Z"/>
-            <path fill="#a87258" opacity=".9" d="M 354 150 Q 305 112 284 72 Q 284 110 286 144 Z"/>
+            <path fill="#c08a4a" d="M 362 162 Q 323 104 265 -57 Q 257 90 265 154 Q 311 170 362 162 Z"/>
+            <path fill="#a87258" opacity=".9" d="M 354 150 Q 305 112 273 -18 Q 273 110 275 144 Z"/>
           </g>
           <g id="germanshepherd-earR">
-            <path fill="#c08a4a" d="M 318 162 Q 357 104 404 52 Q 412 90 404 154 Q 369 170 318 162 Z"/>
-            <path fill="#a87258" opacity=".9" d="M 326 150 Q 375 112 396 72 Q 396 110 394 144 Z"/>
+            <path fill="#c08a4a" d="M 318 162 Q 357 104 415 -57 Q 423 90 415 154 Q 369 170 318 162 Z"/>
+            <path fill="#a87258" opacity=".9" d="M 326 150 Q 375 112 407 -18 Q 407 110 405 144 Z"/>
           </g>
           <path id="germanshepherd-head-shape" fill="#c08a4a" d="M 340 96 C 400 96 436 135 436 186 C 436 231 419 263 384 278 C 359 286 321 286 296 278 C 261 263 244 231 244 186 C 244 135 280 96 340 96 Z"/>
           <g clip-path="url(#germanshepherd-headClip)">
@@ -1901,12 +1906,12 @@
         </g>
         <g id="rural-head" transform="translate(340 196) scale(1.28) translate(-340 -196)">
           <g id="rural-earL">
-            <path fill="#d9a866" d="M 363 168 Q 324 110 276 62 Q 268 96 276 160 Q 311 176 363 168 Z"/>
-            <path fill="#dba692" opacity=".9" d="M 355 156 Q 305 118 284 82 Q 284 116 286 150 Z"/>
+            <path fill="#d9a866" d="M 363 168 Q 324 110 266 -45 Q 258 96 266 160 Q 311 176 363 168 Z"/>
+            <path fill="#dba692" opacity=".9" d="M 355 156 Q 305 118 274 -7 Q 274 116 276 150 Z"/>
           </g>
           <g id="rural-earR">
-            <path fill="#d9a866" d="M 317 168 Q 356 110 404 62 Q 412 96 404 160 Q 369 176 317 168 Z"/>
-            <path fill="#dba692" opacity=".9" d="M 325 156 Q 375 118 396 82 Q 396 116 394 150 Z"/>
+            <path fill="#d9a866" d="M 317 168 Q 356 110 414 -45 Q 422 96 414 160 Q 369 176 317 168 Z"/>
+            <path fill="#dba692" opacity=".9" d="M 325 156 Q 375 118 406 -7 Q 406 116 404 150 Z"/>
           </g>
           <path id="rural-head-shape" fill="#d9a866" d="M 340 102 C 404 102 444 141 444 192 C 444 237 425 269 388 284 C 361 292 319 292 292 284 C 255 269 236 237 236 192 C 236 141 276 102 340 102 Z"/>
           <g clip-path="url(#rural-headClip)" fill="#f5ead5" opacity=".92">

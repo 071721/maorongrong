@@ -170,11 +170,12 @@ const HEADROOM = { mainecoon: 46 };
 // v0.3.6：向上拉长的宠物需要额外顶部空间放耳朵/头，否则会被 500px 画布裁掉。
 // v0.3.6b：拉长比例加大（狗/无毛猫 1.22）且头组放大 1.28，按宠物给余量
 //（svg overflow visible，内容超出 viewBox 也能画，但窗口得够高）。
+// v0.3.6e：立耳耳高加倍（EAR_HK 2.0）后耳尖最高到 viewBox 上方约 100，狗统一抬到 140（实测耳尖 viewBox y≈-104，留 36 余量）
 const PET_HEADROOM = {
   sphynx: 86,                                   // 1.22 拉长 + 头组 1.28（大耳尖超出最多）
   bengal: 46, abyssinian: 46,                   // 1.10 拉长
-  shiba: 60, husky: 60, golden: 60, samoyed: 60, bordercollie: 60,
-  australian: 60, germanshepherd: 60, rural: 60, poodle: 60, bichon: 60,
+  shiba: 140, husky: 140, golden: 140, samoyed: 140, bordercollie: 140,
+  australian: 140, germanshepherd: 140, rural: 140, poodle: 140, bichon: 140,
 };
 let petHeadroom = 0;
 function headroomOf() {

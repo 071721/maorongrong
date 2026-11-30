@@ -39,7 +39,7 @@ app.whenReady().then(async () => {
     console.log('SCRIPT-ERROR:', String((e && e.message) || e).slice(0, 200)); return null;
   });
   await js(`(() => {
-    document.querySelectorAll('[id$="-keyboard"], [id$="-mouse"]').forEach((el) => { el.style.display = 'none'; });
+    // v0.3.6e：键盘/鼠标道具统一保留（与其它缩略图一致）
     const badge = document.getElementById('badge'); if (badge) badge.style.display = 'none';
     const handle = document.getElementById('settings-handle'); if (handle) handle.style.display = 'none';
     const typed = document.getElementById('typed'); if (typed) typed.style.display = 'none';
