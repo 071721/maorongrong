@@ -41,7 +41,8 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 - 设置存放：%APPDATA%\desktop-cat\cat-settings.json（package.json 的 name 是 desktop-cat，不要改，
   改了等于换应用数据目录）
 - 打包：python tools/build_portable.py --zip（发版宠物清单在脚本顶部 RELEASE_PETS；打包后自动生成 latest.json）
-- 发版自检：python tools/release_check.py（包体结构 + 8 套回归 + sha256 + latest.json 草稿；失败 exit 1）
+- 发版自检：python tools/release_check.py（包体结构 + 8 套回归 + sha256 + latest.json 草稿；
+  第 4 条起把包内 build-info.json 的指纹同步写进 latest.json.buildSha；失败 exit 1）
 
 ## 4. 目录地图
 

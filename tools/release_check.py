@@ -202,7 +202,17 @@ def check_release(zip_path, skip_regression=False, latest_path=None):
 
     log("[4/4] 写 latest.json 草稿 …")
     out = latest_path or os.path.join(ROOT, "latest.json")
-    bp.write_latest(info["version"], zip_path, out)
+    # 第 4 条：包内 build-info.json 的应用内容指纹同步写进 latest.json.buildSha，
+    # 与客户端「关于」页显示的前 8 位对得上（整包 sha256 仍在 assets.win64.sha256）。
+    build_sha = ""
+    try:
+        with zipfile.ZipFile(zip_path) as z:
+            bi = APP_PREFIX + "build-info.json"
+            if bi in z.namelist():
+                build_sha = json.loads(z.read(bi).decode("utf-8")).get("sha256", "")
+    except (ValueError, KeyError, zipfile.BadZipFile):
+        build_sha = ""
+    bp.write_latest(info["version"], zip_path, out, build_sha=build_sha)
     info["latest_path"] = out
     log("发布前自检通过，可以发版。")
     return True, errors, info
