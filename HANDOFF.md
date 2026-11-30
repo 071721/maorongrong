@@ -15,16 +15,20 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 ## 2. 当前状态（每次改动请更新这一节）
 
 - 源码版本：0.3.6（package.json；实际提交已含 v0.3.6g 图层修正与 v0.4 共通动画）
-- 最新构建：dist/毛茸茸-v0.3.6-win64.zip（96MB，含 v0.3.6g + v0.4 共通动画 + 更新校验链路）；
-  dist/毛茸茸/ 为解包绿色版。项目根 latest.json 由新包自动生成，sha256 28b1478c2968…；
+- 最新构建：dist/毛茸茸-v0.3.6-win64.zip（96MB，含 v0.3.6g + v0.4 共通动画 + 更新校验链路 +
+  src/main/updater.js 应用内更新器）；dist/毛茸茸/ 为解包绿色版。
+  项目根 latest.json 由新包自动生成，sha256 419f60711dbb…；
   已通过 tools/release_check.py 完整自检（270 项断言全绿）。
+  **latest.json 尚未上传到 GitHub main**：GitHub 集成对仓库无写权限（403），本机 git 被代理拦住（502），
+  需先给集成开 contents:write 或提供可用凭证。
   发版过滤：安装包只带 黑猫/柯基/无毛/豹猫/布偶/阿比 6 个宠物包（tools/build_portable.py RELEASE_PETS），
   十只狗**代码在源码里但没进安装包**（还在调，下次发）。
 - 已加入：16 只宠物（含狗）/ 设置页改版（花色卡片化、键位自定义）/ 狗狗共通甩毛动画+吐舌喘气
   （src/renderer/adapters/dog-common.js，柯基验证）/ 四猫对齐黑猫行为（瞳孔跟随、舔毛）/ 发版过滤
 - 进行中：十只狗按用户参考图继续调形；狗共通甩毛只在柯基验证过，其他犬种接 dog-common 待做
 - 下一步：狗调完后改 RELEASE_PETS 重打包；品种专属动作（见草稿表：歪头/嘹叫/追光标等）按表逐步加
-- 当前任务：见 `当前执行清单.md`（12 条；第 1 条 latest.json + 客户端 sha256 校验、第 2 条 release_check.py 已完成，其余未开始）
+- 当前任务：见 `当前执行清单.md`（12 条；第 1 条 latest.json + 客户端 sha256 校验、
+  第 2 条 release_check.py、第 3 条重启并更新已完成；第 4~12 条未开始）
 - 长期路线：见 `长期发展清单.md`（平台化愿景 + 施工图，定位「毛茸茸是平台，猫只是第一个官方宠物」）
 
 ## 3. 怎么跑
@@ -40,14 +44,14 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 ## 4. 目录地图
 
 - main.js 主进程入口
-- src/main 键盘钩子/事件总线/宠物包管理
+- src/main 键盘钩子/事件总线/宠物包管理/updater.js（退出后替换源码并重启）
 - src/shared 事件类型、Manifest 校验与更新清单校验（update-verify.js）
 - src/renderer 渲染层（core/pet-host + pet-runtime；services/keyboard-props；
   adapters/：cat（黑猫）、corgi（柯基）、feline（四猫+十狗通用）、dog-common（狗共通行为））
 - index.html 全部宠物 SVG（黑猫/柯基手写段 + 生成段）
 - pets/ 宠物包（manifest + behaviors）
 - tools/ 生成器（gen_cats.py / gen_dogs.py）、抓帧预览（pet_preview / pet_thumb / *_breed_shot）、
-  回归（v03*_check.js 8 套 + v037_update_check.js/py + v037_release_check_check.py）、
+  回归（v03*_check.js 8 套 + v037_update_check.js/py + v037_release_check_check.py + v038_update_flow_check.py）、
   发布自检（release_check.py）、打包（build_portable.py，打包后自动生成项目根 latest.json）
 - docs/ 效果图与三语截图
 - dist/ 构建产物
@@ -60,6 +64,7 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   → v034_check → v035_check → v036_check（最新，48 项）
 - 更新链路（纯 Node/Python，无 Electron）：node tools/v037_update_check.js（12 项）
   + python tools/v037_update_check.py（9 项）+ python tools/v037_release_check_check.py（14 项）
+  + python tools/v038_update_flow_check.py（18 项，含 Electron-As-Node 实跑）
 - Electron 工具要用 `env -u ELECTRON_RUN_AS_NODE ./node_modules/.bin/electron tools/xxx.js` 方式跑
   （agent shell 带的 ELECTRON_RUN_AS_NODE 会让 Electron 秒退，打包版烟测同理）
 - 必过项：宠物挂载、打字（键位高亮+爪子到位）、睡觉、切换宠物后无残留、
@@ -76,7 +81,7 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 **人工（脚本覆盖不到）**：
 - [ ] 双击能出宠物、能打字、能打开设置页
 - [ ] 绿色版与安装版分别验一遍
-- [ ] 更新包只含源码，别把 node_modules 打进去
+- [ ] 手动更新只覆盖源码，别动 node_modules（应用内 updater.js 已自动跳过）
 
 ## 7. 禁止 / 注意
 
@@ -104,6 +109,6 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   v0.5 多宠物 → v0.6 创作工坊 → v0.7 插件 SDK → v1.0 开放生态；
   宠物运行完全离线，不急着上云 / 账号 / 第三方 JS。
 
-v0.2/v0.3 已施工完；v0.4 施工前置条件是执行清单里的 1~4、8~10（1、2 已完成）。
+v0.2/v0.3 已施工完；v0.4 施工前置条件是执行清单里的 1~4、8~10（1、2、3 已完成）。
 任何阶段发版前都必须过第 5 节 270 项回归与第 6 节发布自检脚本。
 原文档已留档：docs/建议2.docx、docs/v0.3具体方案.docx（长期清单按原文补全）。

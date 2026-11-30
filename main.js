@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, screen, Menu, Tray, globalShortcut, dialog,
 const https = require('https');
 const path = require('path');
 const fs = require('fs');
+const { spawn } = require('child_process');
 const I18N = require('./i18n.js');
 const CH = require('./src/main/channels');
 const { MainEventBus } = require('./src/main/event-bus');
@@ -817,6 +818,46 @@ function newerVersion(latest, current) {
   }
   return false;
 }
+// 只有在便携版里（exe 与 resources/app 都在）才允许「重启并更新」；
+// 源码运行时仍可下载校验，但不能把更新覆盖到项目源码上。
+function isInstalledApp() {
+  const exe = path.basename(process.execPath).toLowerCase();
+  const appPath = app.getAppPath().toLowerCase();
+  return exe === '毛茸茸.exe' && appPath.endsWith(path.join('resources', 'app').toLowerCase());
+}
+
+// 退出后由独立进程替换源码：只动 resources/app，不碰 node_modules 与用户设置。
+function restartAndUpdate(zipPath) {
+  const appDir = app.getAppPath();
+  const appRoot = path.resolve(appDir, '..', '..');
+  const exe = path.join(appRoot, '毛茸茸.exe');
+  const updater = path.join(appDir, 'src', 'main', 'updater.js');
+  if (!fs.existsSync(updater) || !fs.existsSync(exe) || !fs.existsSync(zipPath)) {
+    dialog.showMessageBox({
+      type: 'warning', title: tr('checkUpdateBtn'),
+      message: tr('updateFail'), detail: 'updater or package missing',
+      buttons: [tr('aboutOk')], defaultId: 0
+    });
+    return;
+  }
+  try {
+    const env = Object.assign({}, process.env);
+    env.ELECTRON_RUN_AS_NODE = '1';  // 让 Electron 运行时以纯 Node 模式跑 updater
+    const child = spawn(process.execPath, [
+      updater, '--zip', zipPath, '--app', appDir,
+      '--pid', String(process.pid), '--exe', exe
+    ], { cwd: appRoot, env, detached: true, stdio: 'ignore' });
+    child.unref();
+    app.exit(0);
+  } catch (e) {
+    dialog.showMessageBox({
+      type: 'warning', title: tr('checkUpdateBtn'),
+      message: tr('updateDiskFail'), detail: String(e && e.message || e),
+      buttons: [tr('aboutOk')], defaultId: 0
+    });
+  }
+}
+
 async function checkUpdate() {
   try {
     const manifest = await fetchUpdateManifest();
@@ -848,11 +889,22 @@ async function checkUpdate() {
       });
       return;
     }
-    const tmpDir = path.join(app.getPath('temp'), 'maorongrong-update');
-    fs.mkdirSync(tmpDir, { recursive: true });
-    const tmpFile = path.join(tmpDir, path.basename(manifest.assets.win64.file));
-    try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch (e) { /* 旧残留清不掉就直接覆盖 */ }
-    fs.writeFileSync(tmpFile, buf);
+    // 下载完成后落到临时目录（绝不落安装目录）；写盘失败单独报磁盘原因。
+    let tmpDir, tmpFile;
+    try {
+      tmpDir = path.join(app.getPath('temp'), 'maorongrong-update');
+      fs.mkdirSync(tmpDir, { recursive: true });
+      tmpFile = path.join(tmpDir, path.basename(manifest.assets.win64.file));
+      try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch (e) { /* 旧残留覆盖即可 */ }
+      fs.writeFileSync(tmpFile, buf);
+    } catch (e) {
+      dialog.showMessageBox({
+        type: 'warning', title: tr('checkUpdateBtn'),
+        message: tr('updateDiskFail'), detail: String(e && e.message || e),
+        buttons: [tr('aboutOk')], defaultId: 0
+      });
+      return;
+    }
 
     // 从磁盘读回校验：写盘出错也算坏包，一律删除。
     const result = Verify.verifyBuffer(fs.readFileSync(tmpFile), manifest.assets.win64);
@@ -868,13 +920,22 @@ async function checkUpdate() {
       });
       return;
     }
+    // 校验通过才出现「重启并更新」按钮；源码运行时只给手动路径，避免覆盖项目源码。
+    const installed = isInstalledApp();
+    const buttons = installed
+      ? [tr('updateRestart'), tr('openUpdateFolder'), tr('updateLater')]
+      : [tr('openUpdateFolder'), tr('updateLater')];
     const done = await dialog.showMessageBox({
       type: 'info', title: tr('checkUpdateBtn'),
       message: tr('updateVerified'),
       detail: tmpFile + '\n\n' + tr('updateVerifiedHint'),
-      buttons: [tr('openUpdateFolder'), tr('updateLater')], defaultId: 0
+      buttons, defaultId: 0
     });
-    if (done.response === 0) shell.showItemInFolder(tmpFile);
+    if (installed && done.response === 0) {
+      restartAndUpdate(tmpFile);
+    } else if (done.response === 0 || (installed && done.response === 1)) {
+      shell.showItemInFolder(tmpFile);
+    }
   } catch (e) {
     dialog.showMessageBox({
       type: 'warning', title: tr('checkUpdateBtn'),
