@@ -20,6 +20,27 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 2. 当前状态（每次改动请更新这一节）
 
+- **2026-12-01 外部审查第一批（P0/P1 四项）落地，未升版本（仍 0.5.0）**
+  ①**版本同步**：`README.md` 顶部改「当前源码 / 已发布：v0.5.0」，补 v0.5.0 发布段（本地控制面 / 抬头姿态 / 设置页赞助 / 撤销与保存修复），
+  v0.4.5 降为历史版本；下载节换成 `maorongrong-v0.5.0-win64.zip`。验证 `node tools/v050_sync_check.js` → **17 passed**。
+  ②**撤销 = 回退整次修改**（用户拍板口径）：真凶是 `applySettings()` 先合并再存盘，快照=新值。改为
+  `prev → next` 归一化后只算**真正变了的键**做 patch，`saveSettings(patch)` 成功才提交；新增 `saveSettingsSilent()`
+  （原子写不压栈，供 token 这类非用户改动）；副作用全部抽进 `applyRuntimeEffects(prev)`，`undoSettings()` 撤销时
+  连透明度/置顶/全屏/帧率/快捷键/控制面一起退；`resetSettings()` 检查写盘失败返回 `{ok:false,reason:'disk'}`；
+  IPC 由 `on` 改 `handle` + preload 改 `invoke`，设置页弹 `saveFailed`（五语）。验证 `tools/v051_undo_check.js`
+  （隔离配置起真主进程+设置窗）→ **10 passed**：改 100→120→撤销回 100、两项整次回退、栈空 `ok:false`。
+  ③**更新器中断恢复**：`updater.js` 加事务日志 `tx.json`（`begin/replace/commit` 三态，tmp+rename 写），
+  `applyUpdate` 先计划再备份再写再 commit；`recoverStale()` 先救旧格式 `.-update-backup`，再按 `tx.json` 回滚，
+  回滚失败写 `update-recovered.log` 并**保留现场**；`rollback()` 安全化（无 bak ≠ 乱删）。
+  验证 `tools/v051_updater_recover_check.js` → **15 passed**（崩在 replace / 崩在 begin / 已 commit / 正常更新）。
+  ④**Manifest v1→v2 空 capabilities**：`pet-schema.js` 去掉 `capabilities.length > 0`（保留逐项白名单），
+  `docs/宠物包规范.md` + `docs/architecture/manifest-v1.md` 口径同步为「允许空数组 = 不订阅输入事件」；
+  消费者 `pet-host.js` 用 `includes()` 门控，空数组即全拒，无副作用。
+  回归：`v049_check` **36/36**（C11-9 断言随 `saveSettingsSilent` 更新）、`v050_kb_check` **1374/1374**、
+  `v031_check` **15/15**、`v032_check` **34/34**、`v048_check` **25/25**、`v050_sync_check` 17/17。
+  未做（留第二/三批）：Electron 30→45、`.mrpet` 第三方安装、流式下载、去 `?token=`、installed-pets 原子写、
+  异常退出分级、长跑/泄漏测试。电子升级属独立分支，不能和这批混。
+
 - **2026-12-01 第二批：修复清单 P1/P2/P3 全落地 + mr-dsh 插件 + 宣传片缺口补录**
   ① 修复清单 15 项（P1 四项 / P2 八项 / P3 三项）全部改完，逐条"清单说法→实际改法→文件→验证"见
   `docs/修复清单-改动说明.md`。要点：`updater.js` 全文重写（事务目录 `.update-tx-*` + 全量 `rollback()` +

@@ -266,7 +266,11 @@
 
   function push(patch) {
     Object.assign(s, patch);
-    window.cat.applySettings(patch);
+    const r = window.cat.applySettings(patch);
+    // v0.6 P0-2：写盘失败要当场告诉用户（主进程返回 false），不能默默当成功
+    if (r && typeof r.then === 'function') {
+      r.then((ok) => { if (ok === false) toast(T('saveFailed')); }).catch(() => { /* 通道异常就算了 */ });
+    }
   }
   function bindChk(id) {
     $(id).addEventListener('change', (e) => push({ [id]: e.target.checked }));
@@ -914,12 +918,15 @@
   // ---------- 设置撤销 / 恢复默认（第 5/6 条） ----------
   $('undoCfg').addEventListener('click', async () => {
     const r = window.cat.undoSettings ? await window.cat.undoSettings() : { ok: false };
-    toast(r && r.ok ? T('toastUndone') : T('toastNothingUndo'));
+    if (r && r.ok) toast(T('toastUndone'));
+    else if (r && r.reason === 'disk') toast(T('saveFailed'));
+    else toast(T('toastNothingUndo'));
   });
   $('resetCfg').addEventListener('click', async () => {
     if (!window.confirm(T('resetConfirm'))) return;
     const r = window.cat.resetSettings ? await window.cat.resetSettings([]) : { ok: false };
     if (r && r.ok) toast(T('toastReset'));
+    else if (r && r.reason === 'disk') toast(T('saveFailed'));
   });
   // 第 7 条：演示一下（只发事件，不写设置）
   [...document.querySelectorAll('.demo[data-demo]')].forEach((el) => {

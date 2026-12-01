@@ -6,7 +6,7 @@ contextBridge.exposeInMainWorld('cat', {
   onShortcutResult: (cb) => ipcRenderer.on('shortcut-result', (_e, res) => cb(res)),
   onDesktopShortcutResult: (cb) => ipcRenderer.on('desktop-shortcut-result', (_e, res) => cb(res)),
   saveSettings: (settings) => ipcRenderer.send('save-settings', settings),
-  applySettings: (settings) => ipcRenderer.send('apply-settings', settings),
+  applySettings: (settings) => ipcRenderer.invoke('apply-settings', settings),
   registerShortcut: (acc) => ipcRenderer.send('register-shortcut', acc),
   closeSettings: () => ipcRenderer.send('close-settings'),
   dragSettings: (x, y) => ipcRenderer.send('drag-settings', {

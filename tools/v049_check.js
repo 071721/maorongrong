@@ -69,7 +69,7 @@ app.whenReady().then(async () => {
   check('C11-8 主进程：令牌 8~64 位 hex（兼容旧 8 位）',
     /controlToken: \(v\) => \(typeof v === 'string' && \/\^\[0-9a-f\]\{8,64\}\$\/i\.test\(v\)/.test(mj), null);
   check('C11-9 主进程：每次开启控制面都换新令牌',
-    /if \(settings\.controlEnabled && !prev\.controlEnabled\) \{[\s\S]{0,140}controlToken: ''/.test(mj), null);
+    /if \(settings\.controlEnabled && !prev\.controlEnabled\)[\s\S]{0,90}controlToken: ''/.test(mj), null);
   check('C11-10 主进程：启动与设置变化都同步控制面', /syncControlServer\(\);/.test(mj) &&
     (mj.match(/syncControlServer\(\)/g) || []).length >= 3, null);
   check('C11-11 applyDemo 带来源标签（settings-demo / external-cmd / external-state）',

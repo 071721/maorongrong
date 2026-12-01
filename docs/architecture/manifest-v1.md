@@ -36,7 +36,7 @@
 | appearance | 是 | `type: svg`；内置宠物的画布在应用 index.html |
 | animations | 是 | 声明动画名与类型；v0.3 只支持 `type: "native"`（Adapter 内置实现） |
 | behaviors | 否 | 行为参数入口（behaviors/default.json）。**v0.3 预留**：字段会被校验（路径安全），但 Runtime 不加载执行；内置宠物的行为参数仍硬编码在 Adapter 里，接入计划见下 |
-| capabilities | 是 | 申请的能力，白名单见下 |
+| capabilities | 是 | 申请的能力，白名单见下；允许空数组（不订阅任何输入事件） |
 
 合法动画名：`idle / typing / blink / sleep / groom / happy / wheel`。
 合法能力：`keyboard.activity / mouse.position / mouse.interaction`。

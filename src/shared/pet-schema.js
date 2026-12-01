@@ -18,7 +18,7 @@ const MAX_MANIFEST_BYTES = 64 * 1024;
 const CURRENT_SCHEMA_VERSION = 2;
 
 // v1 -> v2：v1 没有 schemaVersion 字段；appearance.type 缺省 svg，
-// capabilities 缺省空数组（老包都写了，这里只补缺省值，不改变语义）。
+// capabilities 缺省空数组 = 不订阅输入事件（校验器同样接受空数组，见 validateManifest）。
 const MIGRATIONS = {
   1: (m) => {
     const out = Object.assign({}, m);
@@ -153,8 +153,11 @@ function validateManifest(input, baseDir) {
     need(def && def.type === 'native', `动画 ${key} 的 type 必须是 native（v0.3 不支持数据驱动动画）`);
   }
 
+  // v0.6 修复（P1-5）：迁移器给老包补的是空数组，校验器却要求至少一项 ——
+  // 老包缺 capabilities 必被拒，等于迁移白做。现在统一口径：允许空数组，
+  // 语义是「这只宠物不订阅任何输入事件」（只做外观/自带动画），逐项仍在白名单内。
   const capabilities = raw.capabilities || [];
-  need(Array.isArray(capabilities) && capabilities.length > 0, 'capabilities 至少要声明一项');
+  need(Array.isArray(capabilities), 'capabilities 必须是数组');
   for (const c of capabilities) {
     need(typeof c === 'string' && KNOWN_CAPABILITIES.includes(c), `未知能力：${c}`);
   }

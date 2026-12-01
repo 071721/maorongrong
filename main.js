@@ -185,6 +185,17 @@ function saveSettings(data) {
   settings = next;
   return true;
 }
+
+/* 内部记账用（控制面 token 这类"不是用户改的设置"）：照常原子写盘 + 更新内存，
+   但不进撤销栈 —— 否则点一次「启用控制面」会压进两条空撤销，撤销一步等于没动。 */
+function saveSettingsSilent(data) {
+  const patch = data && typeof data === 'object' ? data : {};
+  let next;
+  try { next = { ...settings, ...patch }; } catch (_) { return false; }
+  try { writeSettingsAtomic(next); } catch (_) { return false; }
+  settings = next;
+  return true;
+}
 // 撤销一步：恢复上一个快照、落盘、同步 UI 与运行态。
 // v0.6（P2-4）：先落盘成功再改内存、再出栈；落盘失败时内存与撤销栈都原样，
 // 用户还能再点一次撤销，不会出现「界面变了、磁盘没变、栈也没了」。
@@ -196,9 +207,11 @@ function undoSettings() {
   try { writeSettingsAtomic(prev); }
   catch (_) { return { ok: false, reason: 'disk' }; }
   undoStack.pop();
+  // 撤销 = 整次改动回退：内存、磁盘之外，窗口透明度 / 置顶 / 快捷键 / 服务这些副作用
+  // 也必须跟着回到旧值，否则界面看着变了、宠物还是新设置。
+  const leaving = settings;
   settings = prev;
-  broadcast(settings);
-  refreshTrayMenu();
+  applyRuntimeEffects(leaving);
   return { ok: true, count: undoStack.length };
 }
 // 第 6 条：恢复单项/全部默认值（唯一来源 src/shared/defaults.js）。
@@ -213,7 +226,8 @@ function resetSettings(keys) {
     Object.assign(patch, MRRDefaults.clone());
   }
   if (!Object.keys(patch).length) return { ok: false, reason: 'unknown' };
-  saveSettings(patch);
+  // 写盘失败必须如实报错：以前无条件返回 ok:true，界面说"已恢复默认"，重启又变回去
+  if (!saveSettings(patch)) return { ok: false, reason: 'disk' };
   broadcast(settings);
   refreshTrayMenu();
   return { ok: true, keys: Object.keys(patch) };
@@ -497,16 +511,39 @@ function broadcast(data) {
 }
 
 function applySettings(data) {
-  const prev = { ...settings };
-  settings = { ...settings, ...data };
+  const prev = settings;
+  let next;
+  try { next = { ...prev, ...(data && typeof data === 'object' ? data : {}) }; } catch (_) { return false; }
   // v0.4.2：合并后再收敛一次纹理，防止拼出「缅因猫 + 白爪」「三花 + 虎斑」这类非法组合
   try {
-    const pn = MRPatterns.normalize(settings.pattern, settings.marks);
-    settings.pattern = pn.pattern;
-    settings.marks = pn.marks;
+    const pn = MRPatterns.normalize(next.pattern, next.marks);
+    next.pattern = pn.pattern;
+    next.marks = pn.marks;
   } catch (_) { /* 模型异常不影响其它设置 */ }
-  saveSettings(settings);
+  /* v0.6 修复（P0-2 撤销栈）：旧写法先把 settings 改成新值、再把整个 settings 当 patch
+     交给 saveSettings；而 saveSettings 是在合并「之前」拍快照的 —— 拍到的已经是新值，
+     撤销栈里全是改后的状态，点「撤销上一步」等于什么都没做。
+     现在只把真正变了的键交出去，快照才是改前状态（撤销 = 整次改动回退）。 */
+  const patch = {};
+  for (const k of Object.keys(next)) {
+    if (JSON.stringify(next[k]) !== JSON.stringify(prev[k])) patch[k] = next[k];
+  }
+  if (!Object.keys(patch).length) return true;
+  if (!saveSettings(patch)) {
+    // 写盘失败：内存与磁盘都还是旧值，把界面按旧值刷回去，别让用户以为改动生效了
+    broadcast(settings);
+    return false;
+  }
+  // 从关到开：换一把新钥匙（旧 token 立刻作废）；这条不压撤销栈
+  if (settings.controlEnabled && !prev.controlEnabled) saveSettingsSilent({ controlToken: '' });
+  applyRuntimeEffects(prev);
+  return true;
+}
 
+/* 设置生效后的副作用（窗口 / 服务 / 托盘 / 广播）。applySettings 与 undoSettings 共用：
+   撤销时也要真的把透明度、置顶、快捷键、控制面这些改回去，不能只改内存。
+   入参 prev 是「变化前」的设置。 */
+function applyRuntimeEffects(prev) {
   if (!win || win.isDestroyed()) return;
   // 透明度
   if (prev.opacity !== settings.opacity) win.setOpacity(settings.opacity / 100);
@@ -525,11 +562,6 @@ function applySettings(data) {
   if (prev.obsSource !== settings.obsSource || prev.obsPort !== settings.obsPort) syncObsSource();
   // v0.5 C11-a：本地控制面（开关或端口变化重启；关掉立刻销毁监听）
   if (prev.controlEnabled !== settings.controlEnabled || prev.controlPort !== settings.controlPort) {
-    // 每次「从关到开」换一把新钥匙，旧 token 立刻作废
-    if (settings.controlEnabled && !prev.controlEnabled) {
-      settings = { ...settings, controlToken: '' };
-      saveSettings(settings);
-    }
     syncControlServer();
   }
   // 锁定穿透
@@ -633,8 +665,9 @@ function syncControlServer() {
   if (controlServer) { controlServer.stop(); controlServer = null; }
   if (!settings.controlEnabled || !win || win.isDestroyed()) return;
   if (!settings.controlToken) {
-    settings = { ...settings, controlToken: makeToken() };
-    try { saveSettings(settings); broadcast(settings); } catch (_) { /* 落盘失败不影响本次服务 */ }
+    // token 不是用户改的设置：不压撤销栈；落盘失败也不影响本次服务
+    saveSettingsSilent({ controlToken: makeToken() });
+    broadcast(settings);
   }
   const srv = new ControlServer({
     port: Number(settings.controlPort) || 27422,
@@ -1124,9 +1157,11 @@ function registerIpc() {
     if (Object.keys(clean).length) applySettings(clean);
   }));
   ipcMain.on(CH.SAVE_SETTINGS, guard((_event, data) => saveSettings(sanitizeSettings(data))));
-  ipcMain.on(CH.APPLY_SETTINGS, guard((_event, data) => {
+  // 返回 true/false：写盘失败时设置页要能弹「没保存上」，不能默默当成功
+  ipcMain.handle(CH.APPLY_SETTINGS, guard((_event, data) => {
     const clean = sanitizeSettings(data);
-    if (Object.keys(clean).length) applySettings(clean);
+    if (!Object.keys(clean).length) return true;
+    return applySettings(clean);
   }));
   ipcMain.on(CH.CLOSE_SETTINGS, guard(() => { if (settingsWin && !settingsWin.isDestroyed()) settingsWin.close(); }));
   ipcMain.on(CH.OPEN_SETTINGS, guard(() => createSettingsWindow()));

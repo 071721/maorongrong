@@ -74,9 +74,58 @@ function copyDir(src, dst, exclude) {
   }
 }
 
+/* 事务日志写在各 .update-tx- 目录下的 tx.json。phase 三态：
+   begin   → 计划与备份阶段（还没动新内容）
+   replace → 备份已就位、正在写新内容（**这一步崩了必须回滚**）
+   commit  → 新内容全部写完，只等着删备份 */
+function writeJournal(txRoot, data) {
+  const file = path.join(txRoot, 'tx.json');
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
+  fs.renameSync(tmp, file);
+}
+
+function readJournal(txRoot) {
+  try { return JSON.parse(fs.readFileSync(path.join(txRoot, 'tx.json'), 'utf8')); } catch (_) { return null; }
+}
+
+/* 按日志把没提交的事务退回去：目录从 dirs/ 搬回、文件从 files/ 拷回，
+   原本不存在的（existed=false）删掉。返回错误列表，空数组=恢复干净。 */
+function recoverTx(txRoot, appDir, j) {
+  const errors = [];
+  const bakFiles = path.join(txRoot, 'files');
+  const bakDirs = path.join(txRoot, 'dirs');
+  for (const item of (j && j.dirs) || []) {
+    const live = path.join(appDir, item.dir);
+    const bak = path.join(bakDirs, item.dir);
+    try {
+      if (fs.existsSync(bak)) {
+        if (fs.existsSync(live)) fs.rmSync(live, { recursive: true, force: true });
+        fs.renameSync(bak, live);
+      } else if (!item.existed && fs.existsSync(live)) {
+        // 这只宠物/目录是新版才有的，旧版本来没有 → 删掉
+        fs.rmSync(live, { recursive: true, force: true });
+      }
+    } catch (e) { errors.push('dir ' + item.dir + ': ' + (e && e.message || e)); }
+  }
+  for (const item of (j && j.files) || []) {
+    const live = path.join(appDir, item.name);
+    const bak = path.join(bakFiles, item.name);
+    try {
+      if (item.existed) {
+        if (fs.existsSync(bak)) fs.copyFileSync(bak, live);
+      } else if (fs.existsSync(live)) {
+        fs.rmSync(live, { force: true });
+      }
+    } catch (e) { errors.push('file ' + item.name + ': ' + (e && e.message || e)); }
+  }
+  return errors;
+}
+
 /* 上次更新中途失败/被杀后留下的现场：
    ① 旧版 updater 的 <dir>.-update-backup（本版不再使用，但要从残留里救回来）；
-   ② 本版的 .update-tx-* 目录（只清理，不回写：目录名带时间戳，恢复不保证正确）。 */
+   ② 本版的 .update-tx-* 目录：有 tx.json 且没到 commit 的按日志回滚（v0.6 P1-3），
+      已提交或没有日志的只清理。 */
 function recoverStale(appDir) {
   for (const dir of APP_DIRS) {
     const live = path.join(appDir, dir);
@@ -87,30 +136,51 @@ function recoverStale(appDir) {
   }
   try {
     for (const name of fs.readdirSync(appDir)) {
-      if (name.startsWith(TX_PREFIX)) {
-        try { fs.rmSync(path.join(appDir, name), { recursive: true, force: true }); } catch (_) {}
+      if (!name.startsWith(TX_PREFIX)) continue;
+      const txRoot = path.join(appDir, name);
+      const j = readJournal(txRoot);
+      if (j && j.phase !== 'commit') {
+        const errs = recoverTx(txRoot, appDir, j);
+        if (errs.length) {
+          try {
+            fs.appendFileSync(path.join(appDir, 'update-recovered.log'),
+              `[${new Date().toISOString()}] ${name} 回滚未完成：\n${errs.join('\n')}\n`, 'utf8');
+          } catch (_) { /* 日志写不进也继续 */ }
+          continue;   // 现场留着，下次再试，别把最后的备份删了
+        }
+        try {
+          fs.appendFileSync(path.join(appDir, 'update-recovered.log'),
+            `[${new Date().toISOString()}] ${name} 已回滚（phase=${j.phase}）\n`, 'utf8');
+        } catch (_) { /* ignore */ }
       }
+      try { fs.rmSync(txRoot, { recursive: true, force: true }); } catch (_) { /* 删不掉留给下次 */ }
     }
   } catch (_) { /* 目录读不了就算了 */ }
 }
 
 function rollback(plan, srcApp, appDir) {
   const errors = [];
-  // 文件：备份过的拷回，原本不存在的删掉
+  // 文件：备份过的拷回，原本不存在的删掉；备份还没做（bak 不存在）就说明这个文件没被动过
   for (const item of plan.files) {
     const dst = path.join(appDir, item.name);
+    const bak = path.join(plan.bakFiles, item.name);
     try {
-      if (item.existed) fs.copyFileSync(path.join(plan.bakFiles, item.name), dst);
-      else if (fs.existsSync(dst)) fs.rmSync(dst, { force: true });
+      if (item.existed) {
+        if (fs.existsSync(bak)) fs.copyFileSync(bak, dst);
+      } else if (fs.existsSync(dst)) fs.rmSync(dst, { force: true });
     } catch (e) { errors.push('file ' + item.name + ': ' + (e && e.message || e)); }
   }
-  // 目录：新的删掉，备份 rename 回原位
+  // 目录：有备份才回搬；没备份说明还没动过，绝不能删原来的目录
   for (const item of plan.dirs) {
     const dst = path.join(appDir, item.dir);
     const bak = path.join(plan.bakDirs, item.dir);
     try {
-      if (fs.existsSync(dst)) fs.rmSync(dst, { recursive: true, force: true });
-      if (item.existed && fs.existsSync(bak)) fs.renameSync(bak, dst);
+      if (fs.existsSync(bak)) {
+        if (fs.existsSync(dst)) fs.rmSync(dst, { recursive: true, force: true });
+        fs.renameSync(bak, dst);
+      } else if (!item.existed && fs.existsSync(dst)) {
+        fs.rmSync(dst, { recursive: true, force: true });
+      }
     } catch (e) { errors.push('dir ' + item.dir + ': ' + (e && e.message || e)); }
   }
   return errors;
@@ -133,23 +203,30 @@ function applyUpdate(srcApp, appDir) {
   const plan = { files: [], dirs: [], bakFiles, bakDirs };
   let committed = false;
   try {
-    // 1) 备份根目录文件（逐个覆盖的那批）
+    /* 先只做计划、写进 tx.json（此刻一个原文件都还没动），再做破坏性操作：
+       中途断电时下次启动能照着这份日志把旧版搬回来。 */
     for (const entry of fs.readdirSync(srcApp, { withFileTypes: true })) {
       if (!entry.isFile()) continue;
-      const dst = path.join(appDir, entry.name);
-      const existed = fs.existsSync(dst);
-      if (existed) fs.copyFileSync(dst, path.join(bakFiles, entry.name));
-      plan.files.push({ name: entry.name, existed });
+      plan.files.push({ name: entry.name, existed: fs.existsSync(path.join(appDir, entry.name)) });
+    }
+    for (const dir of APP_DIRS) {
+      if (!fs.existsSync(path.join(srcApp, dir))) continue;
+      plan.dirs.push({ dir, existed: fs.existsSync(path.join(appDir, dir)) });
+    }
+    writeJournal(txRoot, { v: 1, phase: 'begin', startedAt: Date.now(), files: plan.files, dirs: plan.dirs });
+
+    // 1) 备份根目录文件（逐个覆盖的那批）
+    for (const item of plan.files) {
+      if (!item.existed) continue;
+      fs.copyFileSync(path.join(appDir, item.name), path.join(bakFiles, item.name));
     }
 
     // 2) 备份三个应用目录（rename 走，快且原子）；node_modules 一律不动
-    for (const dir of APP_DIRS) {
-      if (!fs.existsSync(path.join(srcApp, dir))) continue;
-      const dst = path.join(appDir, dir);
-      const existed = fs.existsSync(dst);
-      if (existed) fs.renameSync(dst, path.join(bakDirs, dir));
-      plan.dirs.push({ dir, existed });
+    for (const item of plan.dirs) {
+      if (!item.existed) continue;
+      fs.renameSync(path.join(appDir, item.dir), path.join(bakDirs, item.dir));
     }
+    writeJournal(txRoot, { v: 1, phase: 'replace', startedAt: Date.now(), files: plan.files, dirs: plan.dirs });
 
     // 3) 写新内容（这一步任一处失败，下面 catch 里整体回滚）
     for (const item of plan.files) {
@@ -158,6 +235,7 @@ function applyUpdate(srcApp, appDir) {
     for (const item of plan.dirs) {
       copyDir(path.join(srcApp, item.dir), path.join(appDir, item.dir), new Set(['node_modules']));
     }
+    writeJournal(txRoot, { v: 1, phase: 'commit', startedAt: Date.now(), files: plan.files, dirs: plan.dirs });
     committed = true;
   } catch (e) {
     const errs = rollback(plan, srcApp, appDir);
