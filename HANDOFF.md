@@ -448,6 +448,9 @@ v0.2/v0.3 已施工完；执行清单 1~12 全部完成，v0.4 .mrpet 宠物包�
 - **mr-dsh 卡片「校验未通过」已定位并修**：DSH 的规矩（写在 `app.asar` 内 `@deepseek-ai/dsh-app-boot/profile`）是「bundle 就是 `package.json` 声明了 `dsh.bundle.patch` 的包」；mr-dsh 只被列进 `dsh.profile.bundles`、包本身没声明，所以报"已列入 profile bundle 层但未声明 dsh 元数据，加载会失败"。已补 `package.json` 的 `dsh.bundle.patch=./cordis.patch.yml`（含 `exports`、`files`），并新增包内 `cordis.patch.yml`（只 `insert` 插件本体 `{id,name}`，凭据仍由 profile 层按 id 打 config）。版本 0.1.0 → 0.1.1，提交 `82ca76a` 已推上远端；README 补了「bundle 声明」一节（`968d430` 已推）。**卡片是否变绿需重启后在界面目检——这次机器抓不到 DSH 窗口（那侧是虚拟桌面），未目检，按未验证处理。** 2026-12-01 11:5x 用户已在插件页核实：**卡片变绿，校验通过**。
 
 
+- **v0.5.0 已推到远端（2026-12-01 12:0x）**：本地 `main` 与 `origin/main` 分叉（ahead 41 / behind 77），按 rebase 处理——冲突以「本地 v0.5.0 优先」，随后把工作树整体对齐 v0.5.0 快照（`renderer.js` 回归宿主壳、`settings-preload.js` 保留 v0.4/v0.5 的 API，避免和远端旧实现重复），结果压成一个发布提交 `dd7af2e` + tag `v0.5.0`，已推到 `071721/maorongrong`。备份分支 `backup/pre-rebase-20261201`、`backup/snapshot-20261201` 留在本地（**含旧令牌明文，永远别推**）。
+- **仓库内令牌已清零**：GitHub Push Protection 拦下首次推送（HANDOFF 与长期发展清单里有 PAT 明文）。明文已移到 `C:\Users\apple\dsh-plugins\.secrets\`（不在任何仓库里），两份文档改成占位符；重写后校验 `git log -S` 无命中。
+
 ## 10. GitHub PAT（mr-dsh 推送用）— 2026-12-01
 
 - 令牌：`PAT-已移出仓库（明文只在 C:\Users\apple\dsh-plugins\.secrets\ 下，不在任何仓库里）`
