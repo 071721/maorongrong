@@ -449,6 +449,7 @@ v0.2/v0.3 已施工完；执行清单 1~12 全部完成，v0.4 .mrpet 宠物包�
 
 
 - **v0.5.0 已推到远端（2026-12-01 12:0x）**：本地 `main` 与 `origin/main` 分叉（ahead 41 / behind 77），按 rebase 处理——冲突以「本地 v0.5.0 优先」，随后把工作树整体对齐 v0.5.0 快照（`renderer.js` 回归宿主壳、`settings-preload.js` 保留 v0.4/v0.5 的 API，避免和远端旧实现重复），结果压成一个发布提交 `dd7af2e` + tag `v0.5.0`，已推到 `071721/maorongrong`。备份分支 `backup/pre-rebase-20261201`、`backup/snapshot-20261201` 留在本地（**含旧令牌明文，永远别推**）。
+- **v0.5.0 已发版（2026-12-01）**：`latest.json` 升到 `0.5.0`，整包 `毛茸茸-v0.5.0-win64.zip`（99.0 MB / sha256 `23b914e5…d712` / buildSha `e75bbde0…`），Release：https://github.com/071721/maorongrong/releases/tag/v0.5.0 ，资产名 `maorongrong-v0.5.0-win64.zip`。校验：release 非 draft、资产 `uploaded` 且 digest 与清单一致、远端 `latest.json` 已返回 0.5.0。
 - **仓库内令牌已清零**：GitHub Push Protection 拦下首次推送（HANDOFF 与长期发展清单里有 PAT 明文）。明文已移到 `C:\Users\apple\dsh-plugins\.secrets\`（不在任何仓库里），两份文档改成占位符；重写后校验 `git log -S` 无命中。
 
 ## 10. GitHub PAT（mr-dsh 推送用）— 2026-12-01
