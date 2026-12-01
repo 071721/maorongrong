@@ -166,6 +166,17 @@
   details:not([open]) summary::before { transform: rotate(-90deg); }
   details .inner { padding: 2px 0 4px 12px; border-left: 2px solid var(--hair); margin-left: 3px; }
 
+  /* 赞助：二维码 */
+  .qrs { display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0 2px; }
+  .qrs figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .qrs img { width: 232px; height: 320px; max-width: 100%; object-fit: cover; object-position: top;
+    display: block; border: 1px solid var(--line); border-radius: 10px; cursor: zoom-in; background: var(--surface); }
+  .qrs figcaption { font-size: 11px; color: var(--txt-dim); }
+  #qrZoom { position: fixed; inset: 0; z-index: 20; display: none; align-items: center;
+    justify-content: center; padding: 28px; background: rgba(16,26,22,.74); cursor: zoom-out; }
+  #qrZoom.on { display: flex; }
+  #qrZoom img { max-width: 92vw; max-height: 92vh; border-radius: 12px; box-shadow: 0 14px 44px rgba(0,0,0,.45); }
+
   .hint { font-size: 11px; line-height: 1.6; color: var(--txt-dim); margin: 7px 2px 0; }
   .about-line { display: flex; align-items: center; justify-content: space-between;
     padding: 8px 0; border-bottom: 1px solid var(--hair); font-size: 12px; }
@@ -807,10 +818,33 @@
           <p class="hint" data-i18n="feedbackHint">遇到 bug 或想要新功能，可以在 Issues 里提一条（点按钮直接打开），也可以用下面的按钮发邮件，方便附截图。</p>
           <p class="hint" data-i18n="feedbackMailHint">会打开你的邮件 App，自动填好版本、系统与构建指纹；收件地址按仓库主页上的联系方式填写。</p>
         </div>
+
+        <div class="grp-hd" data-i18n="grpSponsor">赞助</div>
+        <div class="card">
+          <details id="sponsorBox">
+            <summary data-i18n="sponsorTitle">请鲸鱼娘吃大白饭</summary>
+            <div class="inner">
+              <p class="hint" data-i18n="sponsorIntro">如果这只猫让你敲键盘时没那么孤单，可以请作者的鲸鱼娘吃一顿大白饭，让她维护这个软件更有动力。</p>
+              <div class="qrs">
+                <figure>
+                  <img src="assets/sponsor-wechat.png" alt="微信收款码" data-i18n-alt="sponsorWechat">
+                  <figcaption data-i18n="sponsorWechat">微信</figcaption>
+                </figure>
+                <figure>
+                  <img src="assets/sponsor-alipay.png" alt="支付宝收款码" data-i18n-alt="sponsorAlipay">
+                  <figcaption data-i18n="sponsorAlipay">支付宝</figcaption>
+                </figure>
+              </div>
+              <p class="hint" data-i18n="sponsorFree">打赏完全自愿，不影响任何功能，软件始终免费。</p>
+            </div>
+          </details>
+          <p class="hint" data-i18n="sponsorFree">打赏完全自愿，不影响任何功能，软件始终免费。</p>
+        </div>
       </section>
     </main>
   </div>
 
+  <div id="qrZoom"><img id="qrZoomImg" src="" alt=""></div>
   <div id="toast"></div>
   <script src="i18n.js"></script>
   <script src="src/shared/defaults.js"></script>

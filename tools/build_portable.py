@@ -48,7 +48,7 @@ APP_FILES = [
 # v0.3 起主进程/渲染层拆分到 src/，宠物包在 pets/（main.js require ./src/*，
 # PetPackageManager 扫 resources/app/pets）——不拷这些目录应用启动即崩。
 APP_DIRS = ["src", "pets"]
-ASSET_FILES = ["tray.png", "icon.ico"]   # 只带真正被加载的图标和快捷方式图标
+ASSET_FILES = ["tray.png", "icon.ico", "sponsor-wechat.png", "sponsor-alipay.png"]   # 只带真正被加载的图标、快捷方式图标与设置页赞助二维码
 
 # v0.3.6g：本版只发「新猫 + 柯基」——十只狗还要调，下次再发。
 # 只拷这些宠物包（pets/official/<名字>）和对应缩略图；狗包不进安装包，

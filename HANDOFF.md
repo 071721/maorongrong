@@ -459,3 +459,14 @@ v0.2/v0.3 已施工完；执行清单 1~12 全部完成，v0.4 .mrpet 宠物包�
 - **只写在本机文档里，别进任何仓库、别贴到公开地方**；谁看到都当作密码处理。
 - 用法（本机 PortableGit）：`git -C C:\Users\apple\dsh-plugins\mr-dsh fetch https://<令牌>@github.com/071721/mr-dsh.git main`
 - 现状：本地仓库已 `reset --hard FETCH_HEAD` 对齐远端 `862a3e9`（7 个文件、工作区干净、selftest 25/25 通过）。origin 仍是干净 URL，不带令牌。
+
+## 11. 设置页「赞助」入口 — 2026-12-01
+
+- **位置**：`settings.html` 帮助与反馈页，`联系我们` 之后新增 `赞助` 分组（`grp-hd` + `card`）。
+- **交互**：`<details id="sponsorBox">` 默认收起，点标题才展开；展开后是两张收款码（`assets/sponsor-wechat.png` / `assets/sponsor-alipay.png`，232×320 统一高度、`object-fit:cover` 顶部对齐）+ 完整文案。
+- **两处小字**：`data-i18n="sponsorFree"`（「打赏完全自愿，不影响任何功能，软件始终免费。」）在 `details` 外的选项下方，以及展开后的图片下面，各一处。
+- **点图放大**：`.qrs img` 点击 → `#qrZoom` 全窗遮罩显示原图（92vw/92vh），点任意处或 Esc 关闭；`settings.js` 里 12 行，元素不存在时跳过。
+- **i18n**：新增 6 键（`grpSponsor` / `sponsorTitle` / `sponsorIntro` / `sponsorFree` / `sponsorWechat` / `sponsorAlipay`）× 5 语（zh-CN、zh-TW、ja、en、ko）；`settings.js` 的 `applyLang()` 顺手加了 `[data-i18n-alt]`（图片 alt 跟着切语言，之前只处理 `data-i18n` 与 `data-i18n-ph`）。
+- **打包**：`tools/build_portable.py` 的 `ASSET_FILES` 补了这两张图（原来只带 `tray.png`、`icon.ico`，不补的话发版包里会裂图）。
+- **验证**（`%TEMP%\sponsor_shot.js`，离屏 860×780 + `tools/docs_stub.js` 桩）：五语展开/收起文案与 alt 全部正确，`sponsorFree` 命中 2 处，两张图 `naturalWidth` 1118/1080、显示 232×320 齐平，放大层正常；截图在 `%TEMP%\sponsor_shots\`。
+- **未做**：版本号仍 0.5.0，没打新包、没发 Release（要发就 `py tools/build_portable.py --zip` + `release_push.py`，且需先升 `package.json`）。

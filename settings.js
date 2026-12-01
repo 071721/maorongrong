@@ -154,6 +154,10 @@
       const v = T(el.dataset.i18nPh);
       if (v != null && v !== '') el.placeholder = v;
     });
+    document.querySelectorAll('[data-i18n-alt]').forEach((el) => {
+      const v = T(el.dataset.i18nAlt);
+      if (v != null && v !== '') el.alt = v;
+    });
     document.title = T('title');
     renderFurOptions();
     refreshTypingStats();
@@ -889,6 +893,23 @@
   $('close').addEventListener('click', () => window.cat.closeSettings());
   $('feedback').addEventListener('click', () => window.cat.openFeedback());
   if ($('feedbackMail')) $('feedbackMail').addEventListener('click', () => window.cat.openMail && window.cat.openMail());
+
+  // ---------- 赞助二维码：点图放大，Esc / 点任意处关闭 ----------
+  const qrZoom = $('qrZoom'), qrZoomImg = $('qrZoomImg');
+  if (qrZoom && qrZoomImg) {
+    document.querySelectorAll('.qrs img').forEach((img) => {
+      img.addEventListener('click', () => {
+        qrZoomImg.src = img.src;
+        qrZoomImg.alt = img.alt;
+        qrZoom.classList.add('on');
+      });
+    });
+    const closeZoom = () => { qrZoom.classList.remove('on'); qrZoomImg.src = ''; };
+    qrZoom.addEventListener('click', closeZoom);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && qrZoom.classList.contains('on')) closeZoom();
+    });
+  }
 
   // ---------- 设置撤销 / 恢复默认（第 5/6 条） ----------
   $('undoCfg').addEventListener('click', async () => {
