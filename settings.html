@@ -110,6 +110,8 @@
   .row .lbl { font-size: 12.5px; color: var(--txt); line-height: 1.35; }
   .row .val { font-size: 12.5px; color: var(--txt-dim); min-width: 40px; text-align: right; }
   .row .ctl { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  /* 竖排的 row：纹理卡片这类「一整个区块」用，避免被 flex 压成一行 */
+  .row.stack { display: block; padding: 10px 0 12px; }
 
   /* 勾选行：整行可点 */
   label.chk {
@@ -213,6 +215,33 @@
   .breed-chip .bname { font-size: 11px; font-weight: 650; color: var(--txt);
     padding: 5px 2px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .breed-chip[disabled] { opacity: .55; cursor: default; }
+
+  /* ---------- 纹理卡片（v0.4.2）：底色单选 + 花纹叠加多选 ---------- */
+  .pat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 7px; }
+  .pat-card {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px;
+    padding: 7px 3px 6px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface); cursor: pointer; font-family: inherit;
+    transition: border-color .15s ease, background .15s ease, transform .12s ease;
+  }
+  .pat-card:hover { border-color: var(--accent); }
+  .pat-card:active { transform: translateY(1px); }
+  .pat-card.on { border-color: var(--accent); background: var(--accent-s); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .pat-card.on::after { content: "✓"; position: absolute; top: 2px; right: 6px; font-size: 11px; line-height: 1; color: var(--accent); font-weight: 700; }
+  .pat-card[disabled] { opacity: .4; cursor: not-allowed; filter: grayscale(.6); }
+  .pat-card .pname { font-size: 11px; font-weight: 600; color: var(--txt); white-space: nowrap; }
+  .pthumb { display: block; width: 46px; height: 46px; border-radius: 8px; border: 1px solid rgba(0,0,0,.10); }
+  /* 卡片小样：纯色跟随当前毛色，其余用固定示意色，保证一眼能分辨花纹 */
+  .p-solid { background: var(--ui-fur, #1c1c1c); }
+  .p-calico { background: linear-gradient(135deg, #f6f3ea 0 44%, #e09a4d 44% 70%, #2b2825 70% 100%); }
+  .p-point { background: linear-gradient(180deg, #4a3a30 0 32%, #efe3cf 32% 100%); }
+  .p-tabby { background: repeating-linear-gradient(115deg, #d0801f 0 6px, #e8913f 6px 14px); }
+  .p-chest { background: linear-gradient(180deg, var(--ui-fur, #1c1c1c) 0 52%, #f8f6ef 52% 100%); }
+  /* 白爪：手绘爪印（1 掌垫 + 4 趾垫），比色块直观 */
+  .p-paws-svg { background: transparent; border: none; }
+  .marks-hd { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .marks-hd .mark-count { font-size: 11.5px; color: var(--txt-dim); }
+  .marks-hd #markClear { margin-left: auto; }
   .petcard {
     font-family: inherit; text-align: left; padding: 0; overflow: hidden; cursor: pointer;
     background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
@@ -319,7 +348,7 @@
         <div class="card">
           <div class="row slider">
             <span class="lbl" data-i18n="catSize">大小（拖动调节，100% 为标准）</span>
-            <input type="range" id="catSize" min="60" max="160" step="1" value="100">
+            <input type="range" id="catSize" min="20" max="150" step="1" value="100">
             <span class="val" id="catSize-val">100%</span>
           </div>
           <div class="row slider">
@@ -343,8 +372,10 @@
           <p class="hint" data-i18n="demoHint">演示只是临时跑一次，2 秒后自动恢复；期间你打字或摸它会立刻打断，不会改动已保存的设置。</p>
           <label class="chk"><input type="checkbox" id="whiteEdge"><span data-i18n="whiteEdge">毛茸茸周围的白边</span></label>
           <label class="chk"><input type="checkbox" id="showSettingsHandle"><span data-i18n="showSettingsHandle">显示右上角设置入口</span></label>
+          <p class="hint" style="margin:2px 0 8px 26px" data-i18n="showSettingsHandleHint">默认关闭；打开后右上角会出现齿轮，点它可以打开设置。</p>
           <label class="chk"><input type="checkbox" id="hoverFade"><span data-i18n="hoverFade">鼠标移到宠物身上时变透明（移开后恢复）</span></label>
-          <p class="hint" data-i18n="showSettingsHandleHint">默认关闭；打开后右上角会出现齿轮，点它可以打开设置。</p>
+          <label class="chk"><input type="checkbox" id="clickBubble"><span data-i18n="clickBubble">点鼠标三键时头顶冒一个小气泡（左蓝 / 中黄 / 右橙）</span></label>
+          <p class="hint" style="margin:2px 0 8px 26px" data-i18n="clickBubbleHint">录屏演示用；气泡只飘 1 秒，不占操作。</p>
         </div>
 
         <div class="grp-hd" data-i18n="grpDemo">行为演示</div>
@@ -394,19 +425,51 @@
             <span class="lbl" data-i18n="fur">预设</span>
             <div class="ctl"><select id="fur"></select></div>
           </div>
-          <div class="row" id="patternRow">
-            <span class="lbl" data-i18n="pattern">纹理</span>
-            <div class="ctl">
-              <select id="pattern">
-                <option value="solid" data-i18n="patternSolid">纯色</option>
-                <option value="paws" data-i18n="patternPaws">只把爪子改成白色</option>
-                <option value="bicolor" data-i18n="patternBicolor">双色</option>
-                <option value="tabby" data-i18n="patternTabby">虎斑</option>
-                <option value="tabbyWhite" data-i18n="patternTabbyWhite">虎斑 + 白</option>
-                <option value="calico" data-i18n="patternCalico">三花</option>
-                <option value="point" data-i18n="patternPoint">重点色</option>
-              </select>
+          <div class="row stack" id="patternRow">
+            <span class="lbl" data-i18n="patternBg">底色方案</span>
+            <div class="pat-grid" id="bgGrid">
+              <button class="pat-card" type="button" data-bg="solid">
+                <span class="pthumb p-solid"></span>
+                <span class="pname" data-i18n="patternSolid">纯色</span>
+              </button>
+              <button class="pat-card" type="button" data-bg="calico">
+                <span class="pthumb p-calico"></span>
+                <span class="pname" data-i18n="patternCalico">三花</span>
+              </button>
+              <button class="pat-card" type="button" data-bg="point">
+                <span class="pthumb p-point"></span>
+                <span class="pname" data-i18n="patternPoint">重点色</span>
+              </button>
             </div>
+            <p class="hint" style="margin:6px 0 2px" data-i18n="patternHint">底色方案三选一；下面的花纹可以叠加，多选一起生效。</p>
+            <div class="marks-hd">
+              <span class="lbl" data-i18n="patternMarks">叠加花纹</span>
+              <span class="mark-count" id="markCount">已叠 0 项</span>
+              <button class="btn-mini" type="button" id="markClear" data-i18n="patternClear">清空花纹</button>
+            </div>
+            <div class="pat-grid" id="markGrid">
+              <button class="pat-card" type="button" data-mark="paws">
+                <svg class="pthumb p-paws-svg" viewBox="0 0 46 46" aria-hidden="true">
+                  <rect width="46" height="46" rx="8" fill="var(--ui-fur, #1c1c1c)"/>
+                  <!-- 照参考图：四趾粗、弧成半圆紧贴掌垫，趾缝只有一条白线（约 0.7px），不留散开的空隙 -->
+                  <ellipse cx="22.5" cy="30.4" rx="8.6" ry="6.6" fill="#fff"/>
+                  <ellipse cx="8.6" cy="19.4" rx="4.25" ry="4.5" fill="#fff" transform="rotate(-35 8.6 19.4)"/>
+                  <ellipse cx="17.8" cy="12.9" rx="4.25" ry="4.8" fill="#fff"/>
+                  <ellipse cx="27.2" cy="12.9" rx="4.25" ry="4.8" fill="#fff"/>
+                  <ellipse cx="36.4" cy="19.4" rx="4.25" ry="4.5" fill="#fff" transform="rotate(35 36.4 19.4)"/>
+                </svg>
+                <span class="pname" data-i18n="patternPaws">白爪</span>
+              </button>
+              <button class="pat-card" type="button" data-mark="tabby">
+                <span class="pthumb p-tabby"></span>
+                <span class="pname" data-i18n="patternTabby">虎斑</span>
+              </button>
+              <button class="pat-card" type="button" data-mark="chest">
+                <span class="pthumb p-chest"></span>
+                <span class="pname" data-i18n="patternChest">白胸</span>
+              </button>
+            </div>
+            <p class="hint" style="margin:6px 0 0" data-i18n="patternMarksHint">白爪、虎斑、白胸可以任意组合；三花和重点色不叠虎斑。</p>
           </div>
           <div class="row" id="earFoldRow">
             <span class="lbl" data-i18n="earFold">折耳</span>
@@ -438,6 +501,10 @@
           <div class="row">
             <span class="lbl" data-i18n="pawColor">爪子</span>
             <div class="color"><input type="color" id="pawColor" value="#1c1c1c"></div>
+          </div>
+          <div class="row" id="chestColorRow" style="display:none">
+            <span class="lbl" data-i18n="chestColor">胸口</span>
+            <div class="color"><input type="color" id="chestColor" value="#f7f4ea"></div>
           </div>
           <div class="row">
             <span class="lbl" data-i18n="saveFur">保存为我的花色</span>
@@ -516,6 +583,13 @@
           <label class="chk"><input type="checkbox" id="showKeyboard"><span data-i18n="showKeyboard">显示键盘道具</span></label>
           <label class="chk"><input type="checkbox" id="showMouse"><span data-i18n="showMouse">显示鼠标道具</span></label>
           <label class="chk"><input type="checkbox" id="mouseLeft"><span data-i18n="mouseLeft">鼠标在左手边（键盘和鼠标互换位置）</span></label>
+          <div class="row">
+            <span class="lbl" data-i18n="keyboardLayout">键盘布局（全键时键帽会小一些，键盘更大）</span>
+            <select id="keyboardLayout">
+              <option value="compact" data-i18n="kbLayoutCompact">紧凑 65%（现在的样子）</option>
+              <option value="full" data-i18n="kbLayoutFull">全键 108（多出功能排、编辑区、小键盘）</option>
+            </select>
+          </div>
           <label class="chk"><input type="checkbox" id="highlight"><span data-i18n="highlight">键位高亮：毛茸茸的键盘上亮起你按下的键</span></label>
           <label class="chk"><input type="checkbox" id="showTypedLetter"><span data-i18n="showTypedLetter">敲击键盘时在小猫身边弹出刚按下的键（关掉则不弹）</span></label>
           <label class="chk"><input type="checkbox" id="holdKey"><span data-i18n="holdKey">长按按键时，毛茸茸一直按着（关掉则约 2 秒后松开）</span></label>
@@ -612,6 +686,31 @@
           <p class="hint" data-i18n="fsDodgeHint">全屏结束后自己回到原位；只挪位置，不改你的置顶与大小设置。</p>
           <label class="chk"><input type="checkbox" id="green"><span data-i18n="green">直播绿幕：毛茸茸背后换成纯绿色</span></label>
           <p class="hint" data-i18n="greenHint">在直播软件里用「窗口采集」选毛茸茸，再加「色度键」滤镜抠掉绿色。</p>
+          <label class="chk"><input type="checkbox" id="obsSource"><span data-i18n="obsSource">OBS 免抠像透明源：开着时直播软件直接拿到透明画面</span></label>
+          <p class="hint" data-i18n="obsSourceHint">在 OBS 里加「浏览器源」，地址填下面的链接即可，不用绿幕、不用色度键。只监听本机 127.0.0.1，外网连不上；关掉立刻停止。</p>
+          <div class="row" id="obsPortRow" style="display:none">
+            <span class="lbl" data-i18n="obsPort">端口</span>
+            <div class="ctl">
+              <input id="obsPort" class="txt" type="number" min="1024" max="65535" step="1" value="27421"
+                style="width:96px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--txt);font-size:12px">
+              <span class="hint" id="obsUrl" style="margin:0"></span>
+            </div>
+          </div>
+          <label class="chk"><input type="checkbox" id="controlEnabled"><span data-i18n="controlEnabled">本地控制面：让其他程序指挥毛茸茸（开始写作 / 抬头等你确认）</span></label>
+          <p class="hint" data-i18n="controlEnabledHint">只监听本机 127.0.0.1，默认关闭；每次打开都会换一个新令牌，外部程序必须带上令牌才能下指令。不上传任何数据，关掉立刻断开。</p>
+          <div class="row" id="controlRow" style="display:none">
+            <span class="lbl" data-i18n="controlPort">端口</span>
+            <div class="ctl">
+              <input id="controlPort" class="txt" type="number" min="1024" max="65535" step="1" value="27422"
+                style="width:96px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--txt);font-size:12px">
+              <span class="hint" data-i18n="controlTokenLbl" style="margin:0 0 0 8px">令牌</span>
+              <code id="controlToken" style="font-size:12px;letter-spacing:1px;user-select:all">--------</code>
+              <button class="btn-mini" type="button" id="copyToken" data-i18n="copyToken">复制</button>
+            </div>
+          </div>
+          <p class="hint" id="controlProbe" style="display:none;margin-top:2px"></p>
+          <label class="chk"><input type="checkbox" id="gameLowFps"><span data-i18n="gameLowFps">游戏时自动降帧：全屏时宠物降到 30fps 省 CPU/GPU</span></label>
+          <p class="hint" data-i18n="gameLowFpsHint">配合「全屏时自动挪到右下角」生效；全屏结束立刻恢复正常帧率，动画速度不受影响。</p>
           <label class="chk"><input type="checkbox" id="hotkeys"><span data-i18n="hotkeys">启用桌面快捷键（Ctrl+Alt+P 隐私 · Ctrl+Alt+L 锁定 · Ctrl+Shift+Q 退出）</span></label>
           <p class="hint" data-i18n="hotkeysHint">关掉后这三个快捷键不再占用，按键还给其他软件；快捷键设置本身会保留，重新打开即恢复。</p>
         </div>
@@ -619,6 +718,8 @@
         <div class="grp-hd" data-i18n="grpStart">启动与性能</div>
         <div class="card">
           <label class="chk"><input type="checkbox" id="autoLaunch"><span data-i18n="autoLaunch">开机自动启动毛茸茸</span></label>
+          <label class="chk"><input type="checkbox" id="desktopShortcut"><span data-i18n="desktopShortcut">在桌面创建「毛茸茸」快捷方式</span></label>
+          <p class="hint" data-i18n="desktopShortcutHint">勾选后立刻在桌面放一个图标，取消就删掉；双击桌面图标即可启动。</p>
           <label class="chk"><input type="checkbox" id="lightweight"><span data-i18n="lightweight">轻量模式：毛茸茸不动时自动降帧省 CPU</span></label>
           <p class="hint" data-i18n="lightweightHint">开着时不影响动画质量，只是猫完全静止时降低刷新率、鼠标停一会儿后降低轮询频率；窗口隐藏时暂停绘制。</p>
           <label class="chk"><input type="checkbox" id="autoUpdate"><span data-i18n="autoUpdate">自动检查更新（后台静默下载，准备好后由你点安装）</span></label>
@@ -642,6 +743,8 @@
           <label class="chk"><input type="checkbox" id="privacy"><span data-i18n="privacy">隐私模式：只显示左右爪，道具不亮</span></label>
           <p class="hint" data-i18n="privacyNote">隐私模式下按键在主进程就被拦下，不会发给界面层；打字计数（若开启）仍会统计次数——只记次数、不记内容，数据只存本机。</p>
           <label class="chk"><input type="checkbox" id="privacyBadge"><span data-i18n="privacyBadge">隐私模式时在右下角显示角标</span></label>
+          <label class="chk"><input type="checkbox" id="autoBlind"><span data-i18n="autoBlind">自动遮蔽：检测到密码场景时整只宠物淡出，键帽和字母一起隐掉</span></label>
+          <p class="hint" data-i18n="autoBlindHint">默认关闭。开启后只在本机比对前台窗口标题和程序名（密码 / 登录 / 1Password / KeePass 等），不截图、不记录、不外传；标题里的网页密码框多数识别不到，需要时请手动开隐私模式。关闭开关会立刻退出并抹掉遮蔽状态。</p>
         </div>
 
         <div class="grp-hd" data-i18n="grpShortcut">全局快捷键</div>
@@ -711,6 +814,7 @@
   <div id="toast"></div>
   <script src="i18n.js"></script>
   <script src="src/shared/defaults.js"></script>
+  <script src="src/shared/pattern-model.js"></script>
   <script src="settings.js"></script>
 </body>
 </html>

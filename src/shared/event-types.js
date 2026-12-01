@@ -22,6 +22,10 @@
     PET_DRAGGED: 'pet.dragged',               // payload: { x, y }
     VISIBILITY: 'runtime.visibility',         // payload: { visible: true|false }
     PET_SWITCH: 'runtime.pet-switch',         // payload: { id }
+    // v0.4.3 A5：帧率上限变化（别人全屏/游戏时降到 30，回来恢复 0=不限）
+    FRAME_RATE: 'runtime.frame-rate',         // payload: { fps: number }（0 表示不限）
+    // v0.4.3 A2：前台是密码框 → 宠物闭眼、键帽打码；payload: { on: true|false }
+    SECURE: 'runtime.secure',
     // 执行清单第 7 条：设置页「演示一下」用；payload: { kind, end?, token? }
     // runtime.* 不进 capability 门控，任何宠物都能收到；演示不写设置文件。
     DEMO: 'runtime.demo'
@@ -44,20 +48,45 @@
     interrupt: { typing: ['groom', 'sleep'], pet: ['groom', 'sleep', 'idle'], drag: ['*'], groom: ['idle'] }
   };
 
+  /* v0.6 修复（P2-6）：规则文件严格校验。
+     以前只看「有 priority 对象」就整份接受，于是 {"priority":{},"interrupt":"invalid"}
+     这种残废配置也会生效，动画打断判断悄悄退化。现在逐项检查，任何一项不合法
+     就整体回退内置 RULES_FALLBACK（不混用半份错误配置）。
+     order 目前只是声明式预留：canInterrupt() 只读 priority 与 interrupt，
+     顺序由各行为层自己决定，改 order 不会改变打断结果。 */
+  const SUPPORTED_RULE_VERSION = 1;
+  function validateRules(obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+    if (obj.version !== SUPPORTED_RULE_VERSION) return null;
+    const pr = obj.priority;
+    if (!pr || typeof pr !== 'object' || Array.isArray(pr)) return null;
+    for (const k of Object.keys(pr)) {
+      if (!Number.isFinite(pr[k])) return null;
+    }
+    if (!Array.isArray(obj.order) || !obj.order.every((s) => typeof s === 'string')) return null;
+    const it = obj.interrupt;
+    if (!it || typeof it !== 'object' || Array.isArray(it)) return null;
+    for (const k of Object.keys(it)) {
+      const list = it[k];
+      if (!Array.isArray(list) || !list.every((s) => typeof s === 'string')) return null;
+    }
+    return obj;
+  }
+
   // 规则加载：Node 侧同步 require JSON；渲染层 file:// 用同步 XHR（Electron 允许），
   // 失败一律回退内置常量，保证任何环境都能启动。
   function loadRules() {
     try {
       if (typeof module !== 'undefined' && module.exports && typeof require === 'function') {
-        return require('./interrupt-rules.json');
+        return validateRules(require('./interrupt-rules.json')) || RULES_FALLBACK;
       }
       if (typeof XMLHttpRequest !== 'undefined') {
         const x = new XMLHttpRequest();
         x.open('GET', 'src/shared/interrupt-rules.json', false);  // 同步，顺序敏感
         x.send(null);
         if (x.status === 0 || x.status === 200) {
-          const obj = JSON.parse(x.responseText);
-          if (obj && obj.priority && typeof obj.priority === 'object') return obj;
+          const ok = validateRules(JSON.parse(x.responseText));
+          if (ok) return ok;
         }
       }
     } catch (_) { /* 走回退 */ }
@@ -65,6 +94,7 @@
   }
   const RULES = loadRules();
   const PRIORITY = Object.assign({}, PRIORITY_FALLBACK, RULES.priority || {});
+  const RULES_VALID = typeof validateRules === 'function' && !!validateRules(RULES);
 
   // 打断判定：数据来源化后，行为层统一调用这个函数，不再硬编码 if 链。
   function canInterrupt(actor, target) {
@@ -118,6 +148,6 @@
     }
   }
 
-  return { TYPE, PRIORITY, PRIORITY_FALLBACK, RULES, canInterrupt,
+  return { TYPE, PRIORITY, PRIORITY_FALLBACK, RULES, RULES_VALID, validateRules, canInterrupt,
     keyCategory, makeEvent, stripKeyDetail, capabilityFor };
 });

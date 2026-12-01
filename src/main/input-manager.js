@@ -21,6 +21,12 @@ class InputManager {
     this.drag = null;                      // 猫窗口拖动状态
     this.settingsDrag = null;              // 设置窗口拖动状态
     this.destroyed = false;
+    // v0.6 P1-2：真的广播过 down、还没配对 up 的键与鼠标键。
+    // 只有这里面的名字才允许补发 up——隐私/焦点/白名单把 down 拦掉时，up 也不会凭空出现。
+    this.downKeys = new Set();
+    this.downButtons = new Set();
+    this._sig = '';
+    this._settingsFocused = false;
   }
 
   // 部分更新窗口引用：只覆盖显式传入的字段（undefined = 保持不变）。
@@ -34,6 +40,48 @@ class InputManager {
   // 设置面板有焦点时完全忽略按键——否则在设置里打字会让宠物跟着一起敲。
   settingsFocused() {
     return !!(this.settingsWin && !this.settingsWin.isDestroyed() && this.settingsWin.isFocused());
+  }
+
+  /* v0.6 P1-2：把「已广播 down 但没等到 up」的输入一次性松开。
+     隐私模式打开、生效按键列表变化、设置窗抢到焦点、应用退出时都调一次。
+     只松这里记过的名字——这些名字之前已经发给过宠物，不构成新的信息泄露；
+     反过来，被隐私模式/焦点拦掉的 down 不会进这个集合，也就不会补发 up。 */
+  flushPressed(reason) {
+    if (this.destroyed) return 0;
+    const keys = Array.from(this.downKeys);
+    const buttons = Array.from(this.downButtons);
+    this.downKeys.clear();
+    this.downButtons.clear();
+    for (const name of keys) {
+      this.bus.emit(TYPE.KEYBOARD_ACTIVITY, {
+        name, state: 'up', hand: handOf(name), keyCategory: keyCategory(name)
+      }, 'keyboard');
+    }
+    for (const b of buttons) {
+      this.bus.emit(TYPE.MOUSE_BUTTON, { button: b, state: 'up' }, 'mouse');
+    }
+    if (keys.length || buttons.length) {
+      console.log('[input] flushed ' + (keys.length + buttons.length) + ' pressed (' + (reason || '') + ')');
+    }
+    return keys.length + buttons.length;
+  }
+
+  // 隐私 / 白名单 / 焦点三件事的签名，变了就说明「之前广播过的 down 该收尾了」
+  _sigNow() {
+    const s = this.getSettings() || {};
+    return [
+      s.privacy ? 1 : 0,
+      s.activeKeysOnly ? 1 : 0,
+      Array.isArray(s.activeKeys) ? s.activeKeys.join(',') : '',
+      this.settingsFocused() ? 1 : 0
+    ].join('|');
+  }
+
+  syncShadow() {
+    const sig = this._sigNow();
+    if (this._sig === sig) return;
+    this._sig = sig;
+    this.flushPressed('settings-change');
   }
 
   start() {
@@ -57,11 +105,13 @@ class InputManager {
       const inActive = (name) => !activeOnly() || activeKeys().includes(name);
       this.handlers = {
         down: (e) => {
+          this.syncShadow();
           if (this.settingsFocused()) return;
           const name = keyNameMap.get(e.keycode) || ('key:' + e.keycode);
           this.bumpTypeCount();
           if (priv()) return;                       // 隐私：源头截断
           if (!inActive(name)) return;              // 不在生效按键列表：宠物不动
+          this.downKeys.add(name);                  // 记住「宠物已经看到这个键按下了」
           this.bus.emit(TYPE.KEYBOARD_ACTIVITY, {
             name,
             state: 'down',
@@ -70,9 +120,12 @@ class InputManager {
           }, 'keyboard');
         },
         up: (e) => {
-          if (this.settingsFocused() || priv()) return;
+          this.syncShadow();
           const name = keyNameMap.get(e.keycode) || ('key:' + e.keycode);
-          if (!inActive(name)) return;
+          // 只给「确实广播过 down」的键补 up：这一条不看焦点/隐私/白名单，
+          // 否则按住 W → 开隐私模式 → 松开，宠物会永远以为 W 还按着。
+          if (!this.downKeys.has(name)) return;
+          this.downKeys.delete(name);
           this.bus.emit(TYPE.KEYBOARD_ACTIVITY, {
             name,
             state: 'up',
@@ -88,13 +141,20 @@ class InputManager {
         // 与键盘/滚轮同策略：设置窗口有焦点或隐私模式下截断；
         // 鼠标拖拽状态重置照旧，不受截断影响。
         mousedown: (e) => {
+          this.syncShadow();
           if (this.settingsFocused() || priv()) return;
-          this.bus.emit(TYPE.MOUSE_BUTTON, { button: buttonName(e.button), state: 'down' }, 'mouse');
+          const b = buttonName(e.button);
+          this.downButtons.add(b);
+          this.bus.emit(TYPE.MOUSE_BUTTON, { button: b, state: 'down' }, 'mouse');
         },
         mouseup: (e) => {
           this.drag = null; this.settingsDrag = null;
-          if (this.settingsFocused() || priv()) return;
-          this.bus.emit(TYPE.MOUSE_BUTTON, { button: buttonName(e.button), state: 'up' }, 'mouse');
+          this.syncShadow();
+          const b = buttonName(e.button);
+          // 同键盘：只有广播过 down 的按钮才补 up（隐私/焦点变化不能让按键卡住）
+          if (!this.downButtons.has(b)) return;
+          this.downButtons.delete(b);
+          this.bus.emit(TYPE.MOUSE_BUTTON, { button: b, state: 'up' }, 'mouse');
         }
       };
       uIOhook.on('keydown', this.handlers.down);
@@ -118,6 +178,12 @@ class InputManager {
     const poll = () => {
       if (this.destroyed) return;
       const settings = this.getSettings();
+      // 设置窗抢到焦点那一刻就把已按下的键松开（焦点检测只有这里能做，uiohook 不报焦点）
+      const focused = this.settingsFocused();
+      if (focused !== this._settingsFocused) {
+        this._settingsFocused = focused;
+        if (focused) this.flushPressed('settings-focus');
+      }
       const idleMs = Date.now() - lastMoveAt;
       const interval = (settings.lightweight && idleMs > 5000) ? 100 : 25;
       const win = this.win;
@@ -172,6 +238,8 @@ class InputManager {
 
   // 停止并销毁钩子（退出/窗口全关时调用；可重复调用）
   stop() {
+    // 先把还没配对的 down 全部松开，再真正停钩子——避免退出时宠物停在「按着」的状态
+    try { this.flushPressed('stop'); } catch (_) { /* 事件总线可能已销毁 */ }
     this.destroyed = true;
     if (this.pollTimer) { clearTimeout(this.pollTimer); this.pollTimer = null; }
     if (this.hook) {

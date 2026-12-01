@@ -87,6 +87,22 @@
           this.scheduler.setVisible(!!(event.payload && event.payload.visible));
           return;
         }
+        // v0.4.3 A5：别人全屏/游戏时降帧（平台级，不发给宠物）
+        if (Evt.TYPE && event.type === Evt.TYPE.FRAME_RATE) {
+          this.scheduler.setFpsLimit(event.payload && event.payload.fps);
+          return;
+        }
+        // v0.4.3 A2：前台是密码框 → 宠物与键帽整体遮蔽（平台级）
+        if (Evt.TYPE && event.type === Evt.TYPE.SECURE) {
+          const on = !!(event.payload && event.payload.on);
+          try { document.body.classList.toggle('secure', on); } catch (_) { /* 测试桩 */ }
+          return;
+        }
+        // v0.4.3 A6：鼠标三键分色气泡（平台级 UI，不依赖宠物实现）
+        if (Evt.TYPE && event.type === Evt.TYPE.MOUSE_BUTTON
+            && event.payload && event.payload.state === 'down') {
+          this._spawnBubble(event.payload.button);
+        }
         // 第 7 条：演示事件——临时跑一次行为，2 秒后由主进程发 end 恢复。
         // 不写设置文件；期间任何真实输入事件都会立刻打断演示。
         if (Evt.TYPE && event.type === Evt.TYPE.DEMO) {
@@ -142,10 +158,13 @@
         const cur = this._pose();
         if (!cur) return;
         if (p.kind === 'sleep' && typeof cur.wake === 'function') cur.wake();
-        if ((p.kind === 'pet' || p.kind === 'personality') && typeof cur.happy === 'function') cur.happy(false);
+        if (p.kind === 'groom' && typeof cur.stopGroom === 'function') cur.stopGroom();
+        if ((p.kind === 'pet' || p.kind === 'personality' || p.kind === 'confirm')
+            && typeof cur.happy === 'function') cur.happy(false);
       };
       // 第 10 条：有 AnimationSource 时统一走 play()，否则兼容旧 pose 钩子。
-      if (this.animationSource) {
+      // v0.5：groom / purr / confirm 不在宠物包动画集里，直接走 pose 钩子。
+      if (this.animationSource && ['sleep', 'pet', 'typing', 'personality'].includes(p.kind)) {
         const name = p.kind === 'typing' ? 'typing'
           : p.kind === 'personality' ? 'shake'
           : p.kind === 'pet' ? 'happy' : p.kind;
@@ -155,6 +174,14 @@
       if (p.kind === 'sleep' && typeof pose.sleep === 'function') pose.sleep();
       else if (p.kind === 'pet' && typeof pose.happy === 'function') pose.happy(true);
       else if (p.kind === 'typing' && typeof pose.typing === 'function') pose.typing(true);
+      else if (p.kind === 'groom' && typeof pose.groom === 'function') pose.groom('L', false);
+      else if (p.kind === 'purr' && typeof pose.mood === 'function') pose.mood('purr');
+      else if (p.kind === 'wake' && typeof pose.wake === 'function') pose.wake();
+      else if (p.kind === 'confirm') {
+        // 第一版只有猫科实现了真正的「抬头盯人」，其它物种回落到摸头反应
+        if (typeof pose.confirm === 'function') pose.confirm();
+        else if (typeof pose.happy === 'function') pose.happy(true);
+      }
       else if (p.kind === 'personality') {
         // 性格演示只在有 shake 钩子的物种上出现（当前：狗狗甩毛）
         if (typeof pose.shake === 'function') pose.shake();
@@ -179,7 +206,50 @@
         document.body.classList.toggle('show-settings-handle', !!this.settings.showSettingsHandle);
         // 小只第二批：悬停变透明（CSS 在 index.html 里只对 SVG 的绘制区域生效）
         document.body.classList.toggle('pet-hover', !!this.settings.hoverFade);
+        // v0.4.3 A2：密码框自动遮蔽关掉后，别把上一次的 secure 状态留在身上
+        if (!this.settings.autoBlind) document.body.classList.remove('secure');
+        this._guardHover();
       } catch (_) { /* 测试桩里没有 body 时静默跳过 */ }
+    }
+
+    // v0.4.3 A6：鼠标三键气泡。左=蓝、中=黄、右=橙，从宠物头顶飘一下就走。
+    // 只是平台装饰层，不参与宠物事件，所以任何宠物都能用。
+    _spawnBubble(button) {
+      if (!this.settings || !this.settings.clickBubble) return;
+      const key = button === 'left' ? 'left' : button === 'right' ? 'right' : button === 'middle' ? 'middle' : '';
+      if (!key) return;
+      try {
+        let layer = document.getElementById('bubbles');
+        if (!layer) return;
+        const el = document.createElement('span');
+        el.className = 'btn-bubble b-' + key;
+        el.textContent = key === 'left' ? 'L' : key === 'middle' ? 'M' : 'R';
+        el.style.left = (44 + Math.random() * 14) + '%';
+        el.style.top = (6 + Math.random() * 8) + '%';
+        layer.appendChild(el);
+        setTimeout(() => { try { el.remove(); } catch (_) {} }, 1000);
+        // 只保留最近 6 个，连点也不至于铺满屏幕
+        while (layer.children.length > 6) layer.removeChild(layer.firstChild);
+      } catch (_) { /* 测试桩没有 DOM 时静默跳过 */ }
+    }
+
+    // v0.4.2b：透明无边框窗口偶尔收不到「鼠标已离开」的事件，:hover 会卡在透明状态。
+    // 这里监听文档级 pointerleave / 窗口 blur，挂 pet-hover-off 把透明度强制拉回；
+    // 指针再回到窗口内（pointerenter / pointermove）立刻解除。
+    _guardHover() {
+      if (this._hoverGuarded) return;
+      this._hoverGuarded = true;
+      const body = document.body;
+      const setOff = (v) => { try { body.classList.toggle('pet-hover-off', !!v); } catch (_) {} };
+      try {
+        document.addEventListener('pointerleave', () => setOff(true));
+        document.addEventListener('pointerenter', () => setOff(false));
+        document.addEventListener('pointermove', () => {
+          if (body.classList.contains('pet-hover-off')) setOff(false);
+        }, { passive: true });
+        window.addEventListener('blur', () => setOff(true));
+        window.addEventListener('focus', () => setOff(false));
+      } catch (_) { /* 非浏览器环境（测试桩）直接跳过 */ }
     }
 
     // 小只第二批：键盘咔嗒声。默认关；第一次按下去才创建 AudioContext，

@@ -27,6 +27,7 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import sys
 import zipfile
 
@@ -138,6 +139,43 @@ def rmtree(p):
         shutil.rmtree(p, ignore_errors=True)
 
 
+def patch_exe_resources(exe, ver):
+    """v0.4.2：把 exe 的图标和文件属性从 Electron 默认值改成「毛茸茸」。
+    用 rcedit（devDependency，node_modules/rcedit/bin/rcedit-x64.exe）：
+    - --set-icon 换成 assets/icon.ico（六尺寸，任务栏/桌面/资源管理器一致）
+    - 版本字符串改掉 FileDescription / ProductName / CompanyName，
+      否则右键属性里永远写着 Electron / GitHub, Inc.，任务栏也按它归组。"""
+    rcedit = os.path.join(ROOT, "node_modules", "rcedit", "bin", "rcedit-x64.exe")
+    ico = os.path.join(ROOT, "assets", "icon.ico")
+    if not os.path.exists(exe):
+        log("  [跳过] exe 不存在：" + exe)
+        return False
+    if not (os.path.exists(rcedit) and os.path.exists(ico)):
+        log("  [跳过] 缺 rcedit 或 assets/icon.ico（先 npm i -D rcedit）")
+        return False
+    name = os.path.basename(exe)
+    pairs = [
+        ("ProductName", "毛茸茸"),
+        ("FileDescription", "毛茸茸 · 桌面宠物"),
+        ("CompanyName", "毛茸茸"),
+        ("LegalCopyright", "毛茸茸"),
+        ("OriginalFilename", name),
+        ("InternalName", "毛茸茸"),
+        ("FileVersion", ver),
+        ("ProductVersion", ver),
+    ]
+    args = [rcedit, exe, "--set-icon", ico,
+            "--set-file-version", ver, "--set-product-version", ver]
+    for k, v in pairs:
+        args += ["--set-version-string", k, v]
+    r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode != 0:
+        log("  [失败] rcedit 返回 %d：%s" % (r.returncode, (r.stderr or r.stdout or "").strip()[:400]))
+        return False
+    log("  exe 图标/版本信息已重写：%s" % name)
+    return True
+
+
 def main():
     if not os.path.isdir(ELECTRON_DIST):
         log("找不到 electron 运行时：" + ELECTRON_DIST)
@@ -167,6 +205,9 @@ def main():
     new_exe = os.path.join(OUT, "毛茸茸.exe")
     if os.path.exists(old_exe):
         os.rename(old_exe, new_exe)
+    # v0.4.2：改名后立刻重写内嵌图标与版本信息（Electron 默认原子图标太扎眼）
+    ver0 = json.load(open(os.path.join(ROOT, "package.json"), encoding="utf-8")).get("version", "0.0.0")
+    patch_exe_resources(new_exe, ver0)
 
     # locales 精简
     loc = os.path.join(OUT, "locales")

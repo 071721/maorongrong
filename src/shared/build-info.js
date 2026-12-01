@@ -5,13 +5,21 @@
      更新器安装新包时也会按同样格式重写该文件（不依赖 zip 名）。
    - 源码运行（electron .）没有该文件，显示「开发版」，不显示哈希。
    - 只取前 8 位，避免长串占满设置卡片；用户报问题时能对上号即可。
-   本模块只做「读取 + 规范化」，不联网。 */
+   本模块只做「读取 + 写入」，不联网。
+
+   v0.6 修复（P2-7）：
+   - 写入前强校验：版本号必须整串合法、sha256 必须是完整 64 位 hex，否则拒绝写；
+   - 目标目录必须存在；
+   - 先写 .tmp 再 rename 覆盖，中途失败不会留下半截 JSON；
+   - 返回 {ok:false, reason} 而不是静默写一份空哈希。 */
 const fs = require('fs');
 const path = require('path');
 
+const VERSION_RE = /^\d+(?:\.\d+){1,3}$/;
+
 function normalizeHash(value) {
   const h = String(value == null ? '' : value).trim().toLowerCase();
-  return /^[0-9a-f]{8,64}$/.test(h) ? h : '';
+  return /^[0-9a-f]{64}$/.test(h) ? h : '';
 }
 
 // 从 appDir 读 build-info.json；缺文件/坏 JSON/非法哈希一律当作没有。
@@ -30,18 +38,43 @@ function readBuildInfo(appDir) {
   };
 }
 
-// 打包/更新器写入：统一格式，只有合法哈希才写，避免把「开发版」写进包里。
+function validVersion(version) {
+  const v = String(version == null ? '' : version).trim();
+  return VERSION_RE.test(v) ? v : '';
+}
+
+/**
+ * 打包/更新器写入：统一格式。
+ * @returns {{ok:boolean, reason?:string, data?:object}}
+ *   ok=false 时不写文件，调用方应把这个原因写进构建日志而不是假装成功。
+ */
 function writeBuildInfo(appDir, version, sha256, published, kind) {
+  const dir = appDir || __dirname;
+  const ver = validVersion(version);
+  if (!ver) return { ok: false, reason: 'bad_version' };
   const hash = normalizeHash(sha256);
+  if (!hash) return { ok: false, reason: 'bad_sha256' };
+  try {
+    if (!fs.statSync(dir).isDirectory()) return { ok: false, reason: 'not_a_dir' };
+  } catch (_) {
+    return { ok: false, reason: 'no_dir' };
+  }
   const data = {
-    version: String(version || ''),
+    version: ver,
     sha256: hash,
     published: String(published || new Date().toISOString().slice(0, 10)),
     kind: kind === 'package' ? 'package' : 'content'
   };
-  fs.writeFileSync(path.join(appDir || __dirname, 'build-info.json'),
-    JSON.stringify(data, null, 2) + '\n');
-  return data;
+  const file = path.join(dir, 'build-info.json');
+  const tmp = file + '.' + process.pid + '.tmp';
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n');
+    fs.renameSync(tmp, file);
+  } catch (e) {
+    try { fs.rmSync(tmp, { force: true }); } catch (_) {}
+    return { ok: false, reason: 'write_failed', error: String(e && e.message || e) };
+  }
+  return { ok: true, data };
 }
 
-module.exports = { readBuildInfo, writeBuildInfo, normalizeHash };
+module.exports = { readBuildInfo, writeBuildInfo, normalizeHash, validVersion };

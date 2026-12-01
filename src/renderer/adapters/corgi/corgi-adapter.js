@@ -563,7 +563,7 @@
         if (settings.lock && interactive) { interactive = false; host.api.setInteractive(false); }
       }
       this.onSettingsChanged = () => {
-        if (kp.needsRebuild(this._prevSettings || {})) { kp.alignSide(); kp.build(); }
+        if (kp.needsRebuild(this._prevSettings || {})) { kp.alignSide(); kp.build(); updatePawTargets(); }
         this._prevSettings = { ...settings };
         applySettings();
       };

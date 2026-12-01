@@ -1,3 +1,8 @@
+// EPIPE 防护：输出管道被关掉（cmd 重定向窗口、日志查看器退出、CI 抓完就断）时，
+// console.log 会抛 EPIPE 并把 Electron 主进程的「A JavaScript error」弹窗顶出来。
+// 这些脚本只在开发机上跑，直接吞掉写失败，测试结果以退出码和日志为准。
+process.stdout.on('error', () => {});
+process.stderr.on('error', () => {});
 /* v0.3 回归验证（离屏）：架构迁移后猫咪视觉与交互不变 + 柯基可用 + 切换干净。
    用法: electron tools/v03_check.js out_prefix
    产出: <prefix>-cat.png / <prefix>-cat-typing.png / <prefix>-corgi.png

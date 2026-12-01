@@ -1,3 +1,8 @@
+// EPIPE 防护：输出管道被关掉（cmd 重定向窗口、日志查看器退出、CI 抓完就断）时，
+// console.log 会抛 EPIPE 并把 Electron 主进程的「A JavaScript error」弹窗顶出来。
+// 这些脚本只在开发机上跑，直接吞掉写失败，测试结果以退出码和日志为准。
+process.stdout.on('error', () => {});
+process.stderr.on('error', () => {});
 /* v0.4 执行清单第 1 条回归：更新清单解析 + sha256/size 校验（纯 Node，不开 Electron）。
    用法: node tools/v037_update_check.js */
 const crypto = require('crypto');

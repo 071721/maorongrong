@@ -45,6 +45,19 @@ REGRESSIONS = [
     "v041_second_batch_check.js",
     "v042_third_batch_check.js",
     "v043_check.js",
+    "v044_check.js",
+  "v045_check.js",
+  "v046_check.js",
+  "v047_check.js",
+  # v0.4.5 B7：65% / 108 键双键盘布局
+  "v048_check.js",
+  # v0.5 C 级：本地控制面 + confirm 姿态
+  "v049_check.js",
+  # v0.5 C 级：MCP 包（stdio 转发控制面）
+  os.path.join("mr-mcp", "v050_check.js"),
+  # v0.6 修复清单 P3：键盘布局边界尺寸 + README/版本/构建信息同步
+  "v050_kb_check.js",
+  "v050_sync_check.js",
 ]
 EXE = "毛茸茸.exe"
 APP_PREFIX = "resources/app/"

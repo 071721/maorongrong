@@ -16,6 +16,7 @@ const SHOTS = [
   ['ja', '设置页-日语.png', 'pet'],
   ['zh-CN', '设置页-窗口-中文.png', 'window'],
   ['en', '设置页-窗口-英文.png', 'window'],
+  ['zh-CN', '设置页-外观-中文.png', 'look'],
 ];
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -57,6 +58,11 @@ app.whenReady().then(async () => {
     await fitViewport();
     await js(`document.querySelector('.navitem[data-page="${page || 'pet'}"]').click(); 1`);
     await wait(350);
+    // 外观页：滚到「花色」的纹理卡片，让截图正好落在新改动上
+    if (page === 'look') {
+      await js(`document.querySelector('#patternRow').scrollIntoView({ block: 'center' }); 1`);
+      await wait(250);
+    }
     const img = await win.capturePage();
     fs.writeFileSync(path.join(outDir, file), img.toPNG());
     console.log('saved', file, JSON.stringify(img.getSize()), 'lang=', await js('document.documentElement.lang'));

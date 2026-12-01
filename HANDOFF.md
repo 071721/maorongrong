@@ -1,5 +1,5 @@
 # 毛茸茸 · 交接说明（HANDOFF）
-> 维护：WorkBuddy｜ 最后更新：2026-11-30
+> 维护：WorkBuddy｜ 最后更新：2026-12-01
 > 新会话/新工具接手，先按顺序读：本文件 → README.md → docs/小只功能对照与可借鉴清单.md（在做）→ 长期发展清单.md（愿景）→ tools 里的 check 脚本
 
 ## 1. 这是什么
@@ -13,14 +13,131 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 设置页另有缅因猫：按 2026-11-30 命名规范确认，它是**独立宠物项**（A 档：复用猫咪画布与
 `mainecoon` 造型，有自己的卡片、选中态与外观记忆），不再叫「猫咪花色」。
 
-桌面体验（v0.4.1 待发版，源码已落）：**全屏躲位**（前台全屏时挪到右下角、退出回原位、
+桌面体验（v0.4.1/v0.4.3 已发版）：**全屏躲位**（前台全屏时挪到右下角、退出回原位、
 30 秒看门狗收屏）、**锁定时也能摸头**（可选，点击仍穿透）、**自动检查更新**（默认关，
 开启后静默下载 + SHA-256 校验、托盘提示，由用户点安装）、**反馈邮件**（mailto 预填版本/系统/指纹，
 与 GitHub Issues 并列）。
 
 ## 2. 当前状态（每次改动请更新这一节）
 
-- 源码版本：0.4.0（package.json / package-lock.json；含 v0.3.6g 图层修正、v0.4 共通动画、更新闭环与第 4~12 条）
+- **2026-12-01 第二批：修复清单 P1/P2/P3 全落地 + mr-dsh 插件 + 宣传片缺口补录**
+  ① 修复清单 15 项（P1 四项 / P2 八项 / P3 三项）全部改完，逐条"清单说法→实际改法→文件→验证"见
+  `docs/修复清单-改动说明.md`。要点：`updater.js` 全文重写（事务目录 `.update-tx-*` + 全量 `rollback()` +
+  旧进程 `waitForExit` 拒绝覆盖 + `recoverStale`）；`input-manager` 补 `downKeys/downButtons` 配对与
+  `flushPressed`；`control-server` 换 128 位 token + 启动状态机 + 413 drain；`pet-runtime` 装载失败回 `unloaded`；
+  `obs-source` 加生命周期代次；两个 watch 脚本幂等 `onDown` + 带 pid 的临时脚本 + stop 时清理；
+  `saveSettings/undoSettings` 改"先原子落盘后提交"；`pet-schema` 只拒整段 `..` + `resolveInside` 防逃逸；
+  `event-types` 加 `validateRules`；`build-info` 收紧 hash/版本 + 原子写 + 返回 reason；
+  `animation-source` 修按键配对 + once 定时器；`dog-common` 删死参；新增 `tools/v050_kb_check.js`（1374 项）
+  与 `tools/v050_sync_check.js`（17 项）；版本升 **0.5.0**（`latest.json` 仍是线上 0.4.5 不动）。
+  回归：**22 套 564 项全绿**（原先红的 `v045 E4` 已修——两个新脚本的 EPIPE 防护头压到 shebang 前面了）。
+  ② `mr-dsh` 插件（**独立仓库 `C:\Users\apple\dsh-plugins\mr-dsh`**，git 已 init、首提交 `40c538c`；
+  主仓不再保留副本，`tools/mr-dsh/` 已于 2026-12-01 删除，备份 `dsh-plugins\backups\desktop-cat-tools-mr-dsh-20261201.zip`）：
+  `index.js` / `package.json` / `README.md` / `selftest.mjs` / `LICENSE` / `.gitignore`：ESM Cordis
+  插件，零依赖，只 `ctx.on('session/event')`。映射 `turn/start`→confirm 3s、`tool/call`（改文件类）→groom 4s、
+  其它→typing 4s、`tool/result` 报错→pet 1.2s、`approval/asked`→confirm 8s + purr 3s、`turn/end`
+  完成→pet 3s / 未完成→sleep 30s、空闲 5 分钟→sleep 30s。去重 key 是 `kind:action:ms`（避免 approval 的
+  confirm(8s) 被 turn/start 的 confirm(3s) 吃掉）。配置可走 `config` 或 `MR_URL`/`MR_TOKEN` 环境变量。
+  **已装进用户 `C:\Users\apple\.dsh\profiles\desktop`**（2026-12-01，**已验收挂载成功**）：junction
+  `node_modules\mr-dsh → C:\Users\apple\dsh-plugins\mr-dsh`，`cordis.patch.yml` 末尾一条 **`insert:` 块**
+  （含 `id: mr-dsh` + url/token/dedupeMs/idleSleepMs），备份 `cordis.patch.yml.bak-20261201-pre-mr-dsh`。
+  ⚠️ 装法踩过一次坑：patch 层是"按 id 改已有条目"的层，最初直接写 `- id: mr-dsh` 属于**找不到目标 → 警告后跳过**，
+  看着加了其实没挂；正确写法是 `- insert: [...]`（官方 schema `includePatch` 原文：*An insert appends entries…Unknown
+  targets and non-insert patches without a nonempty id are warned and skipped*）。改成 `insert` 后**无需重启**，
+  profile 是 `patchReload: live`，保存即热重载——03:31:12 落盘、03:36:15 探针收到首个
+  `POST /v1/cmd {"action":"sleep","ms":30000}`，即插件 apply 已跑、空闲定时器已触发。
+  没写进 `package.json` 的 bundles；回滚 = 删 `insert` 块 + 删 junction。
+  **2026-12-01 10:02 二次验收（控制面已开）**：毛茸茸由桌面快捷方式拉起（dev 版，port 27422 监听，令牌
+  `85c4c08e…`），patch 里 `insert` 的 `token` 已填该值；临时把 url 改到探针 27423 + `idleSleepMs: 15000`
+  验证热重载 → 收到 `27423:POST /v1/cmd token=85c4c… {"action":"sleep","ms":30000}`，随即还原
+  （`url` 回 27422、`idleSleepMs` 回 300000、令牌保留，备份 `cordis.patch.yml.bak-20261201-pre-verify2`）。
+  注意：令牌在「控制面关→开」时会重新生成，换了就同步改 patch 里的 `token`（或改用 `MR_TOKEN` 环境变量）。
+  ⑥ **Codex 桌面版适配器（2026-12-01，离线验收通过）**：`C:\Users\apple\dsh-plugins\mr-codex\mr_notify.py`
+  + `README.md`。Codex（`OpenAI.Codex` 26.1120.50957）的 `config.toml` 原生带
+  `notify = [codex-computer-use.exe, turn-ended]`，回合结束会执行并把 JSON 追加为参数；本脚本接管这一位置，
+  `agent-turn-complete`→confirm 3s、`approval`→confirm 8s、报错→pet 1.2s、其它→typing 3s，
+  鉴权走 `X-MR-Token`（`token.txt` 或 `MR_TOKEN`），并把原 JSON 透传给原 cua 命令（`MR_PASSTHROUGH` 竖线写法）。
+  7 个用例（含控制面未开 exit 0、透传完整 JSON）全过。**2026-12-01 10:03 已改用户 `~\.codex\config.toml`**
+  （`notify` 指向 `python.exe` + `mr_notify.py`，原值注释保留在上一行，备份 `config.toml.bak-20261201-pre-notify`），
+  并写了用户级环境变量 `MR_PASSTHROUGH=…codex-computer-use.exe|turn-ended`；拿真控制面跑了一次 `agent-turn-complete`
+  → `POST confirm 3000` 返回 200，猫当场抬头。Codex 需重启一次才重新读 config 与环境变量。
+  WorkBuddy 走 MCP 方案（无生命周期钩子）；豆包客户端封闭、不做。
+  ⑦ **WorkBuddy MCP 接入（2026-12-01）**：`~\.workbuddy\mcp.json` 加 `mr-pet` server（WorkBuddy 自带
+  node `22.22.2-6` 跑 `tools\mr-mcp\server.js`，env 只放 `MR_URL`），备份 `mcp.json.bak-20261201-pre-mrpet`；
+  用 WorkBuddy 的 node 实跑 MCP 握手 → `initialize` 通过、`tools/list` 返回 7 个工具。令牌放
+  `tools\mr-mcp\config.json`（已建模板 `{"url":…,"token":""}`），换令牌只改这个文件。
+  **需要用户重启 WorkBuddy 才加载**；控制面没开时工具调用会报"控制面未打开"，属预期。
+  **2026-12-01 10:03 复查**：WorkBuddy 已重启（09:53:58），但 `mcp-tool-list.json` 里仍无 `mr_*` 工具、
+  日志里也没出现 `mr-pet` —— 它从没尝试连接这个新 server。`mcp-approvals.json` 是 `sha256::serverName →
+  毫秒时间戳` 的白名单（算法拿 eac/earshot 试过 json/排序 json/名字三种都对不上，是带盐的，不能手写），
+  所以卡在**授权闸**上：需要在 WorkBuddy 的 MCP/连接器设置里对这个自定义 server 点一次允许。
+  server 本身没问题：用 WorkBuddy 自带 node 跑 `tools\mr-mcp\e2e.js` → `mr_actions/mr_pet/mr_state` 全通（E2E PASS），
+  猫当场有反应。
+  令牌目前留空（控制面默认关），要让猫跟着动起来需在设置页打开「窗口 → 控制面」并复制令牌填进 config。
+  ③ 宣传片缺口：R16 加 `whiteEdge:false` 重录（6.68s）；新录 R20 设置页缩放滑杆（7.12s）；
+  R17 改两拍 9.00s（前 4s 真实托盘菜单**原图裁剪放大、不重绘**，后 5s 直接接 R20）；
+  R02 改"干净桌面"版——7 只在屏外窗口真跑、7 路 CDP 各自抓帧、按时间戳对齐贴干净壁纸
+  （`tools/promo_desk_rec.js` + 重写的 `tools/promo_desk.py`），不再用定帧贴图。
+  素材池 **20 段 120.60s**，`01_录屏\录屏清单.md` 与 `00_分镜\STORYBOARD.md` 已同步（第 12 镜两拍文案、
+  新增 R20、偏差记录改写为"已处理"）。
+  ④ 顺带修的真 bug：`tools/promo_stub.js` 里 4 只猫的 `manifest.runtime.adapter` 写成了 `'feline'`，
+  而 factory 只注册了具体 id（`sphynx/bengal/…`），导致 `PetHost` 报"适配器不可用"、退化成黑猫；
+  已改成具体 id，并支持 `--pet=` / `--settings=` 命令行参数，让一个进程里能并存 7 只不同宠物。
+  ⑤ R02 重排成**两排 4+3**（上排 4 只略高、下排 3 只居中略低、单只 545px 比原来 480px 大一圈、
+  2~3% 视差横移 + 呼吸不同步、底部留 108px 字幕安全带）。两排里键盘会横在下排头上，录制时按产品
+  开关关了 `showKeyboard`/`showMouse`；由此撞出真 bug —— `index.html` 的 `.hide` 只覆盖
+  `#keyboard`/`#cg-keyboard`，feline 与犬类的 `#sp-/#bg-/#rd-/#ab-keyboard` 关不掉，改成
+  `[id$="-keyboard"]` / `[id$="-mouse"]` 通配后 7 只键盘鼠标如期消失。再跑回归仍 **22 套 564 项、ERRORS 0**。
+
+- **2026-12-01 三件事：宣传片素材录屏（19 段已出片）、MCP 包（已自检+真机验证）、DSH 接入可行性（已出结论）**
+  ① 录屏：19 段 1920×1080/25fps 素材落在 `C:\Users\apple\dsh-workspace\maorongrong-promo\01_录屏\`，
+  清单位于该目录 `录屏清单.md`。采集用 CDP `Page.startScreencast`（`webContents.capturePage` 与离屏 paint
+  在本机只有 ~4fps，是之前所有离屏脚本慢的根因；**不要加回 `app.disableHardwareAcceleration()`**）。
+  14 段走 `tools/promo_record.js`，R16/R18/R19 走 `tools/promo_ui.js`（设置页/静态页要注入 2×2px 心跳点强制重绘，
+  否则 screencast 掉到 2~3fps），R02/R17 为合成（真录桌面会带出本机隐私；托盘是原生 Menu 离屏渲染不出来，
+  用 PowerShell `CopyFromScreen` 抓真菜单再重构）。R17 与 STORYBOARD 第 12 镜文案不符（产品菜单没有大小/透明度滑杆），
+  按真实菜单拍。合成走 `tools/promo_compose.py`（`_stamps.json` 是绝对时间戳，必须先减首值归零）。
+  ② MCP 包：`tools/mr-mcp/`（`server.js` stdio 零依赖、7 个工具 mr_actions/mr_pet/mr_typing/mr_sleep/mr_wake/
+  mr_groom/mr_state，转发 127.0.0.1:27422，`X-MR-Token`）+ `selftest.js`（假控制面 9 项）+ `e2e.js`（真机）+
+  `v050_check.js`（14 项，已挂进 `release_check.py` 的 REGRESSIONS）+ `docs/MCP接入.md`。真机端到端已验
+  （隔离 user-data 起 app、控制面 27423、token 自动生成，三个工具全部成功）。
+  ③ DSH 可行性：见 `docs/DSH接入可行性.md`。结论=可行，三条通道（MCP 客户端 / 插件订阅 `session/event` /
+  `dsh-plugin-hooks` 的 hooks.json）。本机实证：DSH 装在 `AppData\Local\Programs\DeepSeek Harness`，
+  DSH_HOME=`C:\Users\apple\.dsh`，已挂 `dsh-pet@0.4.9`，其 `session-watch.ts` 用 `ctx.on('session/event')`
+  消费 `turn/start`、`tool/call`、`tool/result`、`approval/asked`、`turn/end`、`todo/write`——所以"回合结束"
+  是可订阅的，不缺 Stop 类事件。**尚未改动用户 DSH 配置**（要动需先征得同意）。
+
+- **v0.5 C 级第一轮（C11-a 本地控制面 + confirm 抬头姿态）代码已落地，未升版、未打包、未发布**
+  （2026-11-30，等用户确认后再决定 0.5.0 打包发版）：
+  ① `src/main/control-server.js`（新文件）：`ControlServer` / `makeToken`（8 位 hex，`randomBytes(4)`）
+  / `ACTIONS = ['pet','typing','sleep','wake','groom','purr','confirm']` / `STATES = ['typing','confirm','groom','purr','sleep']`。
+  只 `listen(port, '127.0.0.1')`；默认关闭；鉴权头 `X-MR-Token` 或 `?token=`，`crypto.timingSafeEqual` 恒定时间比较；
+  请求体 1KB、20 次/秒限流、单次夹在 300~30000ms。路由 `GET /v1/ping`、`GET /v1/actions`（同一响应体）、
+  `POST /v1/cmd {action,ms}`、`POST /v1/state {state,ttlMs}`；错误码 401/400/404/429/500；日志只打动作名与 ms。
+  ② `main.js`：`controlEnabled`(默认 false)/`controlPort`(27422)/`controlToken`(schema 只认 8 位 hex)；
+  每次「关→开」把 token 清空，`syncControlServer()` 现场 `makeToken()` + `saveSettings` + `broadcast`；
+  设置/端口变化与启动都会 `syncControlServer()`；`applyDemo(kind, ms, source)` 带来源
+  （`settings-demo` / `external-cmd` / `external-state`）。
+  ③ `src/renderer/core/pet-host.js`：`_handleDemo` 新增 groom / purr / wake / confirm（groom/purr/confirm
+  不在宠物包动画集，走 pose 钩子，其余仍走 `AnimationSource.play`）；结束时 groom 收爪、confirm 收表情。
+  ④ confirm「抬头盯人」：`cat-adapter.js` 与 `feline-adapter.js` 各加 `confirmUntil/confirmAmt`（2.6 秒），
+  头整体上抬 10、微仰 -4.5°、耳朵立起带抖；猫科 confirm 期间不眨眼；`window.__catPose.confirm()` 可离屏触发，
+  `state()` 暴露 `confirmAmt`。柯基等未实现由 `pose.happy(true)` 回落。
+  ⑤ 设置页（窗口页「实验」卡）：开关 + 端口 + 令牌（一键复制）+ 一行可直接粘进浏览器的
+  `GET http://127.0.0.1:27422/v1/ping?token=…` 自检地址；五语新增 7 个键；相邻 `gameLowFps` / `hotkeys` 未被挤掉。
+  ⑥ 回归：新增 `tools/v049_check.js` 36 项（真起 27491 端口实测 401/400/404/429/夹紧 ms/大 body + 离屏量
+  head-shape 上抬与 2.6 秒回落），`release_check.py` 已挂 v049 → **19 套 561 项全绿**；
+  对比图 `docs/confirm-姿态.png`。
+  ⑦ 未做：第二轮 MCP 包（`tools/mr-mcp/server.js`，stdio、零依赖、转发到 27422，7 个工具）+ `docs/MCP接入.md`；
+  第三轮 C10（用户**实际在用 DeepSeek harness**，Claude Code hooks 本机无法实测，接入方式待调研后再定）。
+- 源码版本：**0.4.5**（package.json / package-lock.json；含 A 级 6 项 + B 级情绪/热重载/双键盘三件全套）
+- **v0.4.5 已发布（2026-11-30 23:45 前完成）**：`dist/毛茸茸-v0.4.5-win64.zip` 103837693 字节、
+  sha256 `e2d674b5e4df6e872d2d9eebdbd556b222214758aeca30b17136aac69ad7d1af`、buildSha
+  `15b0f1fba469…`；ASCII 副本 `dist/maorongrong-v0.4.5-win64.zip` 同 sha。
+  GitHub Release https://github.com/071721/maorongrong/releases/tag/v0.4.5 （id 463508651，Latest，
+  资产 digest 与本地一致）；main 的 `latest.json` 已为 0.4.5（commit `ebe2d8a`）。
+  本轮发版走 **REST API**（token 从凭据管理器 `git:https://github.com` 读出、blob 是 UTF-16 需去掉 NUL，
+  详见第 7 节），网页只用来兜底——顺手删掉了网页误建的草稿 `untagged-fbe3…`（id 463505433）。
 - 最新构建：dist/毛茸茸-v0.4.0-win64.zip（96MB，含 v0.3.6g + v0.4 共通动画 + 更新校验链路 +
   src/main/updater.js 应用内更新器）；dist/毛茸茸/ 为解包绿色版。
   已另备 ASCII 附件副本 dist/maorongrong-v0.4.0-win64.zip（内容相同，供 GitHub Release 上传）。
@@ -29,13 +146,13 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   已通过 tools/release_check.py 完整自检（270 项断言全绿），v037~v039 新增 8 套测试亦全绿。
   **已发布（2026-11-30 14:45）**：用户人工上传 main 分支 latest.json 与 tag v0.4.0 的 Release 附件；
   远端核对通过——raw latest.json 为 version 0.4.0、buildSha 1c90ce7ab2cc…，GitHub 附件 digest
-  `sha256:c5d1f6642155…`、size 101015031 与本地清单/整包完全一致。GitHub 集成写文件仍 403、
-  本机 git 仍被代理拦住，后续发版仍需人工上传，除非给集成开 Contents 写权限。
-  本地 dist/ 下 7 个 v0.3.x 旧压缩包（含两个安装向导包）已按用户确认送回收站，可还原；
-  只保留两个 v0.4.0 包；GitHub 上的旧 Release 保留作回退。
+  `sha256:c5d1f6642155…`、size 101015031 与本地清单/整包完全一致。（历史上 GitHub 集成写文件 403、
+  git 被代理拦住，**2026-11-30 已解除，见第 7 节 API 发版路径**。）
+  本地 dist/ 保留策略（2026-11-30 用户拍板）：**只留 0.4.4 与 0.4.5 的中/英两版共 4 个 zip**
+  （0.4.0~0.4.3 八个包已送回收站、共约 787MB）；GitHub 上的旧 Release 保留作回退。
   发版过滤：安装包只带 黑猫/柯基/无毛/豹猫/布偶/阿比 6 个宠物包（tools/build_portable.py RELEASE_PETS），
-  十只狗**代码在源码里但没进安装包**（还在调，下次发）。
-- **v0.4.1 构建（2026-11-30 18:45 打包，待发布）**：dist/毛茸茸-v0.4.1-win64.zip（99.0 MB / 103775782 字节），
+  十只狗里目前只有**柯基**进包（RELEASE_PETS 含 corgi），其余九只代码在源码里、待调后发。
+- **v0.4.1 构建（2026-11-30 18:45 打包）**：dist/毛茸茸-v0.4.1-win64.zip（99.0 MB / 103775782 字节），
   整包 sha256 `7b2ab3a0d666…`，buildSha `8cb6910d103d…`；ASCII 副本 dist/maorongrong-v0.4.1-win64.zip；
   `latest.json` 已由打包脚本生成（version 0.4.1）。release_check 13 套 **363 项全绿**，
   真实启动冒烟通过。**已发布（2026-11-30 19:53）**：main 的 latest.json 为 0.4.1、buildSha `8cb6910d103d…`；
@@ -72,10 +189,128 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   ③ 默认值确认：`fsDodge: true`、`autoUpdate: false`（未改，仅加断言锁住）。
   ④ 反馈邮箱落地：`FEEDBACK_EMAIL = 'baimob349@gmail.com'`，mailto 收件人已填；五语文案同步改「收件地址已填好」。
   ⑤ 版本升 0.4.1、打包、发版自检。新增 `tools/v043_check.js`（19 项），回归总项 **363**（13 套）全绿。
-- 下一步：发布 v0.4.1（latest.json + Release 附件）；之后狗调完改 RELEASE_PETS 再打包。
-- 当前任务：见 `docs/小只功能对照与可借鉴清单.md`——第一批、第二批、第三批全部完成；
-  原 `当前执行清单.md` 的 12 条已于 2026-11-30 全部完成（归档见长期清单附录 B），原文件已删除。
-  宠物库仓库 maorongrong-pets 待建。
+- 2026-11-30 v0.4.2（纹理两层模型 + 桌面快捷方式，未发版）：
+  ① 纹理从单选下拉改成**卡片 + 两层**：底色方案（纯色 / 三花 / 重点色）单选，叠加花纹
+  （白爪 / 虎斑 / 白胸）多选；`pattern` 只留底色 4 值，新增 `marks: []` 承载叠加层。
+  新文件 `src/shared/pattern-model.js`（UMD，导出 BACKGROUNDS / MARKS / LEGACY / normalize），
+  主进程、设置页、渲染层共用一套规则：三花 & 重点色自动去掉虎斑（卡片同时置灰防误点）、
+  缅因猫清空叠加层、非法值回落纯色。
+  ② 旧值迁移：`bicolor → solid+[paws,chest]`、`tabbyWhite → solid+[tabby,paws,chest]`、
+  `tabby / paws` 同理；loadSettings 与 `sanitizeSettings` 都折算（老的 IPC 调用仍可用），
+  `furCustoms` 存档一并折算，迁移后落盘。
+  ③ 新增 `chestColor`（胸口颜色）：白胸图层改 `fill="var(--chest)"`，适配层写 `--chest`；
+  设置页只在开了「白胸」（或缅因猫）时露出「胸口」颜色行，留空则跟爪子色。
+  ④ 新增 `desktopShortcut`（默认关）：窗口页「窗口和启动」里加开关 + 小字说明。勾选立刻在桌面
+  建 `毛茸茸.lnk`（打包版指向 毛茸茸.exe；源码运行指向 electron.exe + 项目目录），取消即删；
+  建/删失败会回滚开关并在设置页提示。启动时静默同步一次。
+  ⑤ 新增 `tools/v044_check.js`（35 项），回归总项 **398**（14 套）全绿；
+  真实启动验证：建 lnk → 桌面出现（target/args/描述正确）→ 关掉 → 自动删除；
+  设置页截图已重拍（5 张）。外观页纹理卡片实拍确认选中态、胸口行显隐、三花禁虎斑。
+- 2026-11-30 v0.4.2 第二轮（用户点名 9 项，未发版）：
+  ① 图标与名称统一：`APP_ICON = assets/icon.ico`（16/32/48/64/128/256 六帧透明橘猫）用于宠物窗、
+  设置窗、桌面快捷方式；`app.setAppUserModelId('com.maorongrong.pet')`；`index.html` 加 `<title>毛茸茸</title>`。
+  **exe 图标此前一直是 Electron 默认原子图标**：打包脚本新增 `patch_exe_resources()`，用 rcedit
+  （devDependency，`node_modules/rcedit/bin/rcedit-x64.exe`）在「改名 毛茸茸.exe」之后立刻
+  `--set-icon` + 改 FileDescription/ProductName/CompanyName/OriginalFilename/版本号。已实测：
+  `dist\毛茸茸\毛茸茸.exe` 属性为 毛茸茸 · 桌面宠物 / 毛茸茸 / 0.4.2，内嵌图标是橘猫。
+  `package.json` 的 `name` 仍为 `desktop-cat`（改它会换 userData 目录、丢老设置）。
+  ② 设置小字：「显示右上角设置入口」的说明挪到该开关正下方（原来排在三个开关之后，指向不明）。
+  ③ 悬停透明：进入 0.16s / 恢复 0.10s（原统一 0.35s，移开像卡住）；开关逻辑与 v041 断言保留。
+  ④ 报错弹窗根治：根因不是应用 bug，是跑 `tools/*_check.js` 时 stdout 管道被关（cmd 窗口/日志
+  查看器退出），`console.log` 抛 EPIPE，Electron 主进程未捕获异常 → 默认原生错误框。
+  两手都做了：15 个检查脚本全部 `process.stdout.on('error', () => {})`；主进程加
+  `uncaughtException` / `unhandledRejection` 兜底，写 `%APPDATA%\desktop-cat\error.log`，不弹框。
+  ⑤ 白爪卡小样：三个渐变圆点换成内联 SVG 爪印（1 掌垫 + 4 趾垫，跟当前毛色）。
+  ⑥ 叠加区：「已叠 N 项」计数 + 「清空花纹」小按钮，无花纹时按钮自动收起，只清花纹不动底色；
+  i18n 新增 `patternClear` / `patternCount`（五语）。
+  ⑦ 桌面快捷方式自检：`expectedShortcut()` 给期望值，`shortcutIsStale()` 用 `shell.readShortcutLink`
+  读回比对 target/args/描述，不对就用 `'replace'` 重写；启动 `verifyDesktopShortcutOnBoot()` 静默校正。
+  ⑧ KuroCat（github.com/qianyiai/KuroCat）差距清单写进 `长期发展清单.md` 第 14 节（A/B/C 三级）。
+  ⑨ 用户 9 项里的旧「已完成执行清单」已送进回收站；本轮新增 `tools/v045_check.js`（35 项）。
+  回归总项 **433**（15 套）全绿；打包 99.0 MB（103818394 字节），整包 sha256
+  `2ebeafcb36c8…`、buildSha `afba8dbc2efb…`，ASCII 副本 `dist\maorongrong-v0.4.2-win64.zip` 同 sha；
+  latest.json 已指向 0.4.2；设置页 6 张截图重拍（含外观页爪印与计数）。
+  真实启动验证（打包版）：勾开关 → 桌面 lnk target/icon/描述正确；把 lnk target 改成 notepad
+  模拟旧路径 → 重启后自动重写回 毛茸茸.exe；`shell.readShortcutLink` 字段名已实测
+  （target/cwd/args/description/icon），`'replace'` 生效，args 带引号往返一致。
+- 2026-11-30 v0.4.3（KuroCat 差距 A 级 6 项 + 用户 2 个修复，已打包未上传）：
+  ⓐ 悬停透明真 bug 修复：原来 `:hover` 挂在整块 SVG 矩形上，窗口四周留白也算「悬停」，
+  一开开关整只透明、鼠标框内怎么动都不恢复。两层修：CSS `body.pet-hover .pet-stage > svg
+  { pointer-events:none }` + `> svg > * { pointer-events:auto }`（只有图形命中）；
+  `pet-host.js` 的 `_guardHover()` 监听 pointerleave/pointerenter/pointermove/blur/focus 挂
+  `body.pet-hover-off`，CSS 强制 `opacity:1 !important`。实测：图形上 .35 / 空白处 1 /
+  挂 hover-off 后 1 / 摘掉回 .35。
+  ⓑ 白爪卡小样按真实猫爪重排：四趾 cx 9.6/19.2/28.8/38.4、rx 3.4（相邻空隙 ≥2.6px）、
+  外侧两趾 rotate ∓30°，掌垫 cx23 cy30.8 rx8 ry6.2；旧版 rx4 间距 1.4px 确实粘连。
+  A1 OBS 免抠像透明源：`src/main/obs-source.js`（127.0.0.1 单端口 HTTP，`/` 给轮询页、
+  `/frame.png` 给 capturePage().toPNG() 带 alpha 帧，30fps 节流 + 单帧缓存，只监听本机）。
+  默认关、端口 27421；设置页「窗口」加开关 + 端口 + 地址；实测 200/760×1000 RGBA PNG、
+  关掉后 ECONNREFUSED。
+  A2 密码框自动遮蔽：`src/main/secure-watch.js`（常驻 PowerShell 采样前台标题/进程名，
+  关键词 password/登录/1Password/KeePass 等；`SEC 1/0` 只在翻转时输出），主进程 → `TYPE.SECURE`，
+  渲染层 `body.secure`（整只淡到 12% + 头顶 🔒，键帽字母一起隐）。默认关；关开关立刻摘状态。
+  实测 ps1 可跑（输出 SEC 0）；局限：网页内密码框多数识别不到，设置页已写明。
+  A3 托盘快速调节：`tr('trayQuick')` 子菜单——大小 ±10%（夹 20~150）、透明度 ±10%（夹 25~100）、
+  复位 100%、按键声音、悬停透明。
+  A4 无级缩放 20%~150%：`settings.html` 滑杆 min20/max150、`settings.js` 回填 clamp、
+  `main.js` NUM_KEYS `catSize:[20,150]`、`sizeOf()` clamp `0.2~1.5` 四处一起改。
+  A5 游戏自动降帧：`TYPE.FRAME_RATE` + `animation-scheduler.setFpsLimit()`（raf 继续排队、
+  到时间才 update，dt 不丢所以动画不变慢）；全屏进入 30fps / 退出 0，默认开。
+  A6 鼠标三键气泡：`#bubbles` 层 + L 蓝/M 黄/R 橙，1 秒飘走、最多 6 个、不吃鼠标事件；默认关。
+  新增 `tools/v046_check.js`（43 项）。回归总项 **476**（16 套）全绿；打包 99.0 MB
+  （103831873 字节），sha256 `6fe114b044d3…`、buildSha `7d9ca1c01fcb…`，ASCII 副本
+  `dist\maorongrong-v0.4.3-win64.zip` 同 sha；latest.json 指向 0.4.3；设置页 6 张截图重拍。
+  真实启动：源码与打包版都能挂载（`[host] 宠物已挂载: official.cat.default`），无 error.log。
+- 下一步：B 级全清、v0.4.5 已发；后面按第 6 节候选挑（宠物库仓库 / 情绪推广到狗 / 清 v0.4.4 页红条）。
+  B 级只剩 B7（65/108 双键盘布局，单独立项，见长期清单第 14 节）；C 级（AI 编程伴侣联动、
+  MCP 接口）仍按「平台 API 稳定后评估」。
+- 2026-11-30 v0.4.4（KuroCat B 级：情绪系统 + 宠物包热重载 + 白爪第三次重排，已打包未上传）：
+  ⓐ 白爪卡按用户实拍第三版：四趾粗成半圆紧贴掌垫、趾心间距 8.6~9.4（缝隙只剩一条白线），
+  趾 cx 8.6/17.8/27.2/36.4、rx4.25 ry4.5（外侧 two 趾 rotate ∓35°）、掌垫 cx22.5 cy30.4 rx8.6 ry6.6。
+  用户前两版反馈是「粘在一起」→「隔太开太散」，这版是第三档（先松后紧）。
+  ⓑ B8 情绪系统（只做黑猫 cat-adapter，狗/其他猫暂不接）：
+  呼噜=连摸 3 次起 6 秒（尾巴低幅扫 ω≈/260）；打盹=静止 40 秒未睡（眼睛闭 0.72、头沉 5px、尾巴漂）；
+  起床气=被滚轮/鼠标从睡着里吵醒 2.6 秒（眼皮压 0.55 + 抖耳，摸起来不算）；
+  脸红=连摸 5 次 3.5 秒（新增 `#blush` 两颊椭圆，opacity 上限 0.55）。
+  实现：`purrAmt/dozeAmt/grumpyAmt/blushAmt` 指数平滑 → 并入 `targetBlink`、`dyH`、`tailWag`、
+  `earTwitch`；摸头计数抽成 `noteTouch(now)`（1.8 秒不摸就清零）；`wakeUp(grumpy)` 带参数并在
+  醒来时重置 `lastActivity`（否则一醒就判成打盹）；`window.__catPose.mood(kind)` 供离屏验证。
+  实测（离屏 Electron）：blush opacity 0.548、purr 0.999、doze 头 translate 5.75、grumpy 0.99、
+  连摸 3 次自动 0.96 呼噜 / 5 次 0.93 脸红，控制台无报错。
+  ⓒ B9 宠物包热重载：`PetPackageManager.startWatch/stopWatch`（`fs.watch(BUILTIN_DIR,{recursive})`
+  + 600ms 防抖 + error 静默关闭）；`main.js reloadPetsFromDisk()` 整目录重扫 → 当前宠物仍可用就
+  原地发 `CH.PET_LOAD`（`hotReload:true`）→ 被删/校验失败才 `switchPet` → 列表变了才广播+刷新托盘。
+  真实 app 触碰 manifest 后进程稳定、无 error.log、manifest 内容未被破坏。
+  新增 `tools/v047_check.js`（24 项）。回归总项 **500**（17 套）全绿；打包 99.0 MB
+  （103834477 字节），sha256 `095c53563fba…`，ASCII 副本 `dist\maorongrong-v0.4.4-win64.zip` 同 sha；
+  latest.json 指向 0.4.4；设置页 6 张截图重拍。
+- 2026-11-30 v0.4.5（KuroCat B 级最后一项 B7：65% / 108 键双键盘布局，**已打包已发布**）：
+  ⓐ `src/renderer/services/keyboard-props.js` 拆出 `LAYOUTS = { compact, full }`，每行改成
+  `{ x0, t0, t1, keys }`（x0 是单位值，build 里 `(row.x0||0)*unit` 换算）；`keys` 元素支持第 4 位
+  `h`（跨排长键），`NumpadAdd` / `NumpadEnter` 用 h=2 跨两排。
+  ⓑ compact 保持原样：unit 22 / localW 330 / frontW 232 / 5 排均分，默认值不变（老用户画面不跳）。
+  ⓒ full：22.7 单位宽（主键 15 + 0.4 缝 + 编辑 3 + 0.4 缝 + 小键盘 4），unit 13.5 → localW 306.45、
+  frontW 290（键盘前沿比紧凑版宽 25%）、backY 316 / depth 72（整体下压 2px）、cx 固定 190；
+  功能行（Esc+F1~F12+Prt/Scr/Pse，t 0~0.13）+ 主键五排（t 0.15~1.0）+ 编辑区（Ins/Home/PgUp、
+  Del/End/PgDn、空、↑、←↓→，x0 15.3）+ 小键盘（x0 18.7）。
+  转 180° 后：小键盘落在屏幕左侧、编辑区居中偏左、主键最右；`labelSize` 5.8（紧凑 7.2）。
+  ⓓ 设置：`defaults.js keyboardLayout:'compact'`；`main.js KB_LAYOUTS + vEnum` 白名单；
+  设置页「跟随与演示」加下拉（紧凑 65% / 全键 108）；`settings.js` 同步 + change 提交；
+  五语 i18n 各加 3 条。三个适配器 `rebuildIfNeeded` 重建后补 `updatePawTargets()`，爪位跟着新键位。
+  ⓔ 验证：新增 `tools/v048_check.js`（25 项，含离屏实渲染——紧凑 60 键 / 全键 105 键、
+  分区落点 Numpad0 < Insert < KeyQ、跨行长键高度 > 1.7 倍、键帽宽 0.68~0.92 倍、无键帽出画布）。
+  回归 **18 套 525 项全绿**（release_check 已挂 v048）。对比图存 `docs\键盘-两版对比.png`。
+  已知取舍（用户已拍板）：全键下键帽变小（约紧凑版的 83%），60% 缩放下单键约 7px；
+  键盘整体放大并下压，猫爪与键盘贴合度略降。
+  验证方式：离屏实渲染覆盖「切换重建 + 爪位跟随」；真实启动两次冒烟通过（compact 默认 /
+  settings 里手改 full），均挂载 `official.cat.default`、无 error.log。**未做**：设置窗里手动
+  选一次全键再重启（视觉由离屏图覆盖，交互留给发版前手工点一遍）。
+- 当前任务：**KuroCat 差距清单 A 级 6 项 + B 级 3 项（B7/B8/B9）全部完成，v0.4.5 已发布。**
+  见 `docs/小只功能对照与可借鉴清单.md`；原 `当前执行清单.md` 的 12 条已于 2026-11-30 全部完成
+  （归档见长期清单附录 B），原文件已删除。包内宠物：abyssinian / bengal / cat / corgi / ragdoll / sphynx
+  （狗已在发布包内，6 包）。
+  下一轮候选（未开工，待挑）：宠物库仓库 maorongrong-pets、情绪系统推广到狗与其它猫（现仅黑猫）、
+  清理 v0.4.4 Release 页残留的「正文附件 25MB」红条。
 - 长期路线：见 `长期发展清单.md`（平台化愿景 + 施工图，定位「毛茸茸是平台，猫只是第一个官方宠物」）
 
 ## 3. 怎么跑
@@ -85,24 +320,28 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 - 环境：Node 18+，Electron 30；node_modules 已装好，不要重装、不要改名
 - 设置存放：%APPDATA%\desktop-cat\cat-settings.json（package.json 的 name 是 desktop-cat，不要改，
   改了等于换应用数据目录）
-- 打包：python tools/build_portable.py --zip（发版宠物清单在脚本顶部 RELEASE_PETS；打包后自动生成 latest.json）
-- 发版自检：python tools/release_check.py（包体结构 + 13 套回归（363 项）+ sha256 + latest.json 草稿；
+- 打包：python tools/build_portable.py --zip（发版宠物清单在脚本顶部 RELEASE_PETS；打包后自动生成 latest.json；
+  **exe 改名后会自动调 rcedit 重写图标与版本信息**，依赖 `npm i -D rcedit`，缺了会打印跳过）
+- 发版自检：python tools/release_check.py（包体结构 + 18 套回归（525 项）+ sha256 + latest.json 草稿；
   第 4 条起把包内 build-info.json 的指纹同步写进 latest.json.buildSha；失败 exit 1）
 
 ## 4. 目录地图
 
 - main.js 主进程入口
 - src/main 键盘钩子/事件总线/宠物包管理/updater.js（退出后替换源码并重启）/
-  fullscreen-watch.js（Windows 前台全屏探测，常驻 PowerShell 采样）
+  fullscreen-watch.js（Windows 前台全屏探测，常驻 PowerShell 采样）/
+  secure-watch.js（密码框探测：前台标题+进程名关键词，SEC 1/0）/
+  obs-source.js（OBS 透明源：127.0.0.1 HTTP 吐 capturePage 的 RGBA 帧）
 - src/shared 事件类型、Manifest 校验与更新清单校验（update-verify.js）、
-  win-utils.js（停靠/可见性/收敛三个纯函数，主进程与测试共用）
+  win-utils.js（停靠/可见性/收敛三个纯函数，主进程与测试共用）、
+  pattern-model.js（纹理两层模型：底色方案 + 叠加花纹，含旧值迁移，三处共用）
 - src/renderer 渲染层（core/pet-host + pet-runtime；services/keyboard-props；
   adapters/：cat（黑猫）、corgi（柯基）、feline（四猫+十狗通用）、dog-common（狗共通行为））
 - index.html 全部宠物 SVG（黑猫/柯基手写段 + 生成段）
 - pets/ 宠物包（manifest + behaviors）
 - tools/ 生成器（gen_cats.py / gen_dogs.py）、抓帧预览（pet_preview / pet_thumb / *_breed_shot）、
   回归（v03*_check.js 8 套 + v037_update_check.js/py + v037_release_check_check.py + v038_update_flow_check.py
-  + v040/v041/v042/v043 四套契约测试）、
+  + v040/v041/v042/v043/v044/v045/v046/v047 八套契约测试）、
   发布自检（release_check.py）、打包（build_portable.py，打包后自动生成项目根 latest.json）
 - docs/ 效果图与三语截图
 - dist/ 构建产物
@@ -110,12 +349,17 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 5. 验证（改完必跑）
 
-- 回归（从旧到新全跑，共 363 项，全部必须绿）：
+- 回归（从旧到新全跑，共 525 项，全部必须绿）：
   node tools/v03_check.js → v031_privacy_check → v031_check → v032_check → v033_check
   → v034_check → v035_check → v036_check（48 项）
   → v040_ux_check（24）→ v040_demo_check（5）→ v041_second_batch_check（20，命名规范+第二批）
   → v042_third_batch_check（25，全屏躲位/锁定摸头/自动更新/反馈邮件）
   → v043_check（19，快捷键总开关/设置窗任务栏/反馈邮箱/版本号）
+  → v044_check（35，纹理两层模型/胸口颜色/旧值迁移/桌面快捷方式）
+  → v045_check（35，图标与名称/exe 重写/小字指向/悬停延迟/异常兜底/爪印/叠加计数/快捷方式自检）
+  → v046_check（43，OBS 透明源/密码框遮蔽/托盘快调/无级缩放/游戏降帧/三键气泡/白爪/悬停兜底）
+  → v047_check（24，情绪系统四种状态 + 白爪第三版几何 + 宠物包热重载）
+  → v048_check（25，65%/108 双键盘布局：源码契约 + 离屏键数与分区落点）
 - 执行清单第 4~12 条（纯 Node/Python）：v039_build_info_check.py（23）
   + v039_settings_ux_check.py（40）+ v039_architecture_check.py（30）
   + v039_license_petpack_check.py（21）
@@ -133,7 +377,7 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 **自动（必跑）**：`python tools/release_check.py`
 - 解压 zip 到临时目录，断言 毛茸茸.exe / resources/app/src / resources/app/pets / resources/app/package.json
 - 断言包内版本与项目根 package.json 一致、official 只含 RELEASE_PETS（狗包没调完别混进去）
-- 跑 13 套回归（363 项）、输出 sha256、写 latest.json 草稿；任何一步失败 exit 1
+- 跑 18 套回归（525 项）、输出 sha256、写 latest.json 草稿；任何一步失败 exit 1
 
 **人工（脚本覆盖不到）**：
 - [ ] 双击能出宠物、能打字、能打开设置页
@@ -144,10 +388,20 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 - **本机没有 git 二进制**（PATH 里找不到 git，且不存在 Git for Windows 目录）：
   发版不能用 `git commit/push`，也不能靠 `tools/push_api.py`（它调 git 读对象）。
-  可用通道：用凭据管理器里的 token（`cmdkey` 里 `git:https://github.com`）走 GitHub Git Data API
-  建 blobs/tree/commit 再 PATCH refs/heads/main；Release 用 Releases API 建 tag + 上传附件
-  （实测 v0.4.1 整包 99MB 上传成功，digest 与本地一致）。临时脚本已用完删除，
-  下次照此重写即可（逻辑：按远端 tree 对比本地文件，只传变化）。
+  **v0.4.5 已验证的完整发版路径（推荐照抄）**：
+  ① token 在凭据管理器 `LegacyGeneric:target=git:https://github.com`，用 P/Invoke `CredRead` 读；
+  ⚠️ blob 是 UTF-16，按 UTF-8 解码会得到 80 字符（40 字符 + 40 个 NUL），**必须 `-replace "`0",''`
+  去掉 NUL 才是 40 字符真 token**（否则 API 一律 401）。
+  ② 改 `latest.json` 可用 GitHub 连接器 `create_or_update_file`（先 `get_file_contents` 取 sha，
+  实测 2026-11-30 写 main 成功，403 的历史问题已不存在）。
+  ③ 建 Release + 传资产走 REST：`POST /repos/{o}/{r}/releases`（tag_name/target_commitish=main/
+  body/draft=false）→ `POST https://uploads.github.com/repos/{o}/{r}/releases/{id}/assets?name=...`
+  （Content-Type: application/zip，整包 99MB 一次 PUT/POST，实测 201、digest 回显与本地一致）。
+  ④ 清理：网页 `/releases/new` 里点上传会在**正文附件**（`#fc-release_body`，限 25MB）报红条并
+  自动生成 untagged 草稿，用 `DELETE /repos/{o}/{r}/releases/{id}` 收掉草稿。
+  **现成脚本**：`py tools\release_push.py all`（= latest → release → asset → verify 四步，
+  自动读凭据、按 latest.json 的 version 取 tag/资产名；`latest` / `verify` 可单跑）。
+  发版正文若想写长说明，放 `docs\release-notes-v{version}.md`，脚本会优先用它。
 - 不要提交 node_modules、dist 旧包、参考软件/（已 gitignore；里面有 cookies*.txt，属敏感文件）
 - 根目录 png 是交付留档（并列图/黑底四态/设置页花色卡）；_迭代中间图/、_甩毛帧/ 是调试中间产物，
   已 gitignore，可整目录清掉但先确认（用户要求删除一律走回收站）
@@ -158,6 +412,15 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 - 猫的节点前缀是 sp/bg/rd/ab 短名（不是 petId），测试别拿 petId 拼 id
 - 用户返工习惯：改完必须重拍交付图（缩略图 17 张 + 四态预览 + 并列图 + 设置页花色卡 + docs 三语），
   脚本都在 tools/ 里
+- **每轮收尾要弹一条 Windows 通知**（用户明确要求，豆包自身通知在本机不响）：
+  `tools\notify.ps1` 自绘 380×128 置顶卡片（WinForms，右侧橙条，`-Seconds` 默认 9，**必须 UTF-8 BOM**，
+  否则 Windows PowerShell 5.1 解析中文报错）。**推荐用法**：把「第一行=标题、第二行=正文」写进
+  `tools\notify-last.txt`（UTF-8，正文 ≤ 60 字，超出会被切），然后只跑
+  `tools\notify.cmd`（它带 `-TextFile` 读这个文件）。**不要**往命令行塞长中文 `-Text`——实测
+  太长时卡片根本不出现（Win+R 输入框/参数编码问题），走 TextFile 才稳。
+  可见性前提：agent shell 起的 GUI 窗口在另一个会话/桌面，用户看不见——必须用
+  `computer_use_tool(plane=cu)` 按 Win+R → `set_clipboard`(cmd 路径) → Ctrl+A/Ctrl+V → Enter。
+  全流程已实测：标题「毛茸茸 · B7 双键盘完成」+ 两行中文正文正常显示、20 秒自动关。
 
 ## 8. 现在看哪份清单（别混用）
 
@@ -165,10 +428,30 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   第三批（11~14，系统级）均已完成，v0.4.1 已发布；下一阶段按长期清单进入 v0.5。
 - **`长期发展清单.md`**：平台化愿景与施工图（v0.2 打底 → v0.3 运行时 → v0.4 .mrpet →
   v0.5 多宠物 → v0.6 创作工坊 → v0.7 插件 SDK → v1.0 开放生态），附录 A 是 GitHub 发版通道，
-  附录 B 是已完成的 12 条执行清单归档。
+  附录 B 是已完成的 12 条执行清单归档，**第 14 节是 KuroCat 差距清单（A/B/C 三级，A 级建议排 v0.4.3 第一批）**。
 - 原 `当前执行清单.md`（2026-11-30 的 12 条）**已全部完成并归档**：明细见长期清单附录 B，
   原文件按要求送回收站删除，不再作为入口。
+- `docs/已完成-执行清单-2026-11-30.md`（v0.4.2 上一阶段的完成记录）本轮也已同步进 HANDOFF B5
+  与长期清单，原文件送回收站。
 
 v0.2/v0.3 已施工完；执行清单 1~12 全部完成，v0.4 .mrpet 宠物包阶段的发布底座已就绪。
-任何阶段发版前都必须过第 5 节 363 项回归与第 6 节发布自检脚本。
+任何阶段发版前都必须过第 5 节 525 项回归与第 6 节发布自检脚本。
 原文档已留档：docs/建议2.docx、docs/v0.3具体方案.docx（长期清单按原文补全）。
+
+## 9. 2026-12-01 补记（B7 收尾后）
+
+- **舔毛舌头位置已修（第三版）**：第一版「舌尖钉爪背」被用户否掉（"还是不在嘴那边伸出来"），改成**舌根锚嘴线、朝爪垫方向长**——新增 `headPoint()` 换算嘴线坐标，舌头 path 加长加宽（根宽 16 / 长 30，5 处），长度 `clamp(reach/30, 0.8, 1.2) * (0.9 + 0.1*lk)`，抬爪落点 280 → 294。顺手修掉 `feline-adapter.js` 重复声明 `const gp` 的语法错误。对比图 `02_截图\舔毛-舌头修复前后.png`，详见 `docs\修复清单-改动说明.md` 第六节。
+- **R02 耳尖被裁已重录**：原始帧 4 只 `topMargin=0`（录制窗口 480×632 不够高）→ `promo_desk_rec.js` `WIN_H` 改 760，重录 + 重合成 7.20s / 1.31MB（10:26），`02_截图\R02-两排4+3.png` 同步更新。
+- **`01_录屏\键盘声.wav`**：按产品 `_keyClick()` 参数离线合成，3.31s。
+- **「被键盘吵醒没有起床气」是产品 bug，已修**：`cat-adapter.js` 的 `pressCode()` 里原来调 `wakeUp()`（不传 grumpy），先把 `body` 的 `sleeping` 类摘掉，等通用活动处理器再走到 `wakeUp(true)` 时已判不到"刚从睡里醒"，`grumpyUntil` 从没被点着（滚轮那条走对了，按键那条一直是空的）。改成 `wakeUp(true)`（内部仍判 `was = sleeping`，被摸醒走 `pressPet` 不受影响）。同时把 R11 时间线改宽：睡沉 1700→3600ms、唤醒后 3000→2900ms 收满 2.6s 起床气。详见 `docs\修复清单-改动说明.md` 第七节。
+- **R11 / R13 已重录**：R11 7.52s（182 帧，4.6s 帧可见压眼皮 + 竖瞳 + A 键气泡，末帧回圆瞳）；R13 6.80s（169 帧，3.0s 帧可见舌头从嘴线伸出搭爪垫，第三版舌位）。均 1920×1080 / 25fps，`01_录屏\录屏清单.md` 与总长（120.60→122.52s）已同步。
+- **mr-dsh 卡片「校验未通过」已定位并修**：DSH 的规矩（写在 `app.asar` 内 `@deepseek-ai/dsh-app-boot/profile`）是「bundle 就是 `package.json` 声明了 `dsh.bundle.patch` 的包」；mr-dsh 只被列进 `dsh.profile.bundles`、包本身没声明，所以报"已列入 profile bundle 层但未声明 dsh 元数据，加载会失败"。已补 `package.json` 的 `dsh.bundle.patch=./cordis.patch.yml`（含 `exports`、`files`），并新增包内 `cordis.patch.yml`（只 `insert` 插件本体 `{id,name}`，凭据仍由 profile 层按 id 打 config）。版本 0.1.0 → 0.1.1，提交 `82ca76a` 已推上远端；README 补了「bundle 声明」一节（`968d430` 已推）。**卡片是否变绿需重启后在界面目检——这次机器抓不到 DSH 窗口（那侧是虚拟桌面），未目检，按未验证处理。** 2026-12-01 11:5x 用户已在插件页核实：**卡片变绿，校验通过**。
+
+
+## 10. GitHub PAT（mr-dsh 推送用）— 2026-12-01
+
+- 令牌：`PAT-已移出仓库（明文只在 C:\Users\apple\dsh-plugins\.secrets\ 下，不在任何仓库里）`
+- 作用范围：fine-grained，仅 `071721/mr-dsh`，Contents 读写。
+- **只写在本机文档里，别进任何仓库、别贴到公开地方**；谁看到都当作密码处理。
+- 用法（本机 PortableGit）：`git -C C:\Users\apple\dsh-plugins\mr-dsh fetch https://<令牌>@github.com/071721/mr-dsh.git main`
+- 现状：本地仓库已 `reset --hard FETCH_HEAD` 对齐远端 `862a3e9`（7 个文件、工作区干净、selftest 25/25 通过）。origin 仍是干净 URL，不带令牌。

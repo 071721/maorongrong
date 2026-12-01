@@ -1,3 +1,8 @@
+// EPIPE 防护：输出管道被关掉（cmd 重定向窗口、日志查看器退出、CI 抓完就断）时，
+// console.log 会抛 EPIPE 并把 Electron 主进程的「A JavaScript error」弹窗顶出来。
+// 这些脚本只在开发机上跑，直接吞掉写失败，测试结果以退出码和日志为准。
+process.stdout.on('error', () => {});
+process.stderr.on('error', () => {});
 /* v0.5 小只清单第二批（6-10）+ 命名规范方案 A 静态契约测试。
    用法：electron tools/v041_second_batch_check.js  */
 const { app } = require('electron');

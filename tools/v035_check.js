@@ -1,3 +1,8 @@
+// EPIPE 防护：输出管道被关掉（cmd 重定向窗口、日志查看器退出、CI 抓完就断）时，
+// console.log 会抛 EPIPE 并把 Electron 主进程的「A JavaScript error」弹窗顶出来。
+// 这些脚本只在开发机上跑，直接吞掉写失败，测试结果以退出码和日志为准。
+process.stdout.on('error', () => {});
+process.stderr.on('error', () => {});
 /* v0.3.5 回归（离屏）：十只新狗狗 + 设置页物种化
    1) 十个包 manifest 过校验、KNOWN_ADAPTERS 登记、缩略图存在
    2) 画布节点契约齐全（feline-adapter 按前缀取节点）

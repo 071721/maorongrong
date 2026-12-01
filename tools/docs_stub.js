@@ -17,8 +17,8 @@ const PET_NAMES = {
 
 const DEFAULTS = {
   fur: '#1c1c1c', iris: '#c9d97d', irisR: '#c9d97d', oddEyes: false, furName: '黑猫',
-  pattern: 'solid', fur2: '', fur3: '', earColor: '', earInner: '#d8a3ae',
-  tailColor: '', pawColor: '', pupilColor: '', pupilColorR: '', furCustoms: [],
+  pattern: 'solid', marks: [], fur2: '', fur3: '', earColor: '', earInner: '#d8a3ae',
+  tailColor: '', pawColor: '', chestColor: '', pupilColor: '', pupilColorR: '', furCustoms: [],
   armEdge: 1, armEdgeColor: '',
   glintShow: true, glintX: -100, glintY: -45, glintSize: 100,
   opacity: 100, scale: 'normal', catSize: 100, sleepMin: 5, whiteEdge: true,
@@ -30,9 +30,11 @@ const DEFAULTS = {
   lock: false, lockPet: false, fsDodge: true, hotkeys: true, green: false, privacy: false,
   showTypedLetter: true, privacyBadge: true,
   lightweight: false, lang: LANG, uiAccent: '#5ec8a6',
-  privacyShortcut: 'Control+Alt+P', typingStats: false, alwaysOnTop: true, autoLaunch: false,
+  privacyShortcut: 'Control+Alt+P', typingStats: false, alwaysOnTop: true, autoLaunch: false, desktopShortcut: false,
   autoUpdate: false, lastSeenVersion: '',
-  followRange: 100, keySound: false, keyVolume: 60, hoverFade: false, earFold: 'off'
+  followRange: 100, keySound: false, keyVolume: 60, hoverFade: false, earFold: 'off',
+  // v0.4.3 A 级
+  clickBubble: false, gameLowFps: true, autoBlind: false, obsSource: false, obsPort: 27421
 };
 
 const names = PET_NAMES[LANG] || PET_NAMES['zh-CN'];

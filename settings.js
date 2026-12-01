@@ -6,28 +6,43 @@
   };
   // 毛色预设：名字走语言包（同下标），这里只存颜色
   const FURS = [
-    { fur: '#1c1c1c', fur2: '#3a3a3a', pattern: 'solid', iris: '#c9d97d' },
-    { fur: '#1c1c1c', fur2: '#3a3a3a', pattern: 'paws', pawColor: '#f7f6f2', iris: '#e8c04a' },
-    { fur: '#e8913f', fur2: '#d0801f', pattern: 'tabby', armEdgeColor: '#6e3d17', iris: '#6f8f3f' },
-    { fur: '#8d7b62', fur2: '#6f5d47', pattern: 'tabby', armEdgeColor: '#6e3d17', iris: '#8fbf5a' },
-    { fur: '#f6f3ea', fur2: '#e09a4d', fur3: '#2b2825', pattern: 'calico', tailColor: '#2b2825', armEdgeColor: '#b08a5e', iris: '#d8a93a' },
-    { fur: '#f4f1e8', fur2: '#dcd9cf', pattern: 'solid', armEdgeColor: '#b08a5e', iris: '#6fa8dc' },
-    { fur: '#6f7a88', fur2: '#5d6875', pattern: 'solid', armEdgeColor: '#3c4249', iris: '#e8b93a' },
-    { fur: '#7b8794', fur2: '#647080', pattern: 'bicolor', pawColor: '#f6f4ee', armEdgeColor: '#3c4249', iris: '#e8b93a' },
-    { fur: '#e8913f', fur2: '#d0801f', pattern: 'tabbyWhite', pawColor: '#f8f6ef', armEdgeColor: '#6e3d17', iris: '#6f8f3f' },
-    { fur: '#ecd9b0', fur2: '#d8bd8c', pattern: 'tabby', armEdgeColor: '#b08a5e', iris: '#a8752c' },
-    { fur: '#d0d3d1', fur2: '#d0d3d1', pattern: 'solid', armEdgeColor: '#3c4249', iris: '#3f7f4f' },
-    { fur: '#efe3cf', fur2: '#4a3a30', pattern: 'point', earColor: '#4a3a30', tailColor: '#4a3a30', pawColor: '#4a3a30', iris: '#6fa8dc' },
-    { fur: '#f3e2c8', fur2: '#e0b98c', pattern: 'point', earColor: '#c97a42', tailColor: '#c97a42', pawColor: '#e8a878', iris: '#5f92c9' },
-    { fur: '#aeb4b0', fur2: '#5c665f', fur3: '#8f968f', pattern: 'mainecoon', pawColor: '#f2f1ea', armEdgeColor: '#3c4249', iris: '#8a9a4b' }
+    { fur: '#1c1c1c', fur2: '#3a3a3a', pattern: 'solid', marks: [], iris: '#c9d97d' },
+    { fur: '#1c1c1c', fur2: '#3a3a3a', pattern: 'solid', marks: ['paws'], pawColor: '#f7f6f2', iris: '#e8c04a' },
+    { fur: '#e8913f', fur2: '#d0801f', pattern: 'solid', marks: ['tabby'], armEdgeColor: '#6e3d17', iris: '#6f8f3f' },
+    { fur: '#8d7b62', fur2: '#6f5d47', pattern: 'solid', marks: ['tabby'], armEdgeColor: '#6e3d17', iris: '#8fbf5a' },
+    { fur: '#f6f3ea', fur2: '#e09a4d', fur3: '#2b2825', pattern: 'calico', marks: [], tailColor: '#2b2825', armEdgeColor: '#b08a5e', iris: '#d8a93a' },
+    { fur: '#f4f1e8', fur2: '#dcd9cf', pattern: 'solid', marks: [], armEdgeColor: '#b08a5e', iris: '#6fa8dc' },
+    { fur: '#6f7a88', fur2: '#5d6875', pattern: 'solid', marks: [], armEdgeColor: '#3c4249', iris: '#e8b93a' },
+    { fur: '#7b8794', fur2: '#647080', pattern: 'solid', marks: ['paws', 'chest'], pawColor: '#f6f4ee', armEdgeColor: '#3c4249', iris: '#e8b93a' },
+    { fur: '#e8913f', fur2: '#d0801f', pattern: 'solid', marks: ['tabby', 'paws', 'chest'], pawColor: '#f8f6ef', armEdgeColor: '#6e3d17', iris: '#6f8f3f' },
+    { fur: '#ecd9b0', fur2: '#d8bd8c', pattern: 'solid', marks: ['tabby'], armEdgeColor: '#b08a5e', iris: '#a8752c' },
+    { fur: '#d0d3d1', fur2: '#d0d3d1', pattern: 'solid', marks: [], armEdgeColor: '#3c4249', iris: '#3f7f4f' },
+    { fur: '#efe3cf', fur2: '#4a3a30', pattern: 'point', marks: [], earColor: '#4a3a30', tailColor: '#4a3a30', pawColor: '#4a3a30', iris: '#6fa8dc' },
+    { fur: '#f3e2c8', fur2: '#e0b98c', pattern: 'point', marks: [], earColor: '#c97a42', tailColor: '#c97a42', pawColor: '#e8a878', iris: '#5f92c9' },
+    { fur: '#aeb4b0', fur2: '#5c665f', fur3: '#8f968f', pattern: 'mainecoon', marks: [], pawColor: '#f2f1ea', armEdgeColor: '#3c4249', iris: '#8a9a4b' }
   ];
   // 一套毛色的所有字段（套预设时统一清掉没写的项）
-  const COLS = ['fur', 'fur2', 'fur3', 'earColor', 'earInner', 'tailColor', 'pawColor', 'iris', 'irisR', 'pupilColor', 'pupilColorR', 'pattern', 'armEdge', 'armEdgeColor'];
+  const COLS = ['fur', 'fur2', 'fur3', 'earColor', 'earInner', 'tailColor', 'pawColor', 'chestColor',
+    'iris', 'irisR', 'pupilColor', 'pupilColorR', 'pattern', 'marks', 'armEdge', 'armEdgeColor'];
   const DEFAULTS = {
     kbColor: '#33363a', kbHiColor: '#f2a851', mouseColor: '#f4f0e1', mouseHiColor: '#f0a35a',
     iris: '#c9d97d', irisR: '#c9d97d', uiAccent: '#5ec8a6'
   };
   let s = {};
+  const PM = window.MRPatterns || {
+    normalize: (p, m) => ({ pattern: p || 'solid', marks: Array.isArray(m) ? m : [] }),
+    cleanMarks: (m) => (Array.isArray(m) ? m : []),
+    BACKGROUNDS: ['solid', 'calico', 'point', 'mainecoon'],
+    MARKS: ['paws', 'tabby', 'chest']
+  };
+  // 纹理解析（老单值也能算）
+  const patOf = (src) => PM.normalize(src.pattern, src.marks);
+  const marksOf = (src) => patOf(src).marks;
+  const samePattern = (a, b) => {
+    const A = patOf(a || {}), B = patOf(b || {});
+    if (A.pattern !== B.pattern) return false;
+    return A.marks.slice().sort().join('|') === B.marks.slice().sort().join('|');
+  };
 
   // ================= 界面主题色 =================
   function hex2rgb(h) {
@@ -162,7 +177,7 @@
     if (resolveLang() !== appliedLang) applyLang();
     $('opacity').value = s.opacity;
     $('opacity-val').textContent = s.opacity + '%';
-    const cs = Math.max(60, Math.min(160, Number(s.catSize != null ? s.catSize : 100)));
+    const cs = Math.max(20, Math.min(150, Number(s.catSize != null ? s.catSize : 100)));
     $('catSize').value = cs;
     $('catSize-val').textContent = cs + '%';
     $('sleepMin').value = String(s.sleepMin);
@@ -179,11 +194,11 @@
     glintLabel();
     applyTheme(s.uiAccent || DEFAULTS.uiAccent);
     const idx = FURS.findIndex((f) => String(f.fur).toLowerCase() === String(s.fur).toLowerCase()
-      && (f.pattern || 'solid') === (s.pattern || 'solid'));
+      && samePattern(f, s));
     // 命不中预设时，再看是不是自己存的某一套，让它显示存档名而不是「自定义…」
     const cIdx = idx < 0 ? (s.furCustoms || []).findIndex((c) =>
       String(c.fur || '').toLowerCase() === String(s.fur || '').toLowerCase()
-      && (c.pattern || 'solid') === (s.pattern || 'solid')
+      && samePattern(c, s)
       && String(c.fur2 || '') === String(s.fur2 || '')) : -1;
     furCustom.style.display = 'none';
     // 当前选的是品种（b:）时别用颜色预设覆盖它；狗物种下没有这些预设
@@ -194,18 +209,35 @@
       else if (cIdx >= 0 && [...furSel.options].some((o) => o.value === 'c' + cIdx)) furSel.value = 'c' + cIdx;
       else furSel.value = 'custom';
     }
-    $('pattern').value = s.pattern || 'solid';
-    if ($('pattern').selectedIndex < 0) $('pattern').value = 'solid';
+    renderPatternUI();
     $('furMain').value = s.fur || '#1c1c1c';
     $('earColor').value = s.earColor || s.fur || '#1c1c1c';
     $('earInner').value = s.earInner || '#d8a3ae';
     $('tailColor').value = s.tailColor || s.fur || '#1c1c1c';
     $('pawColor').value = s.pawColor || s.fur || '#1c1c1c';
+    $('chestColor').value = s.chestColor || s.pawColor || s.fur || '#f7f4ea';
     $('pupil').value = s.pupilColor || '#111111';
     $('pupilR').value = s.pupilColorR || s.pupilColor || '#111111';
     ['whiteEdge','showSettingsHandle','showKeyboard','showMouse','mouseLeft','highlight','holdKey',
-     'gameFollow','showLetters','showMuzzle','oddEyes','lock','lockPet','alwaysOnTop','fsDodge','hotkeys','green','autoLaunch',
-     'autoUpdate','privacy','showTypedLetter','privacyBadge','typingStats','lightweight','activeKeysOnly'].forEach((k) => { $(k).checked = !!s[k]; });
+     'gameFollow','showLetters','showMuzzle','oddEyes','lock','lockPet','alwaysOnTop','fsDodge','hotkeys','green','autoLaunch','desktopShortcut',
+     'autoUpdate','privacy','showTypedLetter','privacyBadge','typingStats','lightweight','activeKeysOnly',
+     // v0.4.3 A 级
+     'clickBubble','gameLowFps','autoBlind','obsSource','controlEnabled'].forEach((k) => { $(k).checked = !!s[k]; });
+    // v0.4.3 A1：OBS 端口行只在开启时显示，地址跟着端口走
+    $('obsPortRow').style.display = s.obsSource ? '' : 'none';
+    const op = Math.max(1024, Math.min(65535, Number(s.obsPort != null ? s.obsPort : 27421)));
+    $('obsPort').value = op;
+    $('obsUrl').textContent = 'http://127.0.0.1:' + op + '/';
+    // v0.5 C11：本地控制面（端口 + 令牌 + 验证地址）
+    $('controlRow').style.display = s.controlEnabled ? '' : 'none';
+    const cp = Math.max(1024, Math.min(65535, Number(s.controlPort != null ? s.controlPort : 27422)));
+    $('controlPort').value = cp;
+    const tk = s.controlToken || '';
+    $('controlToken').textContent = tk || '--------';
+    $('controlProbe').style.display = s.controlEnabled && tk ? '' : 'none';
+    $('controlProbe').textContent = s.controlEnabled && tk
+      ? 'GET http://127.0.0.1:' + cp + '/v1/ping?token=' + tk + '   ← 浏览器打开能看到 ok:true 就通了'
+      : '';
     ['kbColor','kbHiColor','mouseColor','mouseHiColor'].forEach((k) => { $(k).value = s[k]; });
     $('privacyShortcut').value = s.privacyShortcut || 'Control+Alt+P';
     $('gameHint').style.display = s.gameFollow ? 'block' : 'none';
@@ -220,6 +252,8 @@
     $('keyVolume').value = kv;
     $('keyVolume-val').textContent = kv + '%';
     $('earFold').value = s.earFold || 'off';
+    // v0.4.5 B7：键盘布局
+    $('keyboardLayout').value = s.keyboardLayout === 'full' ? 'full' : 'compact';
     $('hoverFade').checked = !!s.hoverFade;
     $('activeKeysRows').style.display = s.activeKeysOnly ? '' : 'none';
     renderActiveKeys();
@@ -235,7 +269,51 @@
   }
   ['whiteEdge','showSettingsHandle','showKeyboard','showMouse','mouseLeft','highlight','holdKey',
    'gameFollow','showLetters','showMuzzle','oddEyes','lock','lockPet','alwaysOnTop','fsDodge','hotkeys','autoLaunch',
-   'autoUpdate','privacy','showTypedLetter','privacyBadge','typingStats','lightweight','hoverFade'].forEach(bindChk);
+   'autoUpdate','privacy','showTypedLetter','privacyBadge','typingStats','lightweight','hoverFade',
+   // v0.4.3 A 级：鼠标气泡 / 游戏降帧 / 密码框遮蔽
+   'clickBubble','gameLowFps','autoBlind'].forEach(bindChk);
+  // v0.4.3 A1：OBS 透明源开关 + 端口
+  $('obsSource').addEventListener('change', (e) => {
+    const on = e.target.checked;
+    push({ obsSource: on });
+    $('obsPortRow').style.display = on ? '' : 'none';
+  });
+  $('obsPort').addEventListener('change', (e) => {
+    const v = Math.max(1024, Math.min(65535, Number(e.target.value) || 27421));
+    e.target.value = v;
+    $('obsUrl').textContent = 'http://127.0.0.1:' + v + '/';
+    push({ obsPort: v });
+  });
+  $('obsPort').addEventListener('input', (e) => {
+    const v = Math.max(1024, Math.min(65535, Number(e.target.value) || 27421));
+    $('obsUrl').textContent = 'http://127.0.0.1:' + v + '/';
+  });
+  // v0.5 C11：本地控制面开关 / 端口 / 令牌复制
+  $('controlEnabled').addEventListener('change', (e) => {
+    const on = e.target.checked;
+    push({ controlEnabled: on });
+    $('controlRow').style.display = on ? '' : 'none';
+    // 打开时主进程会换新令牌并广播，syncUI 会跟着刷新
+  });
+  $('controlPort').addEventListener('change', (e) => {
+    const v = Math.max(1024, Math.min(65535, Number(e.target.value) || 27422));
+    e.target.value = v;
+    push({ controlPort: v });
+  });
+  $('copyToken').addEventListener('click', () => {
+    const tk = s.controlToken || $('controlToken').textContent || '';
+    if (!tk || tk === '--------') { toast(T('controlTokenEmpty')); return; }
+    const ok = () => toast(T('controlTokenCopied'));
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(tk).then(ok).catch(ok);
+    } else ok();
+  });
+  // 桌面快捷方式（v0.4.2）：主进程负责建/删 lnk，失败会回滚开关并回一条结果
+  $('desktopShortcut').addEventListener('change', (e) => push({ desktopShortcut: e.target.checked }));
+  if (window.cat.onDesktopShortcutResult) window.cat.onDesktopShortcutResult((res) => {
+    if (res && !res.ok) { toast(T('desktopShortcutFail')); syncUI(); }
+    else if (res && res.ok) toast(T(res.on ? 'desktopShortcutOn' : 'desktopShortcutOff'));
+  });
   // 绿幕联动：开绿幕时强制关掉键帽字母，避免直播时露出输入内容（小只 1.1.5 同款修复）
   $('green').addEventListener('change', (e) => {
     const on = e.target.checked;
@@ -360,6 +438,8 @@
     window.cat.applySettings({ keyVolume: v });
   });
   $('earFold').addEventListener('change', (e) => push({ earFold: e.target.value }));
+  // v0.4.5 B7：键盘布局切换（compact 65% / full 108）
+  $('keyboardLayout').addEventListener('change', (e) => push({ keyboardLayout: e.target.value }));
   // ---------- 宠物切换：猫 / 狗两张物种卡 + 该物种下的花色 ----------
   // 主进程是唯一权威：这里只发请求，等 pet:active 广播回来再更新界面。
   // 无毛猫、豹猫、布偶猫、阿比西尼亚猫都是「猫咪」这个物种下的花色，
@@ -559,7 +639,9 @@
       fur2: p.fur2 || '', fur3: p.fur3 || '',
       earColor: '', earInner: '', tailColor: '',
       pawColor: p.pawColor || '',
+      chestColor: '',
       pattern: 'mainecoon',
+      marks: [],
       iris: p.iris || DEFAULTS.iris,
       irisR: p.iris || DEFAULTS.iris,
       pupilColor: '', pupilColorR: '',
@@ -638,12 +720,14 @@
 
   // 套一整套毛色（预设或自定义存档）
   function applyFurSet(p, name) {
+    const pat = patOf(p);
     const set = {
       fur: p.fur || '#1c1c1c',
       fur2: p.fur2 || '', fur3: p.fur3 || '',
       earColor: p.earColor || '', earInner: p.earInner || '',
       tailColor: p.tailColor || '', pawColor: p.pawColor || '',
-      pattern: p.pattern || 'solid',
+      chestColor: p.chestColor || '',
+      pattern: pat.pattern, marks: pat.marks,
       iris: p.iris || DEFAULTS.iris,
       irisR: p.irisR || p.iris || DEFAULTS.iris,
       pupilColor: p.pupilColor || '', pupilColorR: p.pupilColorR || '',
@@ -683,7 +767,56 @@
       }
     });
   });
-  $('pattern').addEventListener('change', (e) => push({ pattern: e.target.value, furName: T('custom') }));
+  $('chestColor').addEventListener('input', (e) => push({ chestColor: e.target.value, furName: T('custom') }));
+
+  // ---------- 纹理卡片（v0.4.2：底色单选 + 花纹叠加） ----------
+  function renderPatternUI() {
+    const p = s.pattern || 'solid';
+    const marks = marksOf(s);
+    const st = document.documentElement.style;
+    const fur = s.fur || '#1c1c1c';
+    // 纯色卡小样跟随当前毛色（其余花纹卡用固定示意色，见 settings.html）
+    st.setProperty('--ui-fur', fur);
+    const bg = $('bgGrid'), mk = $('markGrid');
+    if (bg) bg.querySelectorAll('[data-bg]').forEach((b) => b.classList.toggle('on', b.dataset.bg === p));
+    if (mk) mk.querySelectorAll('[data-mark]').forEach((b) => {
+      b.classList.toggle('on', marks.indexOf(b.dataset.mark) >= 0);
+      // 三花 / 重点色是整体配色，不叠虎斑（自动置灰防误点）
+      b.disabled = (p === 'calico' || p === 'point') && b.dataset.mark === 'tabby';
+    });
+    const chestRow = $('chestColorRow');
+    if (chestRow) chestRow.style.display = (p === 'mainecoon' || marks.indexOf('chest') >= 0) ? '' : 'none';
+    // 「已叠 N 项」计数 + 空着时把清空按钮收起来
+    const cnt = $('markCount');
+    if (cnt) cnt.textContent = T('patternCount').replace('{n}', String(marks.length));
+    const clr = $('markClear');
+    if (clr) clr.style.display = marks.length ? '' : 'none';
+  }
+  const bgGrid = $('bgGrid'), markGrid = $('markGrid');
+  if (bgGrid) bgGrid.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bg]');
+    if (!b) return;
+    const next = PM.normalize(b.dataset.bg, s.marks);
+    push({ pattern: next.pattern, marks: next.marks, furName: T('custom') });
+    syncUI();
+  });
+  if (markGrid) markGrid.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mark]');
+    if (!b || b.disabled) return;
+    const cur = marksOf(s).slice();
+    const i = cur.indexOf(b.dataset.mark);
+    if (i >= 0) cur.splice(i, 1); else cur.push(b.dataset.mark);
+    const next = PM.normalize(s.pattern, cur);
+    push({ marks: next.marks, furName: T('custom') });
+    syncUI();
+  });
+  // 一键清空叠加花纹（底色方案不动）
+  const clearMarks = $('markClear');
+  if (clearMarks) clearMarks.addEventListener('click', () => {
+    if (!marksOf(s).length) return;
+    push({ marks: [], furName: T('custom') });
+    syncUI();
+  });
 
   // 保存成我的毛色
   $('furSave').addEventListener('click', () => {

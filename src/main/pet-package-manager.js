@@ -147,6 +147,44 @@ class PetPackageManager {
     }
     return null;
   }
+
+  // ================= B9：宠物包热重载（v0.4.4） =================
+  // 改完 pets/official/<id>/manifest.json 或 behaviors 后不用退出应用：
+  // 监听整个 pets 目录（递归），600ms 防抖后回调；回调里由 main.js 重新 scan() 并原地重载。
+  // fs.watch 在 Windows 上对深层文件变化偶尔会漏事件，所以回调侧仍以「整目录重扫」为准，
+  // 不依赖事件里的文件名。watcher 出错就静默关掉，不影响正常使用。
+  startWatch(onChange) {
+    if (this._watch) return true;
+    if (typeof onChange !== 'function') return false;
+    this._onChange = onChange;
+    try {
+      this._watch = fs.watch(BUILTIN_DIR, { recursive: true }, () => {
+        if (this._timer) clearTimeout(this._timer);
+        this._timer = setTimeout(() => {
+          this._timer = null;
+          try { this._onChange(); } catch (e) { console.warn('[pets] 热重载回调失败:', e); }
+        }, 600);
+      });
+      this._watch.on('error', (e) => {
+        console.warn('[pets] 目录监听失效，热重载已关闭:', e && e.message);
+        this.stopWatch();
+      });
+      return true;
+    } catch (e) {
+      console.warn('[pets] 无法监听宠物目录，热重载已关闭:', e && e.message);
+      this._watch = null;
+      return false;
+    }
+  }
+
+  stopWatch() {
+    if (this._timer) { clearTimeout(this._timer); this._timer = null; }
+    if (this._watch) {
+      try { this._watch.close(); } catch (_) { /* 已关闭 */ }
+      this._watch = null;
+    }
+    this._onChange = null;
+  }
 }
 
 module.exports = { PetPackageManager };

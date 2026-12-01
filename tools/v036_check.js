@@ -1,3 +1,8 @@
+// EPIPE 防护：输出管道被关掉（cmd 重定向窗口、日志查看器退出、CI 抓完就断）时，
+// console.log 会抛 EPIPE 并把 Electron 主进程的「A JavaScript error」弹窗顶出来。
+// 这些脚本只在开发机上跑，直接吞掉写失败，测试结果以退出码和日志为准。
+process.stdout.on('error', () => {});
+process.stderr.on('error', () => {});
 /* v0.3.6b 回归：生效按键（activeKeysOnly/activeKeys）+ 黑猫式手臂 + 大头比例 + 豆豆眉。
    用法: electron tools/v036_check.js
    主进程部分直接调 InputManager 处理函数（不开全局钩子），静态部分读文件断言。 */
@@ -51,8 +56,16 @@ app.whenReady().then(async () => {
 
   settings.activeKeys = [];
   settings.activeKeysOnly = true;
+  const beforeA7 = events.length;
   h.down({ keycode: 30 });
-  check('A7: 列表为空 + 开关打开 = 全部键不上报', events.length === 3, `events=${events.length}`);
+  // v0.6（修复清单 P1-2）：白名单一改，之前已经广播出去的 s 必须补一条 up（否则宠物按死），
+  // 但新按下的 a 一条都不许出现。
+  const added = events.slice(beforeA7);
+  const a7last = added[added.length - 1] || {};
+  check('A7: 列表清空后新键不上报，已按下的 s 被配对松开',
+    added.length === 1 && a7last.payload && a7last.payload.name === 's'
+    && a7last.payload.state === 'up',
+    `added=${JSON.stringify(added)}`);
 
   // ============ 静态：设置链路 ============
   const mainjs = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8');
@@ -81,8 +94,10 @@ app.whenReady().then(async () => {
   check('B6: 五种语言都有生效按键文案', langs === 5, `found=${langs}`);
 
   const imjs = fs.readFileSync(path.join(ROOT, 'src/main/input-manager.js'), 'utf8');
-  check('B7: input-manager 在源头过滤（down/up 都检查）',
-    /inActive\(name\)/.test(imjs) && imjs.split('if (!inActive(name)) return').length >= 3);
+  // v0.6（P1-2）：down 走白名单源头过滤，up 改成「只松真的广播过 down 的键」
+  check('B7: input-manager 在源头过滤（down 查白名单、up 查已广播集合）',
+    /inActive\(name\)/.test(imjs) && /downKeys\.has\(name\)/.test(imjs)
+    && /downButtons\.has/.test(imjs) && /flushPressed/.test(imjs));
 
   // ============ 静态：SVG 新画法 ============
   const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

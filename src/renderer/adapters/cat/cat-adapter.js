@@ -277,7 +277,7 @@
         const dxi = k.x - kp.KB.cx;
         const ti = Math.min(1, Math.abs(dxi) / (kp.KB.frontW * 0.46));
         headYawTarget = Math.sign(dxi) * Math.pow(ti, 0.62);
-        wakeUp();
+        wakeUp(true);        // 睡着时被按键吵醒 = 起床气（被摸醒不算，摸头走 pressPet）
         scheduleSleep();
         if (settings.showTypedLetter) showTyped(k);
         // 关掉"长按一直按着"时，2 秒后松爪（高亮仍然保留）
@@ -317,6 +317,9 @@
       // 整只猫绕着屁股底下这个点侧转，底下的坐垫不会跑
       const TORSO_PIVOT = { x: 340, y: 556 };
       const torso = { rot: 0, sx: 1, tx: 0 };
+      // applyHead 每帧算完把「头这一帧自己的位移/旋转/缩放」留在这里，
+      // 舌头要用它把嘴的位置算出来（舌头不在 head-rig 里，得自己跟头走）
+      const headXf = { dx: 0, dy: 0, rot: 0, sx: 1 };
       // 把局部坐标点按当前侧转变换算一遍（肩膀要跟着身体走，爪子才仍然按在键上）
       function torsoPoint(p) {
         const x0 = (p.x - TORSO_PIVOT.x) * torso.sx;
@@ -328,6 +331,18 @@
         };
       }
       const blink = { L: 0, R: 0 };
+      // 头部局部坐标 → 画面坐标：先按 head-rig 的位移/旋转/缩放走一遍，再叠躯干侧转。
+      // 舌头锚在嘴上，必须用这个，否则低头时会和头脱开。
+      function headPoint(p) {
+        const cx = HEAD_CENTER.x, cy = HEAD_CENTER.y;
+        const r = headXf.rot * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+        const x0 = (p.x - cx) * headXf.sx * 0.97, y0 = p.y - cy;
+        return torsoPoint({
+          x: x0 * c - y0 * s + cx + headXf.dx * 0.88,
+          y: x0 * s + y0 * c + cy + headXf.dy * 1.15
+        });
+      }
+      const MOUTH = { x: 340, y: 250 };              // 嘴线（吻部椭圆 240±27 的下沿）
       let headTilt = 0, headTiltTarget = 0;
       let headYaw = 0, headYawTarget = 0;            // -1 左 / +1 右
       let earTwitch = 0, tailWag = 0, nuzzlePhase = 0, shakeUntil = 0;
@@ -335,13 +350,24 @@
       let pupilRound = 0, pupilRoundT = 0;
       let blinkUntil = 0;
       let sleepAmt = 0;                              // 0..1 睡着（头歪下去、身子松下来）
+      // ---- B8 情绪（v0.4.4）：呼噜 / 打盹 / 起床气 / 脸红 ----
+      // 全是「响应式」的短时情绪，不写设置、不影响其它状态：
+      //   呼噜：连续被摸 3 次起，6 秒，尾巴轻扫 + 眼睛眯一点
+      //   打盹：超过 40 秒没被碰，眼睛半闭、头沉一点（比睡着轻，一动就醒）
+      //   起床气：被键盘/滚轮从睡着里吵醒，2.6 秒，压眼 + 耳朵抖
+      //   脸红：连续被摸 5 次，3.5 秒，两颊粉红（只有猫有腮红图层）
+      let purrAmt = 0, dozeAmt = 0, grumpyAmt = 0, blushAmt = 0;
+      let purrUntil = 0, grumpyUntil = 0, blushUntil = 0;
+      // v0.5 C 级：confirm —— 外部程序喊「等你确认」时抬头盯你，2.6 秒
+      let confirmUntil = 0, confirmAmt = 0;
+      let petTouches = 0, lastTouchAt = 0;
       // ---- 舔毛 ----
       let groomAmt = 0, groomPhase = 0, groomSide = 'L';
       let groomEyesShut = false;                    // 本次舔毛是半睁眼还是纯闭眼（随机）
       let groomStart = -1, groomUntil = 0, nextGroomAt = 0;
       const groomLick = () => groomAmt * Math.max(0, Math.sin(groomPhase));
       // 抬起去舔的那只前爪：抬到下颌前面（猫内部坐标），舌头正好搭在爪背上
-      const GROOM_PAW = { L: { x: 334, y: 280 }, R: { x: 346, y: 280 } };
+      const GROOM_PAW = { L: { x: 334, y: 294 }, R: { x: 346, y: 294 } };
 
       function applyHead() {
         const yaw = headYaw;
@@ -360,9 +386,12 @@
         // ---- 头在身体之上再转一点（像真的扭头看键） ----
         const breathe = sleepT * Math.sin(performance.now() / 2100) * 1.5;
         const groomTilt = groomT * (groomSide === 'L' ? -9 : 9);
-        const rot = (headTilt + yaw * 14 - sleepT * 15 + groomTilt - lick * 3).toFixed(2);
+        // v0.5：confirm 时头顶微仰（rot 略减）、整体上抬（dyH 负偏移）
+        const rot = (headTilt + yaw * 14 - sleepT * 15 + groomTilt - lick * 3
+          - confirmAmt * 4.5).toFixed(2);
         const dxH = yaw * 16 + groomT * (groomSide === 'L' ? -4 : 4);
-        const dyH = Math.abs(yaw) * 4 + sleepT * (15 + breathe) + groomT * 14 + lick * 4;
+        const dyH = Math.abs(yaw) * 4 + sleepT * (15 + breathe) + groomT * 14 + lick * 4
+          + dozeAmt * 5 - confirmAmt * 10;
         const sx = 1 - Math.abs(yaw) * 0.07;
         const cx = HEAD_CENTER.x, cy = HEAD_CENTER.y;
         const headT = `translate(${dxH.toFixed(2)} ${dyH.toFixed(2)}) translate(${cx} ${cy}) `
@@ -375,6 +404,7 @@
         $('head-rig').setAttribute('transform', torsoT +
           ` translate(${(dxH * 0.88).toFixed(2)} ${(dyH * 1.15).toFixed(2)}) translate(${cx} ${cy}) `
           + `rotate(${rot}) scale(${(sx * 0.97).toFixed(3)} 1) translate(${-cx} ${-cy})`);
+        headXf.dx = dxH; headXf.dy = dyH; headXf.rot = Number(rot); headXf.sx = sx;
       }
       function applyEyes() {
         const rx = 9 + 8 * pupilRound;          // 竖瞳 9x29 -> 圆瞳 17x18
@@ -478,6 +508,15 @@
         const sleeping = body.classList.contains('sleeping');
         sleepAmt += ((sleeping ? 1 : 0) - sleepAmt) * (1 - Math.pow(0.05, dt / 1000));
 
+        // ---- B8 情绪量：各自平滑到 0/1，只在这几帧里用，不改设置 ----
+        purrAmt += ((now < purrUntil ? 1 : 0) - purrAmt) * (1 - Math.pow(0.004, dt / 1000));
+        dozeAmt += (((!sleeping && now - lastActivity > 40000) ? 1 : 0) - dozeAmt)
+          * (1 - Math.pow(0.02, dt / 1000));
+        grumpyAmt += ((now < grumpyUntil ? 1 : 0) - grumpyAmt) * (1 - Math.pow(0.01, dt / 1000));
+        blushAmt += ((now < blushUntil ? 1 : 0) - blushAmt) * (1 - Math.pow(0.01, dt / 1000));
+        // v0.5 confirm：0.18 秒起势、到点后 0.5 秒落下
+        confirmAmt += ((now < confirmUntil ? 1 : 0) - confirmAmt) * (1 - Math.pow(0.01, dt / 1000));
+
         // ---- 舔毛：抬爪 → 舔几下 → 放下 ----
         let groomT = 0;
         if (groomStart >= 0 && now < groomUntil) {
@@ -499,6 +538,7 @@
             hoverPet = true;
             stopGroom();
             earTwitch = 12;
+            noteTouch(now);
             scheduleSleep();
             syncPet();
           }
@@ -561,33 +601,67 @@
 
         pupilX += (pupilTX - pupilX) * k; pupilY += (pupilTY - pupilY) * k;
         earTwitch *= Math.pow(0.06, dt / 1000); tailWag *= Math.pow(0.25, dt / 1000);
+        // B8：呼噜——尾巴慢慢扫，频率低幅度小；打盹——尾巴几乎不动地漂；起床气——耳朵抖
+        if (purrAmt > 0.02) tailWag += Math.sin(now / 260) * 2.4 * purrAmt;
+        if (dozeAmt > 0.02) tailWag += Math.sin(now / 900) * 0.8 * dozeAmt;
+        if (grumpyAmt > 0.02) earTwitch += Math.sin(now / 60) * 1.2 * grumpyAmt;
+        // confirm：耳朵小幅前倾抖动，像在等你说话
+        if (confirmAmt > 0.02) earTwitch += Math.sin(now / 95) * 0.7 * confirmAmt;
 
         const blinking = now < blinkUntil;
         // 被摸的时候舒服地眯上眼（跟随 petAmt 平滑过渡，不和眨眼冲突）
-        const targetBlink = Math.max(sleeping ? 1 : 0, blinking ? 1 : 0, Math.min(1, petAmt * 1.4));
+        const targetBlink = Math.max(
+          sleeping ? 1 : 0,
+          blinking ? 1 : 0,
+          Math.min(1, petAmt * 1.4),
+          dozeAmt * 0.72,            // 打盹：半闭
+          purrAmt * 0.32,            // 呼噜：舒服地眯
+          grumpyAmt * 0.55           // 起床气：压着眼皮瞪人
+        );
         blink.L += (targetBlink - blink.L) * (1 - Math.pow(0.0001, dt / 400));
         blink.R = blink.L;
 
         applyEyes(); applyEarsTail();
-        // 舌头：跟着舔的节奏伸出来又缩回去；锚在抬起的爪子上方，永远搭在爪背上
+        // 舌头：从「嘴」伸出来，往抬起的爪子方向一点点探；根部钉在嘴线上，跟着头一起低头。
         const tongue = $('tongue');
         if (tongue) {
           const lk = groomLick();
           if (lk < 0.02) {
             tongue.setAttribute('opacity', '0');
           } else {
-            const gp = torsoPoint(GROOM_PAW[groomSide]);
+            const gp = torsoPoint(GROOM_PAW[groomSide]);      // 抬起的爪子（画面坐标）
+            const mp = headPoint(MOUTH);                       // 嘴线（跟着头走）
+            const px = mp.x + (gp.x - mp.x) * 0.35;            // 舌尖略偏向爪子那侧，不歪太多
+            // 舌头 path 从 y=0 到 y=30，共 30px；按「嘴到爪背」的实际距离定全长，
+            // 低峰也保留七成长度，保证「从嘴里伸出来」一直看得见；
+            // 舔到 1 时刚好够到爪背。
+            const reach = Math.max(18, gp.y + 4 - mp.y);
+            const full = Math.max(0.80, Math.min(1.20, reach / 30));
+            const sy = full * (0.90 + 0.10 * Math.min(1, lk));
             tongue.setAttribute('opacity', Math.min(1, lk * 3.2).toFixed(3));
             tongue.setAttribute('transform',
-              `translate(${gp.x.toFixed(1)} ${(gp.y - 33).toFixed(1)}) `
-              + `scale(${(0.92 + lk * 0.1).toFixed(3)} ${(0.3 + lk * 0.98).toFixed(3)})`);
+              `translate(${px.toFixed(1)} ${(mp.y - 3).toFixed(1)}) `
+              + `scale(${(0.92 + lk * 0.1).toFixed(3)} ${sy.toFixed(3)})`);
           }
         }
         // 滚轮的时候只有滚轮自己亮一下
         kp.setWheelHi(now < wheelUntil);
+        // B8：脸红——两颊粉红跟着 blushAmt 淡入淡出（只有猫有这个图层，别的宠物跳过）
+        const blush = $('blush');
+        if (blush) blush.setAttribute('opacity', (blushAmt * 0.55).toFixed(3));
       };
 
       // ================= 状态机 =================
+      // B8：每「摸到一次」记一笔——3 次起呼噜、5 次脸红；停手超过 1.8 秒重新计数
+      function noteTouch(now) {
+        if (now - lastTouchAt > 1800) petTouches = 0;
+        petTouches += 1;
+        lastTouchAt = now;
+        if (petTouches >= 3) purrUntil = now + 6000;
+        if (petTouches >= 5) blushUntil = now + 3500;
+        return petTouches;
+      }
+
       let SLEEP_MS = 5 * 60 * 1000;
 
       function goSleep() {
@@ -604,7 +678,8 @@
         if (SLEEP_MS <= 0) return;                  // 0 = 不睡
         T.sleep = setTimeout(goSleep, SLEEP_MS);
       }
-      function wakeUp() {
+      // B8：被键盘/滚轮吵醒会起床气；被主动摸起来（点击/拖动）不会
+      function wakeUp(grumpy) {
         const was = body.classList.contains('sleeping');
         body.classList.remove('sleeping');
         if (was) {
@@ -613,7 +688,9 @@
           T.wake = setTimeout(() => body.classList.remove('wake'), 380);
           shakeUntil = performance.now() + 360;
           headTiltTarget = 0;
+          if (grumpy) grumpyUntil = performance.now() + 2600;
         }
+        lastActivity = performance.now();      // 醒来就算「刚被碰过」，免得立刻又打盹
         scheduleSleep();
       }
       function doBlink() {
@@ -623,7 +700,8 @@
       function scheduleBlink() {
         clearTimeout(T.blink);
         T.blink = setTimeout(() => {
-          if (!body.classList.contains('sleeping')) doBlink();
+          // confirm 时睁着眼盯人，不眨
+          if (!body.classList.contains('sleeping') && confirmAmt <= 0.4) doBlink();
           else scheduleBlink();
         }, 2200 + Math.random() * 3200);
       }
@@ -690,7 +768,7 @@
             break;
           }
           case TYPE.MOUSE_WHEEL: {
-            if (body.classList.contains('sleeping')) wakeUp();
+            if (body.classList.contains('sleeping')) wakeUp(true);
             stopGroom();
             headTiltTarget = (Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 6);
             earTwitch = 16;
@@ -746,7 +824,7 @@
           mouseLocal = v;
           lastActivity = performance.now();
           stopGroom();
-          if (body.classList.contains('sleeping')) wakeUp();
+          if (body.classList.contains('sleeping')) wakeUp(true);
           if (!held.L.size && !held.R.size && !dragging) mouseActiveUntil = performance.now() + 1500;
         } else if (!lastGlobal) { lastGlobal = v; mouseLocal = v; }
         if (settings.lock) {
@@ -802,11 +880,18 @@
       });
 
       // ================= 设置应用 =================
-      // 花纹相关的开关
+      // 花纹相关的开关：v0.4.2 起 pattern 只是底色方案，叠加花纹看 marks 数组
       const PAT = () => settings.pattern || 'solid';
-      const hasWhitePaws = () => ['paws', 'bicolor', 'tabbyWhite', 'mainecoon'].indexOf(PAT()) >= 0;
-      const hasWhiteChest = () => ['bicolor', 'tabbyWhite', 'mainecoon'].indexOf(PAT()) >= 0;
-      const hasTabby = () => ['tabby', 'tabbyWhite', 'mainecoon'].indexOf(PAT()) >= 0;
+      const MARK_ON = (m) => {
+        if (PAT() === 'mainecoon') return true;           // 缅因猫造型自带白爪/白胸/虎斑
+        if (Array.isArray(settings.marks)) return settings.marks.indexOf(m) >= 0;
+        // 还没迁移的老配置：按单值 pattern 折算
+        if (window.MRPatterns) return window.MRPatterns.normalize(PAT(), null).marks.indexOf(m) >= 0;
+        return false;
+      };
+      const hasWhitePaws = () => MARK_ON('paws');
+      const hasWhiteChest = () => MARK_ON('chest');
+      const hasTabby = () => MARK_ON('tabby');
 
       // 缅因猫常量（MC_*）与默认形状（SHAPE_DEFAULT）都在模块作用域：
       // 默认形状只在脚本加载时抓一次，不能在这里从当前 DOM 抓——否则缅因猫
@@ -867,6 +952,8 @@
         root.style.setProperty('--ear-inner', settings.earInner || '#d8a3ae');
         root.style.setProperty('--tail', settings.tailColor || fur);
         root.style.setProperty('--paw', pawBase());
+        // 白胸颜色：没设就跟着爪子色（老配色不受影响）
+        root.style.setProperty('--chest', settings.chestColor || pawBase());
         root.style.setProperty('--arm-edge-opacity', String(settings.armEdge == null ? 1 : settings.armEdge));
         root.style.setProperty('--arm-edge-color', edgeCol() || '#ffffff');
         root.style.setProperty('--pupil', settings.pupilColor || '#111111');
@@ -924,6 +1011,7 @@
         if (kp.needsRebuild(prev)) {
           kp.alignSide();
           kp.build();
+          updatePawTargets();
         }
       }
 
@@ -949,7 +1037,19 @@
         stopGroom, sleep: goSleep, wake: wakeUp,
         // 演示摸头：和真实悬停摸头走同一套 petting 状态
         happy: (on) => { hoverPet = !!on; syncPet(); },
-        state: () => ({ amt: groomAmt, start: groomStart, until: groomUntil, idleMs: performance.now() - lastActivity, can: canGroom() })
+        state: () => ({ amt: groomAmt, start: groomStart, until: groomUntil, idleMs: performance.now() - lastActivity, can: canGroom(), confirmAmt }),
+        // v0.5 C 级：confirm 抬头盯人（外部控制面 / 测试用），2.6 秒自动落
+        confirm: () => { confirmUntil = performance.now() + 2600; earTwitch = 8; },
+        // B8 情绪：给测试与演示用——点火某个情绪，或读当前量
+        mood: (kind) => {
+          const n = performance.now();
+          if (kind === 'purr') purrUntil = n + 6000;
+          if (kind === 'blush') blushUntil = n + 3500;
+          if (kind === 'grumpy') grumpyUntil = n + 2600;
+          if (kind === 'doze') lastActivity = n - 41000;
+          if (kind === 'touch') noteTouch(n);
+          return { purr: purrAmt, doze: dozeAmt, grumpy: grumpyAmt, blush: blushAmt, touches: petTouches };
+        }
       };
     }
 

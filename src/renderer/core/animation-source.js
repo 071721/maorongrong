@@ -10,9 +10,18 @@
      update(dt, now)   -> void      由调度器逐帧驱动
      getState()        -> object    当前状态快照（调试/回归用）
      destroy()         -> void      释放资源
-*/
+
+   v0.6 修复（P2-8）：
+   ① 只松开「本对象真的按下过」的模拟键（_pressed 集合），不再无条件给 8 个键发 up；
+   ② 一次性动画（shake / happy / groom）按真实时长自动出 playing 集合，
+      getState() 不会一直显示「还在播」；
+   ③ destroy() 与 _clearTyping() 幂等，重复调用不会重复发 up。 */
 (function (window) {
   const STATES = ['idle', 'typing', 'sleep', 'happy', 'groom', 'shake'];
+  // 一次性动画的参考时长（毫秒）：到这时间就从 playing 里摘掉，状态自称一致
+  const ONCE_MS = { shake: 900, groom: 1800, happy: 2600 };
+  // 演示打字用到的键位（只用于模拟输入）
+  const DEMO_KEYS = ['a', 's', 'd', 'f', 'j', 'k', 'l', 'space'];
   const root = window || globalThis;
 
   class AnimationSource {
@@ -35,10 +44,19 @@
       this.playing = new Set();
       this.ctx = null;
       this._typingTimers = [];
+      this._pressed = new Set();       // 本对象按下过、还没松开的模拟键
+      this._onceTimers = new Map();    // 一次性动画的结束定时器
     }
     // 演示打字：适配器本来只在真实键盘事件到达时才有反应，这里是同一条入口的
     // 模拟输入（不写设置、不记录按键内容），2 秒后 stop 会把模拟按键松开。
     _sendKey(name, state) {
+      // 只有按下过才发 up：避免给从没按过的键补一条 up 事件
+      if (state === 'up') {
+        if (!this._pressed.has(name)) return;
+        this._pressed.delete(name);
+      } else if (state === 'down') {
+        this._pressed.add(name);
+      }
       if (!this.adapter || typeof this.adapter.handleEvent !== 'function') return;
       const T = (root && root.MRREvents && root.MRREvents.TYPE) || { KEYBOARD_ACTIVITY: 'keyboard.activity' };
       this.adapter.handleEvent({
@@ -49,7 +67,25 @@
     _clearTyping() {
       this._typingTimers.forEach((t) => clearTimeout(t));
       this._typingTimers = [];
-      ['a', 's', 'd', 'f', 'j', 'k', 'l', 'space'].forEach((k) => this._sendKey(k, 'up'));
+      for (const k of Array.from(this._pressed)) this._sendKey(k, 'up');
+      this._pressed.clear();
+    }
+    _armOnce(name) {
+      const ms = ONCE_MS[name];
+      if (!ms) return;
+      const old = this._onceTimers.get(name);
+      if (old) clearTimeout(old);
+      const timer = setTimeout(() => {
+        this._onceTimers.delete(name);
+        this.playing.delete(name);       // 播完了就摘掉，不靠外部 stop
+      }, ms);
+      if (timer && typeof timer.unref === 'function') timer.unref();
+      this._onceTimers.set(name, timer);
+    }
+    _disarmOnce(name) {
+      const t = this._onceTimers.get(name);
+      if (t) clearTimeout(t);
+      this._onceTimers.delete(name);
     }
     load(ctx) {
       this.ctx = ctx || null;
@@ -58,6 +94,7 @@
     play(name, opts) {
       if (!STATES.includes(name)) return false;
       this.playing.add(name);
+      this._armOnce(name);
       const p = this.pose || {};
       const o = opts || {};
       switch (name) {
@@ -77,7 +114,7 @@
         case 'typing': {
           // 用适配器自己的键盘入口跑一段短促输入，猫狗都能看到真实打字反应。
           this._clearTyping();
-          ['a', 's', 'd', 'f', 'j', 'k', 'l', 'space'].forEach((key, i) => {
+          DEMO_KEYS.forEach((key, i) => {
             this._typingTimers.push(setTimeout(() => this._sendKey(key, 'down'), i * 170));
             this._typingTimers.push(setTimeout(() => this._sendKey(key, 'up'), i * 170 + 110));
           });
@@ -91,11 +128,14 @@
     stop(name) {
       if (!name || name === 'typing') this._clearTyping();
       if (!name) {
+        this._onceTimers.forEach((t) => clearTimeout(t));
+        this._onceTimers.clear();
         if (this.playing.has('sleep') && this.pose && typeof this.pose.wake === 'function') this.pose.wake();
         if (this.pose && typeof this.pose.happy === 'function') this.pose.happy(false);
         this.playing.clear();
         return true;
       }
+      this._disarmOnce(name);
       if (!this.playing.delete(name)) return false;
       if (name === 'sleep' && this.pose && typeof this.pose.wake === 'function') this.pose.wake();
       if ((name === 'happy' || name === 'groom') && this.pose && typeof this.pose.happy === 'function') {
@@ -108,11 +148,15 @@
     }
     getState() {
       const s = this.pose && typeof this.pose.state === 'function' ? this.pose.state() : {};
-      return Object.assign({}, s, { playing: Array.from(this.playing), sourceType: 'svg-frame-sequence' });
+      return Object.assign({}, s, {
+        playing: Array.from(this.playing),
+        pressed: Array.from(this._pressed),
+        sourceType: 'svg-frame-sequence'
+      });
     }
     destroy() {
       this.stop();
-      this._clearTyping();
+      this._clearTyping();   // 幂等：_pressed 已空，不会重复发 up
       this.adapter = null;
       this.pose = null;
       this.ctx = null;
@@ -125,7 +169,7 @@
     throw new Error('未知 AnimationSource 类型：' + type);
   }
 
-  root.MRRAnimation = { AnimationSource, SvgAdapterSource, createSource, STATES };
+  root.MRRAnimation = { AnimationSource, SvgAdapterSource, createSource, STATES, ONCE_MS, DEMO_KEYS };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = root.MRRAnimation;
   }

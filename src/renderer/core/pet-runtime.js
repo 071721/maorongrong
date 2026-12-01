@@ -45,7 +45,18 @@
         this._setState('ready');
       } catch (e) {
         console.error('[runtime] 宠物装载失败:', e);
-        this._setState('error');
+        // v0.6 修复（P2-1）：initialize 中途失败时主动销毁这只 adapter，
+        // 别把它的定时器/监听器留到下一次切换；Runtime 回到 unloaded，可以直接重装。
+        // （以前只标 error 留着引用，首装失败时没有「上一只宠物」可回滚，会一直拖到下次切换）
+        try {
+          if (this.adapter && typeof this.adapter.destroy === 'function') await this.adapter.destroy();
+        } catch (e2) {
+          console.error('[runtime] 失败清理时 adapter.destroy 又失败:', e2);
+        }
+        this.adapter = null;
+        this.scheduler = null;
+        this.manifest = null;
+        this._setState('unloaded');
         throw e;
       }
     }

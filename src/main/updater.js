@@ -2,12 +2,23 @@
 /* 执行清单第 3 条：应用退出后由独立进程完成更新。
    由 main.js 用 Electron 运行时以 ELECTRON_RUN_AS_NODE=1 拉起，跑的是纯 Node 代码。
    只覆盖 resources/app 下的源码，保留 node_modules 与用户设置（%APPDATA% 不在 app 目录里）。
-   --no-restart 1 仅供回归测试使用，正式更新绝不传。 */
+   --no-restart 1 仅供回归测试使用，正式更新绝不传。
+
+   v0.6 修复（P1-1）：
+   ① 事务化：所有被覆盖的东西先进 .update-tx-<ts>/ 备份，全部成功才删备份，
+      任一步失败就整体回滚（根目录文件 + src/pets/assets 三个目录）；
+      不再出现"先替换成功的目录旧备份已删、后面的目录失败却回不去"。
+   ② waitForExit 的返回值必须检查：旧进程 15 秒没退出就拒绝更新（返回码 2），
+      绝不在旧程序还在跑的时候往上覆盖文件。 */
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
 const BuildInfo = require('../shared/build-info');
+
+const APP_DIRS = ['src', 'pets', 'assets'];
+const TX_PREFIX = '.update-tx-';
+const LEGACY_BAK = '.-update-backup';
 
 function parseArgs(argv) {
   const args = {};
@@ -63,27 +74,103 @@ function copyDir(src, dst, exclude) {
   }
 }
 
+/* 上次更新中途失败/被杀后留下的现场：
+   ① 旧版 updater 的 <dir>.-update-backup（本版不再使用，但要从残留里救回来）；
+   ② 本版的 .update-tx-* 目录（只清理，不回写：目录名带时间戳，恢复不保证正确）。 */
+function recoverStale(appDir) {
+  for (const dir of APP_DIRS) {
+    const live = path.join(appDir, dir);
+    const legacy = path.join(appDir, dir + LEGACY_BAK);
+    if (!fs.existsSync(live) && fs.existsSync(legacy)) {
+      try { fs.renameSync(legacy, live); } catch (_) { /* 留给下次 */ }
+    }
+  }
+  try {
+    for (const name of fs.readdirSync(appDir)) {
+      if (name.startsWith(TX_PREFIX)) {
+        try { fs.rmSync(path.join(appDir, name), { recursive: true, force: true }); } catch (_) {}
+      }
+    }
+  } catch (_) { /* 目录读不了就算了 */ }
+}
+
+function rollback(plan, srcApp, appDir) {
+  const errors = [];
+  // 文件：备份过的拷回，原本不存在的删掉
+  for (const item of plan.files) {
+    const dst = path.join(appDir, item.name);
+    try {
+      if (item.existed) fs.copyFileSync(path.join(plan.bakFiles, item.name), dst);
+      else if (fs.existsSync(dst)) fs.rmSync(dst, { force: true });
+    } catch (e) { errors.push('file ' + item.name + ': ' + (e && e.message || e)); }
+  }
+  // 目录：新的删掉，备份 rename 回原位
+  for (const item of plan.dirs) {
+    const dst = path.join(appDir, item.dir);
+    const bak = path.join(plan.bakDirs, item.dir);
+    try {
+      if (fs.existsSync(dst)) fs.rmSync(dst, { recursive: true, force: true });
+      if (item.existed && fs.existsSync(bak)) fs.renameSync(bak, dst);
+    } catch (e) { errors.push('dir ' + item.dir + ': ' + (e && e.message || e)); }
+  }
+  return errors;
+}
+
+/**
+ * 把 srcApp 覆盖到 appDir（事务化）。
+ * 失败时要么抛出且现场已回滚到更新前，要么抛出且说明回滚本身出错（附 errors）。
+ */
 function applyUpdate(srcApp, appDir) {
   if (!fs.existsSync(path.join(srcApp, 'main.js'))) throw new Error('new package has no main.js');
-  // 根目录文件逐个覆盖（main.js / i18n.js / index.html / package.json …）
-  for (const entry of fs.readdirSync(srcApp, { withFileTypes: true })) {
-    if (!entry.isFile()) continue;
-    fs.copyFileSync(path.join(srcApp, entry.name), path.join(appDir, entry.name));
-  }
-  // 三个应用目录整体替换，避免旧文件残留；node_modules 一律不动。
-  for (const dir of ['src', 'pets', 'assets']) {
-    const fresh = path.join(srcApp, dir);
-    if (!fs.existsSync(fresh)) continue;
-    const old = path.join(appDir, dir);
-    const backup = path.join(appDir, dir + '.-update-backup');
-    if (fs.existsSync(backup)) fs.rmSync(backup, { recursive: true, force: true });
-    if (fs.existsSync(old)) fs.renameSync(old, backup);
-    try {
-      copyDir(fresh, old, new Set(['node_modules']));
-      if (fs.existsSync(backup)) fs.rmSync(backup, { recursive: true, force: true });
-    } catch (e) {
-      if (fs.existsSync(backup) && !fs.existsSync(old)) fs.renameSync(backup, old);
-      throw e;
+  recoverStale(appDir);
+
+  const txRoot = path.join(appDir, TX_PREFIX + Date.now() + '-' + process.pid);
+  const bakFiles = path.join(txRoot, 'files');
+  const bakDirs = path.join(txRoot, 'dirs');
+  fs.mkdirSync(bakFiles, { recursive: true });
+  fs.mkdirSync(bakDirs, { recursive: true });
+
+  const plan = { files: [], dirs: [], bakFiles, bakDirs };
+  let committed = false;
+  try {
+    // 1) 备份根目录文件（逐个覆盖的那批）
+    for (const entry of fs.readdirSync(srcApp, { withFileTypes: true })) {
+      if (!entry.isFile()) continue;
+      const dst = path.join(appDir, entry.name);
+      const existed = fs.existsSync(dst);
+      if (existed) fs.copyFileSync(dst, path.join(bakFiles, entry.name));
+      plan.files.push({ name: entry.name, existed });
+    }
+
+    // 2) 备份三个应用目录（rename 走，快且原子）；node_modules 一律不动
+    for (const dir of APP_DIRS) {
+      if (!fs.existsSync(path.join(srcApp, dir))) continue;
+      const dst = path.join(appDir, dir);
+      const existed = fs.existsSync(dst);
+      if (existed) fs.renameSync(dst, path.join(bakDirs, dir));
+      plan.dirs.push({ dir, existed });
+    }
+
+    // 3) 写新内容（这一步任一处失败，下面 catch 里整体回滚）
+    for (const item of plan.files) {
+      fs.copyFileSync(path.join(srcApp, item.name), path.join(appDir, item.name));
+    }
+    for (const item of plan.dirs) {
+      copyDir(path.join(srcApp, item.dir), path.join(appDir, item.dir), new Set(['node_modules']));
+    }
+    committed = true;
+  } catch (e) {
+    const errs = rollback(plan, srcApp, appDir);
+    if (errs.length) {
+      try { fs.writeFileSync(path.join(appDir, 'update-rollback-errors.log'), errs.join('\n'), 'utf8'); } catch (_) {}
+      const err = new Error((e && e.message || String(e)) + ' | rollback incomplete: ' + errs.join('; '));
+      err.rollbackErrors = errs;
+      throw err;
+    }
+    throw e;
+  } finally {
+    if (committed) {
+      try { fs.rmSync(txRoot, { recursive: true, force: true }); } catch (_) { /* 备份删不掉不影响已提交 */ }
     }
   }
 }
@@ -111,7 +198,13 @@ function main(argv) {
     console.error('updater: bad args zip=' + zip + ' app=' + appDir);
     return 1;
   }
-  if (a.pid) waitForExit(a.pid, 15000);
+  if (a.pid) {
+    if (!waitForExit(a.pid, 15000)) {
+      // 旧进程还在：文件可能被占用，覆盖会装出半个版本，宁可不更新
+      console.error('updater: refused, old process still alive pid=' + a.pid);
+      return 2;
+    }
+  }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mr-update-extract-'));
   try {
     extract(zip, tmp);
@@ -128,7 +221,8 @@ function main(argv) {
     }
     if (a['no-restart'] !== '1') {
       const appRoot = path.resolve(appDir, '..', '..');
-      if (!restart(a.exe, appRoot)) throw new Error('cannot find exe to restart');
+      // 文件已经装好并提交，重启失败不回滚（回滚只会让用户既没有新版也打不开）
+      if (!restart(a.exe, appRoot)) console.error('updater: applied but restart failed (exe not found)');
     }
     console.log('updater: applied');
     return 0;
@@ -140,5 +234,8 @@ function main(argv) {
   }
 }
 
-module.exports = { parseArgs, waitForExit, extract, copyDir, applyUpdate, restart, main };
+module.exports = {
+  parseArgs, waitForExit, extract, copyDir, applyUpdate, restart, main,
+  recoverStale, APP_DIRS, TX_PREFIX
+};
 if (require.main === module) process.exit(main(process.argv.slice(2)));

@@ -26,7 +26,8 @@
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('更新清单格式错误');
 
     const version = typeof raw.version === 'string' ? raw.version.trim() : '';
-    if (!/^\d+(?:\.\d+){1,3}/.test(version)) throw new Error('更新清单缺少合法 version');
+    // 整串必须匹配（P1-3：原来少了结尾锚点，0.4.5abc / 0.4.5-invalid 也能过）
+    if (!/^\d+(?:\.\d+){1,3}$/.test(version)) throw new Error('更新清单缺少合法 version');
 
     const asset = raw.assets && raw.assets.win64;
     if (!asset || typeof asset !== 'object' || Array.isArray(asset)) throw new Error('更新清单缺少 assets.win64');

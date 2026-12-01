@@ -13,8 +13,14 @@ const { TYPE } = require('./src/shared/event-types');
 const Verify = require('./src/shared/update-verify');
 const BuildInfo = require('./src/shared/build-info');
 const MRRDefaults = require('./src/shared/defaults');
+const MRPatterns = require('./src/shared/pattern-model');
 const WinUtils = require('./src/shared/win-utils');
 const { FullscreenWatcher } = require('./src/main/fullscreen-watch');
+// v0.4.3 A 级：密码框自动遮蔽 / OBS 透明源
+const { SecureWatcher } = require('./src/main/secure-watch');
+const { ObsSource } = require('./src/main/obs-source');
+// v0.5 C 级 C11-a：本地控制面（外部程序指挥宠物）
+const { ControlServer, makeToken } = require('./src/main/control-server');
 
 // v0.3 平台服务：输入统一由 InputManager 转成标准事件，宠物由 PetPackageManager 管理
 const eventBus = new MainEventBus();
@@ -30,6 +36,34 @@ const SETTINGS_FILE = path.join(app.getPath('userData'), 'cat-settings.json');
 const TYPECOUNT_FILE = path.join(app.getPath('userData'), 'type-count.json');
 let typeCount = 0;
 let typeCountTimer = null;
+
+// v0.4.2：应用图标统一走 assets/icon.ico（16/32/48/64/128/256 多尺寸、透明底），
+// 窗口、任务栏、桌面快捷方式、托盘提示都用同一张猫；名称固定「毛茸茸」。
+const APP_ICON = path.join(__dirname, 'assets', 'icon.ico');
+// 任务栏/开始菜单按 AUMID 认应用，必须在 app ready 之前设好
+try { app.setAppUserModelId('com.maorongrong.pet'); } catch (_) { /* 非 Windows 忽略 */ }
+
+// v0.4.2：主进程兜底。不注册监听时，任何未捕获异常/未处理的 Promise 拒绝都会让
+// Electron 弹出「A JavaScript error occurred in the main process」原生对话框。
+// 桌宠不需要这种打断：写一份 error.log 到用户数据目录，然后继续跑。
+let ERROR_LOG = '';
+try { ERROR_LOG = path.join(app.getPath('userData'), 'error.log'); } catch (_) { ERROR_LOG = ''; }
+function logFatal(tag, err) {
+  const line = `[${new Date().toISOString()}] ${tag}: ${(err && (err.stack || err.message)) || String(err)}\n`;
+  try {
+    if (ERROR_LOG) {
+      let cur = '';
+      try { cur = fs.readFileSync(ERROR_LOG, 'utf8'); } catch (_) { cur = ''; }
+      if (cur.length > 512 * 1024) cur = cur.slice(-256 * 1024);
+      fs.writeFileSync(ERROR_LOG, cur + line);
+    }
+  } catch (_) { /* 日志写失败也不能再抛 */ }
+  try { process.stderr.write(line); } catch (_) { /* EPIPE 等一律忽略 */ }
+}
+process.on('uncaughtException', (err) => logFatal('uncaughtException', err));
+process.on('unhandledRejection', (r) => logFatal('unhandledRejection', r));
+// 控制台管道断掉（cmd 重定向窗口被关、日志查看器退出）时 Node 会抛 EPIPE，这里直接吞
+try { process.stdout.on('error', () => {}); process.stderr.on('error', () => {}); } catch (_) {}
 
 // 项目主页（关于对话框里「打开 GitHub 仓库」指向这里）
 const REPO_URL = 'https://github.com/071721/maorongrong';
@@ -99,27 +133,70 @@ function loadSettings() {
     settings.scale = settings.mini ? 'small' : 'normal';
   }
   delete settings.mini;
-  try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch (_) { /* ignore */ }
+  // v0.4.2：老的单值纹理（paws / bicolor / tabby / tabbyWhite）折算成「底色方案 + 叠加花纹」，
+  // 只迁移一次，迁移后直接落盘，避免设置页和渲染层各自判断。
+  try {
+    const norm = MRPatterns.normalize(settings.pattern, settings.marks);
+    settings.pattern = norm.pattern;
+    settings.marks = norm.marks;
+  } catch (_) { /* 模型坏了也不影响启动 */ }
+  try { writeSettingsAtomic(settings); } catch (_) { /* ignore */ }
 }
-// 执行清单第 5 条：设置撤销栈（限深 10）。写盘前压当前快照，只在成功后提交。
+// 设置文件原子写：先写 .tmp 再 rename，断电/崩溃最多丢这一次改动，不会把文件截断成半个 JSON。
+function writeSettingsAtomic(obj) {
+  const tmp = SETTINGS_FILE + '.tmp';
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), 'utf8');
+    fs.renameSync(tmp, SETTINGS_FILE);
+  } catch (e) {
+    try { fs.rmSync(tmp, { force: true }); } catch (_) { /* 留给下次覆盖 */ }
+    throw e;
+  }
+}
+// 执行清单第 5 条：设置撤销栈（限深 10）。写盘成功后才压栈。
 const UNDO_DEPTH = 10;
 const undoStack = [];
-function pushUndo() {
-  undoStack.push(JSON.stringify(settings));
+function pushUndoSnapshot(snapshot) {
+  undoStack.push(snapshot);
   if (undoStack.length > UNDO_DEPTH) undoStack.shift();
 }
+function pushUndo() { pushUndoSnapshot(JSON.stringify(settings)); }
+
+/* v0.6 修复（P2-4）：设置保存事务一致性。
+   以前先改内存再 writeFileSync，写盘失败只弹撤销栈，内存却已经是新值 —
+   界面显示已保存、重启又变回去；writeFileSync 写一半崩溃还会把整个设置文件截断。
+   现在顺序是：拼快照 → 写 .tmp → rename 覆盖 → 成功才更新内存并压撤销。
+   返回 true/false；写盘失败时内存与磁盘都还是旧值，调用方可以据此提示。 */
 function saveSettings(data) {
-  pushUndo();
-  settings = { ...settings, ...data };
-  try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); }
-  catch (_) { undoStack.pop(); /* 写盘失败不留下幽灵快照 */ }
+  const patch = data && typeof data === 'object' ? data : {};
+  let snapshot, next;
+  try {
+    snapshot = JSON.stringify(settings);
+    next = { ...settings, ...patch };
+  } catch (e) {
+    return false;
+  }
+  try {
+    writeSettingsAtomic(next);
+  } catch (_) {
+    return false;
+  }
+  pushUndoSnapshot(snapshot);
+  settings = next;
+  return true;
 }
 // 撤销一步：恢复上一个快照、落盘、同步 UI 与运行态。
+// v0.6（P2-4）：先落盘成功再改内存、再出栈；落盘失败时内存与撤销栈都原样，
+// 用户还能再点一次撤销，不会出现「界面变了、磁盘没变、栈也没了」。
 function undoSettings() {
   if (!undoStack.length) return { ok: false, reason: 'empty' };
-  settings = JSON.parse(undoStack.pop());
-  try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); }
+  let prev;
+  try { prev = JSON.parse(undoStack[undoStack.length - 1]); }
+  catch (_) { undoStack.pop(); return { ok: false, reason: 'corrupt' }; }
+  try { writeSettingsAtomic(prev); }
   catch (_) { return { ok: false, reason: 'disk' }; }
+  undoStack.pop();
+  settings = prev;
   broadcast(settings);
   refreshTrayMenu();
   return { ok: true, count: undoStack.length };
@@ -180,7 +257,8 @@ function headroomOf() {
 }
 function sizeOf() {
   // 自定义大小倍率：以标准档 380×500 为基准等比缩放；老档位值作为兼容兜底
-  const z = Math.max(0.6, Math.min(1.6, Number(settings.catSize || 100) / 100));
+  // v0.4.3 A4：无级缩放范围放宽到 20%~150%（原来只有 60%~160%）
+  const z = Math.max(0.2, Math.min(1.5, Number(settings.catSize || 100) / 100));
   const legacy = SIZES[settings.scale] || SIZES.normal;
   const baseW = settings.catSize == null ? legacy.w : 380;
   const baseH = settings.catSize == null ? legacy.h : 500;
@@ -193,18 +271,25 @@ function sizeOf() {
 // ================= IPC 入口白名单 =================
 // 渲染层传来的设置先在这里过一遍：未知字段直接丢弃，类型/范围不符回退，
 // 避免 IPC 入口被塞进任意键值写入设置文件或触发未预期的主进程行为。
-const PATTERNS = ['solid', 'paws', 'bicolor', 'tabby', 'tabbyWhite', 'calico', 'point', 'mainecoon'];
+const PATTERNS = ['solid', 'calico', 'point', 'mainecoon'];
 const LANGS = ['system', 'zh-CN', 'zh-TW', 'ja', 'en', 'ko'];
+// v0.4.5 B7：键盘布局 compact（65%）/ full（108 键）
+const KB_LAYOUTS = ['compact', 'full'];
 const COLOR_KEYS = ['fur', 'fur2', 'fur3', 'earColor', 'earInner', 'tailColor', 'pawColor',
   'iris', 'irisR', 'pupilColor', 'pupilColorR', 'armEdgeColor',
   'kbColor', 'kbHiColor', 'mouseColor', 'mouseHiColor', 'uiAccent'];
 const BOOL_KEYS = ['oddEyes', 'showMuzzle', 'glintShow', 'whiteEdge', 'showSettingsHandle', 'showKeyboard', 'showMouse',
   'mouseLeft', 'highlight', 'holdKey', 'eyeFollow', 'gameFollow', 'showLetters', 'keySound', 'hoverFade',
-  'lock', 'lockPet', 'alwaysOnTop', 'fsDodge', 'hotkeys', 'green', 'autoLaunch', 'autoUpdate', 'privacy', 'showTypedLetter',
-  'privacyBadge', 'typingStats', 'lightweight', 'activeKeysOnly'];
-const NUM_KEYS = { catSize: [60, 160], opacity: [25, 100], glintX: [-100, 100],
+  'lock', 'lockPet', 'alwaysOnTop', 'fsDodge', 'hotkeys', 'green', 'autoLaunch', 'desktopShortcut', 'autoUpdate', 'privacy', 'showTypedLetter',
+  'privacyBadge', 'typingStats', 'lightweight', 'activeKeysOnly',
+  // v0.4.3 A 级：鼠标气泡 / 游戏降帧 / 密码框自动遮蔽 / OBS 透明源
+  'clickBubble', 'gameLowFps', 'autoBlind', 'obsSource',
+  // v0.5 C 级：本地控制面总开关（默认关）
+  'controlEnabled'];
+const NUM_KEYS = { catSize: [20, 150], opacity: [25, 100], glintX: [-100, 100],
   glintY: [-100, 100], glintSize: [30, 200], armEdge: [0, 2],
-  followRange: [0, 200], keyVolume: [0, 100] };
+  followRange: [0, 200], keyVolume: [0, 100], obsPort: [1024, 65535],
+  controlPort: [1024, 65535] };
 
 const vColor = (v) => (v === '' || (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v))) ? v : undefined;
 const vBool = (v) => (typeof v === 'boolean' ? v : undefined);
@@ -217,6 +302,10 @@ const vEnum = (vals) => (v) => (vals.includes(v) ? v : undefined);
 const SETTING_SCHEMA = {
   lang: vEnum(LANGS),
   pattern: vEnum(PATTERNS),
+  keyboardLayout: vEnum(KB_LAYOUTS),
+  // 叠加花纹：白爪 / 虎斑 / 白胸，可多选；非法值丢弃
+  marks: (v) => (Array.isArray(v) ? MRPatterns.cleanMarks(v) : undefined),
+  chestColor: vColor,
   earFold: vEnum(['off', 'left', 'right', 'both']),
   scale: vEnum(['tiny', 'small', 'normal', 'large']),
   sleepMin: vEnum([0, 1, 5, 10, 30]),
@@ -224,6 +313,8 @@ const SETTING_SCHEMA = {
   privacyShortcut: (v) => (typeof v === 'string' && v.length <= 48 ? v : undefined),
   // 关于页已读版本（版本号最多几十字符）
   lastSeenVersion: (v) => (typeof v === 'string' && v.length <= 32 ? v : undefined),
+  // v0.5 控制面 token：新生成的是 32 位 hex（128 位熵）；旧的 8 位 hex 继续兼容，非法值丢弃
+  controlToken: (v) => (typeof v === 'string' && /^[0-9a-f]{8,64}$/i.test(v) ? v.toLowerCase() : undefined),
   // 生效按键列表：最多 16 个短键名（'a' / 'space' / 'arrowup'…）
   activeKeys: (v) => {
     if (!Array.isArray(v)) return undefined;
@@ -245,7 +336,10 @@ const SETTING_SCHEMA = {
       if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
       const out = { name: String(c.name == null ? '' : c.name).slice(0, 40) };
       COLOR_KEYS.forEach((k) => { const cv = vColor(c[k]); if (cv != null) out[k] = cv; });
-      if (PATTERNS.includes(c.pattern)) out.pattern = c.pattern;
+      // 老存档里的单值纹理也折算，别把 bicolor / tabbyWhite 直接丢掉
+      const pn = MRPatterns.normalize(c.pattern, c.marks);
+      out.pattern = pn.pattern;
+      if (pn.marks.length) out.marks = pn.marks;
       const ae = vNum(0, 2)(c.armEdge);
       if (ae != null) out.armEdge = ae;
       return out;
@@ -258,6 +352,11 @@ Object.entries(NUM_KEYS).forEach(([k, [lo, hi]]) => { SETTING_SCHEMA[k] = vNum(l
 
 function sanitizeSettings(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+  // v0.4.2：仍用老单值纹理（paws / tabby / bicolor / tabbyWhite）调用的地方，
+  // 先折算成「底色 + 花纹」，行为与升级前一致，不至于整条设置被当成非法值丢掉。
+  if (typeof data.pattern === 'string' && MRPatterns.LEGACY[data.pattern]) {
+    data = { ...data, pattern: MRPatterns.LEGACY[data.pattern].pattern, marks: MRPatterns.LEGACY[data.pattern].marks.slice() };
+  }
   const out = {};
   for (const [k, check] of Object.entries(SETTING_SCHEMA)) {
     if (k in data) {
@@ -294,6 +393,7 @@ function createWindow() {
     movable: true,
     alwaysOnTop: true,
     skipTaskbar: true,
+    icon: APP_ICON,          // 任务栏 / Alt+Tab 图标（v0.4.2 统一猫头）
     hasShadow: false,
     fullscreenable: false,
     opacity: settings.opacity / 100,
@@ -348,6 +448,7 @@ function createSettingsWindow() {
     alwaysOnTop: true,
     // 设置窗口要留在任务栏：最小化后能从任务栏点回来（宠物主窗口仍然不占任务栏）
     skipTaskbar: false,
+    icon: APP_ICON,          // 任务栏显示猫头，不再是 Electron 默认图标
     // 自绘标题栏也允许拖边缘缩放；给最小尺寸，避免内容区挤成一条线。
     resizable: true, minWidth: 560, minHeight: 460,
     backgroundColor: tintHex(settings.uiAccent, 0.945),
@@ -398,6 +499,12 @@ function broadcast(data) {
 function applySettings(data) {
   const prev = { ...settings };
   settings = { ...settings, ...data };
+  // v0.4.2：合并后再收敛一次纹理，防止拼出「缅因猫 + 白爪」「三花 + 虎斑」这类非法组合
+  try {
+    const pn = MRPatterns.normalize(settings.pattern, settings.marks);
+    settings.pattern = pn.pattern;
+    settings.marks = pn.marks;
+  } catch (_) { /* 模型异常不影响其它设置 */ }
   saveSettings(settings);
 
   if (!win || win.isDestroyed()) return;
@@ -410,14 +517,36 @@ function applySettings(data) {
   win.setAlwaysOnTop(!!settings.alwaysOnTop, settings.alwaysOnTop ? 'screen-saver' : 'normal');
   // 全屏躲位开关
   if (prev.fsDodge !== settings.fsDodge) syncFullscreenWatch();
+  // v0.4.3 A5：游戏降帧——全屏躲位看门狗在跑时，开关变化立刻生效
+  if (prev.gameLowFps !== settings.gameLowFps) syncFrameRate();
+  // v0.4.3 A2：密码框自动遮蔽
+  if (prev.autoBlind !== settings.autoBlind) syncSecureWatch();
+  // v0.4.3 A1：OBS 透明源（开关或端口变化都要重启服务）
+  if (prev.obsSource !== settings.obsSource || prev.obsPort !== settings.obsPort) syncObsSource();
+  // v0.5 C11-a：本地控制面（开关或端口变化重启；关掉立刻销毁监听）
+  if (prev.controlEnabled !== settings.controlEnabled || prev.controlPort !== settings.controlPort) {
+    // 每次「从关到开」换一把新钥匙，旧 token 立刻作废
+    if (settings.controlEnabled && !prev.controlEnabled) {
+      settings = { ...settings, controlToken: '' };
+      saveSettings(settings);
+    }
+    syncControlServer();
+  }
   // 锁定穿透
   if (prev.lock !== settings.lock && settings.lock) win.setIgnoreMouseEvents(true, { forward: true });
   // 开机自启
   if (prev.autoLaunch !== settings.autoLaunch) applyAutoLaunch();
+  // 桌面快捷方式
+  if (prev.desktopShortcut !== settings.desktopShortcut) syncDesktopShortcut(true);
   // 自动检查更新：开/关切换时立刻重排定时器（关掉会清掉 30 秒首发与 6 小时循环）
   if (prev.autoUpdate !== settings.autoUpdate) scheduleAutoUpdate();
   // 隐私快捷键 / 快捷键总开关
   if (prev.hotkeys !== settings.hotkeys || prev.privacyShortcut !== settings.privacyShortcut) syncGlobalShortcuts();
+  // v0.6 P1-2：隐私 / 生效按键变了，先把「已按下但还没抬起」的输入松开，再做别的
+  if (input && (prev.privacy !== settings.privacy || prev.activeKeysOnly !== settings.activeKeysOnly ||
+      String(prev.activeKeys) !== String(settings.activeKeys))) {
+    try { input.flushPressed('privacy-or-keys'); } catch (_) { /* 输入没起来时忽略 */ }
+  }
   broadcast(settings);
   refreshTrayMenu();
   // 品种/语言变了，宠物显示名（猫咪 · 缅因猫）也要跟着变，托盘和设置页一起刷新
@@ -444,6 +573,90 @@ let fsWatch = null;
 let fsDockSaved = null;        // 全屏前的窗口位置，退出后恢复
 let fsWatchdog = null;
 let fsDocking = false;         // 躲位/回位期间的移动不写进 winPos
+let fsFullscreen = false;      // 当前是否处于「有全屏窗口」状态（A5 降帧用）
+
+// ================= A5：游戏自动降帧 =================
+// 全屏（游戏 / 全屏视频）期间宠物没必要跑 60fps，降到 30fps 省 CPU/GPU；
+// 全屏退出立刻恢复。渲染层 AnimationScheduler.setFpsLimit 只跳 update，
+// 时间轴照常推进，所以动画不会变慢。
+function applyFrameRate(fps) {
+  try { eventBus.emit(TYPE.FRAME_RATE, { fps: Number(fps) || 0 }, 'platform'); } catch (_) { /* 无订阅者 */ }
+}
+function syncFrameRate() {
+  applyFrameRate((!!fsFullscreen && !!settings.gameLowFps) ? 30 : 0);
+}
+
+// ================= A2：密码框自动遮蔽 =================
+let secWatch = null;
+function syncSecureWatch() {
+  const want = process.platform === 'win32' && !!settings.autoBlind && !!win;
+  if (want && !secWatch) {
+    secWatch = new SecureWatcher({
+      log: (m) => console.log('[sec]', m),
+      onChange: (on) => {
+        try { eventBus.emit(TYPE.SECURE, { on: !!on }, 'secure-watch'); } catch (_) { /* ignore */ }
+      }
+    });
+    if (!secWatch.start()) secWatch = null;
+  } else if (!want && secWatch) {
+    secWatch.stop();
+    secWatch = null;
+  }
+}
+
+// ================= A1：OBS 透明源 =================
+let obsSource = null;
+function syncObsSource() {
+  if (obsSource) { obsSource.stop(); obsSource = null; }
+  if (!settings.obsSource || !win || win.isDestroyed()) return;
+  const o = new ObsSource({
+    port: Number(settings.obsPort) || 27421,
+    log: (m) => console.log('[obs]', m),
+    capture: async () => {
+      // 窗口隐藏 / 最小化时 capturePage 会拿到空白图，宁可返回 null 让 OBS 保持上一帧
+      if (!win || win.isDestroyed() || !win.isVisible()) return null;
+      const img = await win.webContents.capturePage();
+      return (img && !img.isEmpty()) ? img.toPNG() : null;
+    }
+  });
+  if (o.start()) { obsSource = o; console.log('[obs] serving at', o.url); } else {
+    console.log('[obs] start failed on port', settings.obsPort);
+  }
+}
+
+// ================= v0.5 C11-a：本地控制面 =================
+// 只在本机 127.0.0.1 上开一个很小的 JSON 接口，把外部程序的动作请求
+// 转成标准的 runtime.demo 事件（和设置页「演示一下」走同一条链路）。
+// 默认关闭；开启时若还没有 token 就现场生成一个并落盘。
+let controlServer = null;
+function syncControlServer() {
+  if (controlServer) { controlServer.stop(); controlServer = null; }
+  if (!settings.controlEnabled || !win || win.isDestroyed()) return;
+  if (!settings.controlToken) {
+    settings = { ...settings, controlToken: makeToken() };
+    try { saveSettings(settings); broadcast(settings); } catch (_) { /* 落盘失败不影响本次服务 */ }
+  }
+  const srv = new ControlServer({
+    port: Number(settings.controlPort) || 27422,
+    token: settings.controlToken,
+    log: (m) => console.log('[control]', m),
+    getInfo: () => ({
+      version: (typeof app !== 'undefined' && app.getVersion) ? app.getVersion() : '',
+      pet: (petManager && petManager.activeId) || ''
+    }),
+    onAction: (kind, ms, mode) => applyDemo(kind, ms, mode === 'state' ? 'external-state' : 'external-cmd')
+  });
+  controlServer = srv;
+  // listen() 是异步的：用回调拿到真实结果，别假设同步返回 true 就等于端口起来了
+  const ok = srv.start((err) => {
+    if (err) {
+      console.log('[control] start failed on port', settings.controlPort, '-', srv.lastError || String(err && err.message || err));
+      return;
+    }
+    console.log('[control] listening at', srv.url);
+  });
+  if (!ok) console.log('[control] start failed on port', settings.controlPort);
+}
 
 function workAreas() {
   return screen.getAllDisplays().map((d) => d.workArea);
@@ -451,6 +664,8 @@ function workAreas() {
 
 function dockForFullscreen() {
   if (!win || win.isDestroyed()) return;
+  fsFullscreen = true;
+  syncFrameRate();
   const b = win.getBounds();
   if (!fsDockSaved) fsDockSaved = { x: b.x, y: b.y };
   const area = screen.getDisplayNearestPoint({
@@ -463,6 +678,8 @@ function dockForFullscreen() {
 
 function restoreFromFullscreen() {
   if (!win || win.isDestroyed()) return;
+  fsFullscreen = false;
+  syncFrameRate();
   const saved = fsDockSaved;
   fsDockSaved = null;
   if (saved) {
@@ -514,6 +731,79 @@ function applyAutoLaunch() {  try {
     if (!app.isPackaged) return;     // 开发态不写注册表
     app.setLoginItemSettings({ openAtLogin: !!settings.autoLaunch, path: process.execPath });
   } catch (_) { /* ignore */ }
+}
+
+// 桌面快捷方式（v0.4.2）：勾选即在桌面放「毛茸茸.lnk」，取消就删掉。
+// 打包版指向 毛茸茸.exe；源码运行指向 electron.exe + 项目目录（双击一样能起）。
+// 图标统一用 assets/icon.ico，不再跟着 exe 走（否则打包版永远是 Electron 原子图标）。
+const DESKTOP_LNK = '毛茸茸.lnk';
+const SHORTCUT_DESC = '毛茸茸 · 桌面宠物';
+function desktopLinkPath() {
+  try { return path.join(app.getPath('desktop'), DESKTOP_LNK); } catch (_) { return ''; }
+}
+// 当前版本「应该写成什么」：窗口/快捷方式自检与重写都以此为准
+function expectedShortcut() {
+  return {
+    target: process.execPath,
+    args: app.isPackaged ? '' : '"' + __dirname + '"',
+    cwd: app.isPackaged ? path.dirname(process.execPath) : __dirname,
+    description: SHORTCUT_DESC,
+    icon: APP_ICON,
+    iconIndex: 0,
+    appUserModelId: 'com.maorongrong.pet'
+  };
+}
+// 读回现有 lnk，判断 target/args 是否还指向当前程序（升级换了目录、重装换了 exe 都能查出来）
+function shortcutIsStale(lnk, want) {
+  try {
+    if (!fs.existsSync(lnk)) return true;
+    const cur = shell.readShortcutLink(lnk);
+    const norm = (s) => String(s == null ? '' : s).replace(/"/g, '').trim().toLowerCase();
+    if (norm(cur.target) !== norm(want.target)) return true;
+    if (norm(cur.args) !== norm(want.args)) return true;
+    if (cur.description !== want.description) return true;
+    return false;
+  } catch (_) { return true; }
+}
+function syncDesktopShortcut(notify) {
+  const lnk = desktopLinkPath();
+  let ok = true;
+  let rewritten = false;
+  try {
+    if (settings.desktopShortcut) {
+      if (!lnk) return false;
+      const want = expectedShortcut();
+      const exists = fs.existsSync(lnk);
+      // v0.4.2：不仅「有没有」，还要「指得对不对」——旧版本留下的 lnk 自动改写 target
+      const stale = exists && shortcutIsStale(lnk, want);
+      const op = !exists ? 'create' : (stale ? 'replace' : 'update');
+      rewritten = stale;
+      ok = shell.writeShortcutLink(lnk, op, want) !== false;
+    } else if (lnk && fs.existsSync(lnk)) {
+      fs.unlinkSync(lnk);
+    }
+  } catch (_) { ok = false; }
+  // 建/删失败就回滚开关，别让界面显示勾上了而桌面没有
+  if (!ok && settings.desktopShortcut) {
+    settings.desktopShortcut = false;
+    saveSettings({ desktopShortcut: false });
+    broadcast(settings);
+    refreshTrayMenu();
+  }
+  if (notify && settingsWin && !settingsWin.isDestroyed()) {
+    settingsWin.webContents.send('desktop-shortcut-result', {
+      ok, on: !!settings.desktopShortcut, rewritten: !!rewritten
+    });
+  }
+  return ok;
+}
+// 启动时静默校正：开关没开也要看一眼，发现 lnk 指向别的 exe 就按当前路径重写
+function verifyDesktopShortcutOnBoot() {
+  if (!settings.desktopShortcut) return;
+  const lnk = desktopLinkPath();
+  if (!lnk) return;
+  if (!shortcutIsStale(lnk, expectedShortcut())) return;
+  syncDesktopShortcut(false);
 }
 
 let privacyAcc = null;
@@ -597,6 +887,18 @@ function refreshTrayMenu() {
     { label: tr('traySettings'), click: () => createSettingsWindow() },
     { type: 'separator' },
     { label: tr('trayPet'), submenu: petItems.length ? petItems : [{ label: '—', enabled: false }] },
+    // v0.4.3 A3：不开设置窗也能快速调——大小 ±10%、透明度 ±10%、键声、悬停、复位
+    { label: tr('trayQuick'), submenu: [
+      { label: tr('trayBigger'), click: () => applySettings({ catSize: Math.min(150, (Number(settings.catSize) || 100) + 10) }) },
+      { label: tr('traySmaller'), click: () => applySettings({ catSize: Math.max(20, (Number(settings.catSize) || 100) - 10) }) },
+      { label: tr('traySizeReset'), click: () => applySettings({ catSize: 100 }) },
+      { type: 'separator' },
+      { label: tr('trayMoreSolid'), click: () => applySettings({ opacity: Math.min(100, (Number(settings.opacity) || 100) + 10) }) },
+      { label: tr('trayMoreClear'), click: () => applySettings({ opacity: Math.max(25, (Number(settings.opacity) || 100) - 10) }) },
+      { type: 'separator' },
+      { label: on(settings.keySound, tr('traySound')), click: () => applySettings({ keySound: !settings.keySound }) },
+      { label: on(settings.hoverFade, tr('trayHover')), click: () => applySettings({ hoverFade: !settings.hoverFade }) }
+    ] },
     { type: 'separator' },
     { label: on(settings.privacy, `${tr('trayPrivacy')} (${settings.privacyShortcut})`), click: () => togglePrivacy() },
     { label: on(settings.lock, `${tr('trayLock')} (Ctrl+Alt+L)`), click: () => toggleLock() },
@@ -631,8 +933,31 @@ function broadcastPet(extra) {
   if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send(CH.PET_ACTIVE, info);
   return info;
 }
-function switchPet(id) {
-  if (!petManager) return false;
+// ================= B9：宠物包热重载 =================
+// pets/official 下任何文件变了（manifest / behaviors / 新增或删除宠物包），
+// 重新扫描并：
+//   1. 当前宠物仍然可用 → 原地重载一次（渲染层 mount 会先 destroy 旧适配器，不留姿态）；
+//   2. 当前宠物被删或校验失败 → 走正常 switchPet 换一只（会落盘 + 回报结果）；
+//   3. 列表变化广播给设置窗口与托盘，卡片跟着更新。
+// 整目录重扫而不是按事件文件名增量处理：Windows 的 recursive watch 偶尔漏事件。
+function reloadPetsFromDisk() {
+  if (!petManager) return;
+  const beforeId = petManager.activeId;
+  const beforeCount = petManager.pets.size;
+  petManager.scan();
+  const act = petManager.getActive();
+  const listChanged = petManager.pets.size !== beforeCount || !petManager.pets.has(beforeId);
+  if (act && win && !win.isDestroyed()) {
+    win.webContents.send(CH.PET_LOAD, {
+      id: act.manifest.id, manifest: act.manifest, dir: act.dir, hotReload: true
+    });
+    console.log('[pets] 热重载:', act.manifest.id);
+  }
+  if (!petManager.pets.has(beforeId) && petManager.activeId) switchPet(petManager.activeId);
+  if (listChanged) { broadcastPet({ hotReload: true }); refreshTrayMenu(); }
+}
+
+function switchPet(id) {  if (!petManager) return false;
   const prevId = petManager.activeId;
   const active = petManager.setActive(id, { persist: false });
   if (!active) {
@@ -682,22 +1007,24 @@ function toggleLock() {
 
 // 第 7 条：行为参数「演示一下」。不写设置、不进撤销栈；用标准事件临时跑一次，
 // 2 秒后自动结束。真实输入由渲染层 PetHost 立即打断（见 pet-host.js）。
+// v0.5：ms 可传入（控制面的 state 需要更长的保持时间），默认仍 2 秒。
 let demoTimer = null;
-function applyDemo(kind) {
+function applyDemo(kind, ms, source) {
   if (!win || win.isDestroyed()) return;
+  const hold = Math.max(300, Math.min(30000, Math.round(Number(ms) || 2000)));
   const token = String(Date.now()) + Math.random().toString(36).slice(2, 7);
   const start = TYPE.DEMO;
-  eventBus.emit(start, { kind, token, end: false }, 'settings-demo');
+  eventBus.emit(start, { kind, token, end: false }, source || 'settings-demo');
   if (demoTimer) clearTimeout(demoTimer);
   demoTimer = setTimeout(() => {
     demoTimer = null;
     if (win && !win.isDestroyed()) {
       win.webContents.send(CH.EVENT, {
-        type: TYPE.DEMO, timestamp: Date.now(), source: 'settings-demo',
+        type: TYPE.DEMO, timestamp: Date.now(), source: source || 'settings-demo',
         payload: { kind, token, end: true }
       });
     }
-  }, 2000);
+  }, hold);
 }
 
 // ================= 标准事件转发 =================
@@ -1284,6 +1611,8 @@ app.whenReady().then(() => {
   createWindow();
   createTray();
   registerIpc();
+  // B9：宠物包热重载（改 manifest/behaviors 不用退出应用）
+  petManager.startWatch(reloadPetsFromDisk);
   // 输入统一由 InputManager 管理；键盘钩子启动失败要告诉渲染层
   input = new InputManager({
     eventBus,
@@ -1310,8 +1639,14 @@ app.whenReady().then(() => {
   });
   syncGlobalShortcuts();
   applyAutoLaunch();
+  verifyDesktopShortcutOnBoot();   // 按设置补齐/校正桌面图标（静默）
   syncFullscreenWatch();
   scheduleAutoUpdate();
+  // v0.4.3 A 级：密码框遮蔽（默认关）/ OBS 源（默认关）
+  syncSecureWatch();
+  syncObsSource();
+  // v0.5 C11-a：控制面（默认关，开了才监听 127.0.0.1）
+  syncControlServer();
   if (process.argv.includes('--settings')) createSettingsWindow();   // 调试：直接打开设置
 });
 

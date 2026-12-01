@@ -5,7 +5,11 @@
      FS 1  → 有全屏窗口
      FS 0  → 没有
    主进程按行切换宠物的停靠/回位。PowerShell 退出后自动重启（最多 3 次），
-   失败则静默禁用，不影响其他功能。非 Windows 平台 start() 直接返回 false。 */
+   失败则静默禁用，不影响其他功能。非 Windows 平台 start() 直接返回 false。
+
+   v0.6 修复（P2-3）：spawn error / exit / stop 三条路统一进一个幂等的下线流程
+   （_down 只跑一次）；临时脚本文件名带 pid，stop 时删掉，不再留固定名的 ps1；
+   stop 与自然退出撞车时，靠代次号保证不会重复回调、也不会把新一轮的进程指错。 */
 const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -62,12 +66,14 @@ class FullscreenWatcher {
     this.onEnter = typeof o.onEnter === 'function' ? o.onEnter : () => {};
     this.onExit = typeof o.onExit === 'function' ? o.onExit : () => {};
     this.log = typeof o.log === 'function' ? o.log : () => {};
-    this.scriptPath = path.join(os.tmpdir(), 'maorongrong-fullscreen.ps1');
+    // 文件名带 pid，多个实例/上次异常残留互不覆盖
+    this.scriptPath = path.join(os.tmpdir(), 'maorongrong-fullscreen-' + process.pid + '.ps1');
     this.child = null;
     this.running = false;
     this.restarts = 0;
     this.state = 0;
     this._timer = null;
+    this.gen = 0;          // 每 start/stop 换一代，旧进程的回调自动失效
   }
 
   start() {
@@ -79,21 +85,30 @@ class FullscreenWatcher {
       return false;
     }
     this.running = true;
-    this._spawn();
+    this.restarts = 0;
+    this.state = 0;
+    this.gen += 1;
+    this._spawn(this.gen);
     return true;
   }
 
   stop() {
     this.running = false;
+    this.gen += 1;                     // 让在途回调全部失效
     if (this._timer) { clearTimeout(this._timer); this._timer = null; }
     if (this.child) {
       try { this.child.kill(); } catch (_) { /* 已退出 */ }
       this.child = null;
     }
+    if (this.state === 1) {
+      this.state = 0;
+      try { this.onExit(); } catch (_) { /* 回调失败不影响停止 */ }
+    }
+    try { fs.rmSync(this.scriptPath, { force: true }); } catch (_) { /* 下次覆盖写就行 */ }
   }
 
-  _spawn() {
-    if (!this.running) return;
+  _spawn(gen) {
+    if (!this.running || gen !== this.gen) return;
     let child;
     try {
       child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', this.scriptPath], {
@@ -101,34 +116,50 @@ class FullscreenWatcher {
       });
     } catch (e) {
       this.log('fullscreen: spawn failed ' + (e && e.message || e));
-      this._retry();
+      this._retry(gen);
       return;
     }
     this.child = child;
     let buf = '';
+    let down = false;
+    const onDown = (why) => {
+      if (down) return;                // error 之后还可能有 exit，只认第一次
+      down = true;
+      if (gen !== this.gen) return;    // 已 stop / 已换代：这一代不算数
+      if (this.child === child) this.child = null;
+      this.log('fullscreen: watcher down (' + why + ')');
+      if (this.state === 1) {
+        this.state = 0;
+        try { this.onExit(); } catch (e) { this.log('fullscreen: handler failed ' + (e && e.message || e)); }
+      }
+      this._retry(gen);
+    };
     child.stdout.on('data', (chunk) => {
+      if (gen !== this.gen) return;
       buf += String(chunk);
       const lines = buf.split(/\r?\n/);
       buf = lines.pop() || '';
       lines.forEach((line) => this._line(line));
     });
-    child.on('exit', () => {
-      this.child = null;
-      if (this.state === 1) { this.state = 0; this.onExit(); }
-      this._retry();
+    child.on('error', (e) => {
+      this.log('fullscreen: child error ' + (e && e.message || e));
+      onDown('error');
     });
-    child.on('error', () => { /* exit 事件会兜底 */ });
+    child.on('exit', () => onDown('exit'));
   }
 
-  _retry() {
-    if (!this.running) return;
+  _retry(gen) {
+    if (!this.running || gen !== this.gen) return;
     if (this.restarts >= 3) {
       this.log('fullscreen: watcher gave up after 3 restarts');
       this.running = false;
       return;
     }
     this.restarts += 1;
-    this._timer = setTimeout(() => { this._timer = null; this._spawn(); }, 5000);
+    this._timer = setTimeout(() => {
+      this._timer = null;
+      this._spawn(gen);
+    }, 5000);
   }
 
   _line(line) {

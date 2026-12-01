@@ -301,7 +301,11 @@
         let petAmt = 0, petSide = 0;
         let headHoverSince = 0, headSeenAt = 0, headV = null;
         let earTwitch = 0, tailWag = 0, tailPhase = 0, headTiltTarget = 0, headTilt = 0;
+        // v0.5 C 级：confirm —— 抬头盯你 2.6 秒（外部控制面 / 测试用）
+        let confirmUntil = 0, confirmAmt = 0;
         let headYaw = 0, headYawTarget = 0;
+        // 头这一帧的位移/转角，舌头要用它算嘴的位置（舌头不在 head 组里）
+        const headXf = { dx: 0, dz: 0, rot: 0 };
         let SLEEP_MS = 5 * 60 * 1000;
 
         // ---- 舔毛（v0.4，四只猫，黑猫同款思路）----
@@ -359,6 +363,14 @@
           return { x: x0 * c - y0 * s + RIG_PIVOT.x, y: x0 * s + y0 * c + RIG_PIVOT.y };
         }
         function restOf(side) { return rigPoint(REST[side]); }
+        // 头部局部坐标 → 画面坐标（头部自己的位移/转角 + 整只猫的 tilt）
+        function headPoint(p) {
+          const cx = def.headC.x, cy = def.headC.y;
+          const r = headXf.rot * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+          const x0 = p.x - cx, y0 = p.y - cy;
+          return rigPoint({ x: x0 * c - y0 * s + cx + headXf.dx,
+                            y: x0 * s + y0 * c + cy + headXf.dz });
+        }
         function updatePawTargets() {
           for (const side of ['L', 'R']) {
             const codes = [...held[side]];
@@ -473,6 +485,8 @@
           const breath = sleeping ? Math.sin(now / 2200) * 0.7 : Math.sin(now / 1500) * 1.1;
           sleepAmt += ((sleeping ? 1 : 0) - sleepAmt) * (1 - Math.pow(0.05, dt / 1000));
           petAmt += ((happy ? 1 : 0) - petAmt) * (1 - Math.pow(0.008, dt / 1000));
+          // v0.5 confirm：和睡觉相反，抬头 + 耳朵立起来
+          confirmAmt += ((now < confirmUntil ? 1 : 0) - confirmAmt) * (1 - Math.pow(0.01, dt / 1000));
           if (happy) lastActivity = now;
           if (happy || petAmt > 0.05) tailPhase += dt / 1000 * (happy ? 13 : 5);
 
@@ -524,20 +538,22 @@
           // 头：睡着往下沉、被摸往上抬一点；舔毛时低头看爪子、一点一点的
           const groomTilt = def.groom ? groomAmt * (groomSide === 'L' ? -9 : 9) : 0;
           const groomDip = def.groom ? groomAmt * 14 + lick * 4 : 0;
-          const dz = sleepAmt * 12 - petAmt * 2 + groomDip;
+          const dz = sleepAmt * 12 - petAmt * 2 + groomDip - confirmAmt * 10;
           const dxz = petAmt * (petSide * 4) + headYaw * 10
             + (def.groom ? groomAmt * (groomSide === 'L' ? -4 : 4) : 0);
-          const rot = (headTilt + headYaw * 10 - sleepAmt * 12 + groomTilt - lick * 3).toFixed(2);
+          const rot = (headTilt + headYaw * 10 - sleepAmt * 12 + groomTilt - lick * 3
+            - confirmAmt * 4.5).toFixed(2);
           const cx = def.headC.x, cy = def.headC.y;
           const headEl = $('head');
           if (headEl) {
             headEl.setAttribute('transform',
               `translate(${dxz.toFixed(2)} ${(dz + breath * 0.35).toFixed(2)}) `
               + `translate(${cx} ${cy}) rotate(${rot}) translate(${-cx} ${-cy})`);
+            headXf.dx = dxz; headXf.dz = dz + breath * 0.35; headXf.rot = Number(rot);
           }
 
           // 耳朵：平时抖一下，被摸朝外张开，睡着往后倒，舔毛时放松后倾；折耳（仅猫）
-          const perk = petAmt * 5 + (def.groom ? groomAmt * 5 : 0);
+          const perk = petAmt * 5 + (def.groom ? groomAmt * 5 : 0) + confirmAmt * 3;
           const foldOf = (side) => {
             if (!def.groom) return 1;
             const f = (settings && settings.earFold) || 'off';
@@ -623,11 +639,19 @@
             if (lk < 0.02) {
               tongue.setAttribute('opacity', '0');
             } else {
+              // 舌头从「嘴」伸出来（每条品种的 def.tongueY 就是嘴线），根部跟着头动
               const gp = rigPoint(GROOM_PAW[groomSide]);
+              const mp = headPoint({ x: 340, y: def.tongueY });
+              const px2 = mp.x + (gp.x - mp.x) * 0.35;
+              // 舌头 path 从 y=0 到 y=30，共 30px；低峰也保留七成长度，
+              // 保证「从嘴里伸出来」一直看得见，舔到 1 时刚好够到爪背。
+              const reach = Math.max(18, gp.y + 4 - mp.y);
+              const full = Math.max(0.80, Math.min(1.20, reach / 30));
+              const sy = full * (0.90 + 0.10 * Math.min(1, lk));
               tongue.setAttribute('opacity', Math.min(1, lk * 3.2).toFixed(3));
               tongue.setAttribute('transform',
-                `translate(${gp.x.toFixed(1)} ${(gp.y - 33).toFixed(1)}) `
-                + `scale(${(0.92 + lk * 0.1).toFixed(3)} ${(0.3 + lk * 0.98).toFixed(3)})`);
+                `translate(${px2.toFixed(1)} ${(mp.y - 3).toFixed(1)}) `
+                + `scale(${(0.92 + lk * 0.1).toFixed(3)} ${sy.toFixed(3)})`);
             }
           }
 
@@ -822,7 +846,7 @@
           if (settings.lock && interactive) { interactive = false; host.api.setInteractive(false); }
         }
         this.onSettingsChanged = () => {
-          if (kp.needsRebuild(this._prevSettings || {})) { kp.alignSide(); kp.build(); }
+          if (kp.needsRebuild(this._prevSettings || {})) { kp.alignSide(); kp.build(); updatePawTargets(); }
           this._prevSettings = { ...settings };
           applySettings();
         };
@@ -843,7 +867,9 @@
             later(() => { headTiltTarget = 0; }, 900);
           },
           groomState: () => ({ amt: groomAmt, side: groomSide, until: groomUntil }),
-          state: () => ({ idleMs: performance.now() - lastActivity })
+          // v0.5 C 级：confirm 抬头盯人（外部控制面 / 测试用）
+          confirm: () => { confirmUntil = performance.now() + 2600; earTwitch = 8; },
+          state: () => ({ idleMs: performance.now() - lastActivity, confirmAmt })
         };
         this._poseKey = poseKey;
       }

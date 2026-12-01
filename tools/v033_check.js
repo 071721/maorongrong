@@ -1,3 +1,8 @@
+// EPIPE 防护：输出管道被关掉（cmd 重定向窗口、日志查看器退出、CI 抓完就断）时，
+// console.log 会抛 EPIPE 并把 Electron 主进程的「A JavaScript error」弹窗顶出来。
+// 这些脚本只在开发机上跑，直接吞掉写失败，测试结果以退出码和日志为准。
+process.stdout.on('error', () => {});
+process.stderr.on('error', () => {});
 /* v0.3.3 回归（离屏）：
    1) 缅因猫品种切换外观残留（含"缅因猫状态重挂载后再切普通品种"这条真实故障路径）
    2) 宠物画布互斥（首装柯基时 #pet-cat 静态标记不得残留）

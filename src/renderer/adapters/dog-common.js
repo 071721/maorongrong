@@ -3,9 +3,10 @@
    共通逻辑只负责：动作状态管理、随机触发时机、动画进度、
    优先级与打断、结束后的姿态恢复（所有增量精确归零，无残留）。
    品种差异全部由各犬种 Adapter 通过 config 注入：
-     parts  — 部件引用（getter 函数，返回 { el, pivot? }，不依赖柯基专属 ID）
      shake  — 甩毛参数：身体/头/耳/尾各自的摆幅、头部延迟、时长
      tongue — 吐舌参数：伸出量、上下喘动幅度、频率
+     onTrigger — 甩毛开始瞬间的回调（可选）
+   （v0.6 P3-1：原注释里的 parts 配置项已删除——实现从未用到，部件引用由 Adapter 自己持有）
    Adapter 在自己的每帧 update 里调用 behavior.update(dt, now, ctx)，
    把返回的增量叠加到既有变换上（不接管变换，不打乱品种自己的骨骼）。
 
@@ -48,8 +49,9 @@
     const c = config || {};
     const S = Object.assign({}, DEFAULTS.shake, c.shake || {});
     const TG = Object.assign({}, DEFAULTS.tongue, c.tongue || {});
-    const parts = c.parts || {};          // { body, head, ears, tail } getter（可选）
     const onTrigger = c.onTrigger;        // 触发瞬间回调（Adapter 可拿来抬头看之类）
+    // P3-1：以前这里还读了一个 c.parts，但全程没人用——增量由 Adapter 自己叠加，
+    // 共通层不碰部件引用。去掉，避免配置项看着有用实际是死字段。
 
     // ---- 甩毛状态机：idle -> active -> recover -> idle ----
     let state = 'idle';
@@ -71,7 +73,7 @@
     function interrupt(now) {
       // 高优先级行为（打字/摸头/睡眠）来了：冻结当前增量，300ms 内平滑归零
       if (state !== 'active') { state = 'idle'; return; }
-      const out = sample(now, false);
+      const out = sample(now);
       frozen = out;
       state = 'recover';
       t0 = now;
@@ -83,7 +85,7 @@
     // 相位差制造惯性：头慢半拍、耳朵更慢、尾巴反着来——不是整只 SVG 在转。
     function osc(p, hz) { return Math.sin(p * hz * 2 * Math.PI); }
     function env(p) { const e = Math.sin(Math.PI * Math.min(1, Math.max(0, p))); return e * e * Math.sqrt(e); }
-    function sample(now, live) {
+    function sample(now) {
       const p = (now - t0) / S.durMs;
       if (p >= 1) return null;                       // 自然结束（调用方负责 state=idle）
       const e = env(p);
@@ -103,7 +105,9 @@
     }
 
     // ---- 每帧更新 ----
-    function update(dt, now, ctx) {
+    // P3-1：dt 参数保留是为了和 AnimationSource/Adapter 的 update(dt, now, ctx) 接口一致，
+    // 但波形完全按绝对时间 now 采样（不做积分），所以内部不使用 dt。改名 _dt 明示。
+    function update(_dt, now, ctx) {
       const x = ctx || {};
       const sleeping = !!x.sleeping, typing = !!x.typing, happy = !!x.happy;
       const blocked = sleeping || typing || happy;
@@ -111,7 +115,7 @@
       if (state === 'active') {
         if (blocked) { interrupt(now); }
         else {
-          const out = sample(now, true);
+          const out = sample(now);
           if (!out) { state = 'idle'; armNext(now); }   // 播完，恢复调度
           else return finish(out, x, now);
         }
@@ -128,7 +132,7 @@
       // idle：随机低频触发（睡眠/打字/开心都不触发）
       if (state === 'idle' && now >= nextAt) {
         if (blocked || x.petAmt > 0.15) { armNext(now); }   // 忙，稍后再试
-        else { start(now); const out = sample(now, true); if (out) return finish(out, x, now); }
+        else { start(now); const out = sample(now); if (out) return finish(out, x, now); }
       }
       return finish(ZERO, x, now);
     }
@@ -157,7 +161,6 @@
       return Math.sin((now || 0) / TG.bobMs * Math.PI * 2) * TG.bobAmp * out;
     }
 
-    armNext(0);
     return {
       update,
       trigger: (now) => { if (state === 'idle') { start(now || 0); } },   // 手动触发（调试/验证钩子）

@@ -1,3 +1,8 @@
+// EPIPE 防护：输出管道被关掉（cmd 重定向窗口、日志查看器退出、CI 抓完就断）时，
+// console.log 会抛 EPIPE 并把 Electron 主进程的「A JavaScript error」弹窗顶出来。
+// 这些脚本只在开发机上跑，直接吞掉写失败，测试结果以退出码和日志为准。
+process.stdout.on('error', () => {});
+process.stderr.on('error', () => {});
 /* v0.4.1 发版前静态契约测试。
    覆盖：桌面快捷键总开关、设置窗最小化进任务栏、反馈邮箱、版本号。
    用法：electron tools/v043_check.js  */
@@ -73,8 +78,8 @@ app.whenReady().then(() => {
     }), null);
 
   // ---- 4：版本号与回归入口 ----
-  check('D16 package.json 为 0.4.1', pkg.version === '0.4.1', pkg.version);
-  check('D17 package-lock 两处版本一致', lock.version === '0.4.1' && lock.packages[''].version === '0.4.1', null);
+  check('D16 package.json 版本为 0.4.x', /^0\.[4-9]\.\d+$/.test(pkg.version), pkg.version);
+  check('D17 package-lock 两处版本一致', lock.version === pkg.version && lock.packages[''].version === pkg.version, null);
   check('D18 release_check 已加入 v043', /v043_check/.test(rc), null);
   check('D19 全屏躲位默认开、自动更新默认关仍保持',
     /fsDodge:\s*true/.test(defs) && /autoUpdate:\s*false/.test(defs), null);

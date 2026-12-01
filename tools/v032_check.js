@@ -1,3 +1,8 @@
+// EPIPE 防护：输出管道被关掉（cmd 重定向窗口、日志查看器退出、CI 抓完就断）时，
+// console.log 会抛 EPIPE 并把 Electron 主进程的「A JavaScript error」弹窗顶出来。
+// 这些脚本只在开发机上跑，直接吞掉写失败，测试结果以退出码和日志为准。
+process.stdout.on('error', () => {});
+process.stderr.on('error', () => {});
 /* v0.3.2 稳定性修复回归（离屏）。
    覆盖：单一回滚责任（只恢复一次/最终结果回报/回滚失败如实报错）、
    装载串行化（快速切换无重复挂载）、PET_LOAD_RESULT 发送者校验、
@@ -37,14 +42,22 @@ app.whenReady().then(async () => {
     check('焦点: 失去焦点后键盘事件恢复', got.length === 1, `got=${got.length}`);
 
     // ---- T9a: 鼠标左右/中键事件（libuiohook 键码 1=左 2=右 4=中） ----
+    // v0.6（P1-2）：up 只对「真的按下过」的按钮放行。原来这里 right down 配了个 middle up
+    // （野 up 也能上报），正好是新行为要堵的洞 —— 改成正常配对，并额外验证野 up 被丢弃。
     h.mousedown({ button: 1 }); h.mouseup({ button: 1 });
-    h.mousedown({ button: 2 }); h.mouseup({ button: 4 });
+    h.mousedown({ button: 2 }); h.mouseup({ button: 2 });
+    h.mousedown({ button: 4 }); h.mouseup({ button: 4 });
+    const beforeWild = got.length;
+    h.mouseup({ button: 8 });                 // 从没按下过的按钮
     check('T9a: 鼠标左/右/中键 down/up 正确上报（mouse.button）',
-      got.length === 5 && got[1].t === TYPE.MOUSE_BUTTON
+      got.length === 7 && got[1].t === TYPE.MOUSE_BUTTON
       && got[1].p.button === 'left' && got[1].p.state === 'down'
       && got[2].p.button === 'left' && got[2].p.state === 'up'
       && got[3].p.button === 'right' && got[3].p.state === 'down'
-      && got[4].p.button === 'middle' && got[4].p.state === 'up', JSON.stringify(got.slice(1)));
+      && got[4].p.button === 'right' && got[4].p.state === 'up'
+      && got[5].p.button === 'middle' && got[5].p.state === 'down'
+      && got[6].p.button === 'middle' && got[6].p.state === 'up', JSON.stringify(got.slice(1)));
+    check('T9a-2: 没按下过的鼠标按钮 up 不上报', got.length === beforeWild, `got=${got.length}`);
 
     // ---- T9b: 隐私/设置窗口焦点下鼠标按键事件截断 ----
     const settings2 = { privacy: false };

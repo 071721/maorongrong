@@ -49,15 +49,46 @@ function migrateManifest(raw) {
   return { ok: true, manifest: cur, migratedFrom: from < CURRENT_SCHEMA_VERSION ? from : null };
 }
 
-// 资源路径只允许包内相对路径：禁绝对路径、盘符、协议头、路径穿越
+// 资源路径只允许包内相对路径：禁绝对路径、盘符、协议头、路径穿越。
+// v0.6 修复（P2-5）：不再用 p.includes('..') 一刀切（那会误伤 assets/cat..svg 这种
+// 合法文件名），改成按分隔符拆段，只拒绝真正的 .. 段；拼接后的最终路径另外校验。
 function isSafeRelPath(p) {
   if (typeof p !== 'string' || !p || p.length > 200) return false;
   if (/^[a-zA-Z]:[\\/]/.test(p)) return false;              // C:\...
-  if (/^\\\\/.test(p)) return false;                        // UNC
+  if (/^[\\/]/.test(p)) return false;                        // 绝对路径 / UNC
   if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(p)) return false;    // file:/// http:// ...
-  if (p.includes('..')) return false;                       // 穿越上级目录
   if (/[<>"|?*\u0000-\u001f]/.test(p)) return false;
+  const segs = p.split(/[\\/]+/);
+  for (const seg of segs) {
+    if (seg === '..') return false;                          // 只拒绝「整段是 ..」
+  }
   return true;
+}
+
+function _norm(p) {
+  const s = String(p);
+  return process.platform === 'win32' ? s.toLowerCase() : s;
+}
+
+function _inside(root, full) {
+  const r = _norm(root).replace(/[\\/]+$/, '');
+  const f = _norm(full);
+  return f === r || f.startsWith(r + path.sep) || f.startsWith(r + '/');
+}
+
+// 把相对路径落到 baseDir 里并确认没跑出去；存在时再用 realpath 核一遍（防符号链接逃逸）。
+function resolveInside(baseDir, rel) {
+  if (!isSafeRelPath(rel)) return null;
+  const root = path.resolve(baseDir);
+  const full = path.resolve(root, rel);
+  if (!_inside(root, full)) return null;
+  try {
+    const real = fs.realpathSync(full);
+    if (!_inside(fs.realpathSync(root), real)) return null;
+    return real;
+  } catch (_) {
+    return full;   // 还不存在（新建包/占位资源）就只看字符串路径
+  }
 }
 
 function checkLocalizedText(v) {
@@ -108,8 +139,9 @@ function validateManifest(input, baseDir) {
   if (appearance.entry != null) {
     need(isSafeRelPath(appearance.entry), 'appearance.entry 必须是包内相对路径');
     if (baseDir && isSafeRelPath(appearance.entry)) {
-      const p = path.join(baseDir, appearance.entry);
-      if (!fs.existsSync(p)) warnings.push(`appearance.entry 不存在：${appearance.entry}`);
+      const p = resolveInside(baseDir, appearance.entry);
+      if (!p) warnings.push(`appearance.entry 解析后跑出了宠物包目录：${appearance.entry}`);
+      else if (!fs.existsSync(p)) warnings.push(`appearance.entry 不存在：${appearance.entry}`);
     }
   }
 
@@ -130,6 +162,11 @@ function validateManifest(input, baseDir) {
   if (raw.behaviors != null) {
     need(raw.behaviors.entry == null || isSafeRelPath(raw.behaviors.entry),
       'behaviors.entry 必须是包内相对路径');
+    if (baseDir && raw.behaviors.entry && isSafeRelPath(raw.behaviors.entry)) {
+      const p = resolveInside(baseDir, raw.behaviors.entry);
+      if (!p) warnings.push(`behaviors.entry 解析后跑出了宠物包目录：${raw.behaviors.entry}`);
+      else if (!fs.existsSync(p)) warnings.push(`behaviors.entry 不存在：${raw.behaviors.entry}`);
+    }
   }
 
   if (errors.length) return { ok: false, errors };
@@ -166,4 +203,4 @@ function loadManifestFile(file) {
 }
 
 module.exports = { validateManifest, loadManifestFile, migrateManifest, isSafeRelPath,
-  CURRENT_SCHEMA_VERSION, KNOWN_ADAPTERS, KNOWN_CAPABILITIES, KNOWN_SPECIES };
+  resolveInside, CURRENT_SCHEMA_VERSION, KNOWN_ADAPTERS, KNOWN_CAPABILITIES, KNOWN_SPECIES };
