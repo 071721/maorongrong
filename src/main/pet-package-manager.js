@@ -5,6 +5,7 @@
 const path = require('path');
 const fs = require('fs');
 const { loadManifestFile } = require('../shared/pet-schema');
+const Behavior = require('../shared/behavior-params');
 
 const PETS_DIR = path.join(__dirname, '..', '..', 'pets');
 // 内置宠物的展示顺序（readdir 的字母序会把豹猫排到最前，默认宠物就变了）
@@ -149,6 +150,33 @@ class PetPackageManager {
     return rec ? { manifest: rec.manifest, dir: rec.dir } : null;
   }
   get(id) { return this.pets.get(id) || null; }
+
+  // v0.5.1 第三批：读出并归一化该宠物的行为参数（blink / idle / groom / typing 等）。
+  // 文件缺失、超限、JSON 坏、entry 指到宠物目录外面，一律回落内置默认值，绝不抛。
+  readBehaviors(id) {
+    const MAX_BYTES = 64 * 1024;
+    const rec = this.pets.get(id);
+    if (!rec) return Behavior.normalize(null);
+    const entry = (rec.manifest && rec.manifest.behaviors && rec.manifest.behaviors.entry) || 'behaviors/default.json';
+    try {
+      const base = path.resolve(rec.dir);
+      const full = path.resolve(base, entry);
+      if (!(full === base || full.startsWith(base + path.sep))) {
+        console.warn('[pets] 行为文件路径越界，已用默认值:', entry);
+        return Behavior.normalize(null);
+      }
+      const st = fs.statSync(full);
+      if (!st.isFile() || st.size > MAX_BYTES) {
+        console.warn('[pets] 行为文件过大或不是文件，已用默认值:', entry, st.size);
+        return Behavior.normalize(null);
+      }
+      const raw = JSON.parse(fs.readFileSync(full, 'utf8'));
+      return Behavior.normalize(raw);
+    } catch (e) {
+      console.warn('[pets] 行为文件读取失败，已用默认值:', id, e && e.message);
+      return Behavior.normalize(null);
+    }
+  }
 
   // 切换宠物：只接受已扫描登记过的 id（校验过的 manifest）。
   // persist=false：先不写盘，等渲染层确认装载成功后再 saveInstalled()（P1-1 回滚用）。

@@ -40,7 +40,17 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   打包脚本 `build_portable.py` 的 `RUNTIME_MODULES` 加入 `adm-zip`，裁剪后的 `package.json` 也带上它。
   验证 `tools/v051_mrpet_check.js` → **24 passed**：合法安装/资源落地/登记 `source:'user'`/同 id 升级替换、
   内置 id 冲突拒绝、路径穿越拒绝、缺 manifest 拒绝、卸载与激活回退、通道与五语接线静态检查。
-  ③**行为数据化**、④**多宠物调度**：尚未动码，等形态确认。
+  ③**行为数据化**：新增 `src/shared/behavior-params.js`（`DEFAULTS` + `normalize` + `pick`，主进程/渲染层共用）。
+  `PetPackageManager.readBehaviors(id)` 读 `manifest.behaviors.entry`（默认 `behaviors/default.json`），
+  校验在宠物目录内、≤64 KB、JSON 可解析，然后归一化；缺失/坏数据/越界一律回落内置默认。
+  `pet:load` 的 6 个发送点都带上 `behaviors`；`pet-host` 透传给 adapter；`cat` / `corgi` / `feline`
+  （覆盖全部 16 只猫狗）的眨眼间隔、闭眼时长、待机间隔、舔毛概率/检查间隔/时长/休息、打字注视时间
+  全部改为读参数，写死的 `2200 + rand 3200`、`Math.random() < 0.6` 等已删除。
+  验证 `tools/v051_behavior_check.js` → **22 passed**（归一化/夹取/脏数据/越界 entry/超大文件/坏 JSON/
+  接线静态检查），`tools/v051_behavior_e2e_check.js` → **6 passed**（离屏真渲染灌入 300ms 眨眼参数，
+  3 秒内实测 ≥6 次眨眼，默认节奏最多 1 次）；`v051_mrpet_check` 补到 **25 passed**（第三方包装进去的
+  节奏 333/1111-2222 能被读到）。
+  ④**多宠物调度**：用户明确本轮不做。
 
 - **2026-12-02 外部审查第二批（5 项）落地，仍未升版本（0.5.0）**
   ①**流式下载**：新 `src/main/net-download.js`（`streamDownload`），边收边写 `.part` 边算 sha256，

@@ -129,8 +129,9 @@
         );
       });
       // 宠物装载/切换（主进程校验过 manifest 之后才发）
-      window.cat.onPetLoad(({ manifest } = {}) => {
-        if (manifest) this.mount(manifest);
+      // behaviors：宠物包里的行为参数（主进程读好并归一化），没带就走 adapter 内置默认
+      window.cat.onPetLoad(({ manifest, behaviors } = {}) => {
+        if (manifest) this.mount(manifest, { behaviors });
       });
       // 页面自身可见性（主进程 visibility 之外的双路保险）
       document.addEventListener('visibilitychange', () => this.scheduler.sync());
@@ -325,7 +326,13 @@
         if (newContainer) newContainer.style.display = '';
         this.currentContainer = newContainer;
         const adapter = new Adapter();
-        await this.runtime.load(manifest, adapter, { scheduler: this.scheduler, context: { host: this } });
+        // behaviors 只在 PET_LOAD 里带；回滚等内部重挂载沿用上一次的值，避免节奏突然回默认
+        const behaviors = opts.behaviors || this.behaviors || null;
+        this.behaviors = behaviors;
+        await this.runtime.load(manifest, adapter, {
+          scheduler: this.scheduler,
+          context: { host: this, behaviors }
+        });
         // 第 10 条：把 SVG 适配器包成 AnimationSource；以后换 Live2D/Spine 只改工厂。
         if (window.MRRAnimation && typeof window.MRRAnimation.createSource === 'function') {
           if (this.animationSource) this.animationSource.destroy();

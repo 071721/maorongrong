@@ -5,6 +5,7 @@ const { contextBridge } = require('electron');
 const p = JSON.parse(process.env.TEST_PROPS || '{}');
 const manifest = JSON.parse(process.env.TEST_MANIFEST ||
   '{"manifestVersion":1,"id":"official.cat.default","name":{"zh-CN":"毛茸茸"},"version":"1.0.0","author":"t","runtime":{"adapter":"cat","minVersion":"0.3.0"},"appearance":{"type":"svg"},"animations":{"idle":{"type":"native"}},"capabilities":["keyboard.activity"]}');
+const behaviors = JSON.parse(process.env.TEST_BEHAVIORS || 'null');
 const noop = () => {};
 let eventCb = null;
 const loadResults = [];   // v0.3.2：收集渲染层向主进程回报的装载结果（测试断言用）
@@ -25,7 +26,7 @@ contextBridge.exposeInMainWorld('cat', {
   }, p)),
   onState: noop, onKeyError: noop, onShortcut: noop, onVisibility: noop,
   onEvent: (cb) => { eventCb = cb; },
-  onPetLoad: (cb) => setTimeout(() => cb({ manifest }), 50),
+  onPetLoad: (cb) => setTimeout(() => cb({ manifest, behaviors }), 50),
   petLoadResult: (r) => { loadResults.push(r); },
   setInteractive: noop, openSettings: noop, dragBegin: noop, dragEnd: noop,
   checkUpdate: noop, saveSettings: noop, setSetting: noop, quit: noop

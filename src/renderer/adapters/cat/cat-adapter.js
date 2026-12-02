@@ -72,7 +72,18 @@
       this._destroyed = false;
     }
 
-    async initialize({ host }) {
+    async initialize({ host, behaviors }) {
+      // v0.5.1 第三批：行为节奏来自宠物包 behaviors/*.json（主进程读好、归一化后随 PET_LOAD 发来），
+      // 没带或字段缺失就用内置默认值——第三方包写几行 JSON 就能调节奏，不用改代码。
+      const BH = window.MRRBehavior;
+      const B = BH ? BH.normalize(behaviors) : {
+        blink: { everyMs: [2200, 5400], durationMs: 110 },
+        idle: { everyMs: [3500, 8500] },
+        groom: { chance: 0.6, checkEveryMs: [6000, 10000], durationMs: [3000, 4500], restMs: [15000, 30000] },
+        typing: { lookMs: 1600, autoReleaseMs: 2000 },
+        sleep: { afterMs: 300000 }
+      };
+      const pick = (r) => (BH ? BH.pick(r) : Math.round(r[0] + Math.random() * Math.max(0, r[1] - r[0])));
       const body = document.body;
       const errBox = null; // 键盘错误提示由 PetHost 统一负责
       const keyboard = $('keyboard');
@@ -271,7 +282,7 @@
         updatePawTargets();
         // 打字时：头朝键位那一侧转，眼睛盯着按下的键
         lookPoint = { x: k.x, y: k.y };
-        lookUntil = performance.now() + 1600;
+        lookUntil = performance.now() + B.typing.lookMs;
         lastActivity = performance.now();
         // 中间那几列也要转得出来，所以用平方根增益而不是线性
         const dxi = k.x - kp.KB.cx;
@@ -287,7 +298,7 @@
               held.L.delete(code); held.R.delete(code);
               updatePawTargets();
             }
-          }, 2000);
+          }, B.typing.autoReleaseMs);
         }
       }
       function releaseCode(code) {
@@ -662,7 +673,7 @@
         return petTouches;
       }
 
-      let SLEEP_MS = 5 * 60 * 1000;
+      let SLEEP_MS = B.sleep.afterMs;
 
       function goSleep() {
         if (settings.lock) return;
@@ -694,7 +705,7 @@
         scheduleSleep();
       }
       function doBlink() {
-        blinkUntil = performance.now() + 110;
+        blinkUntil = performance.now() + B.blink.durationMs;
         scheduleBlink();
       }
       function scheduleBlink() {
@@ -703,7 +714,7 @@
           // confirm 时睁着眼盯人，不眨
           if (!body.classList.contains('sleeping') && confirmAmt <= 0.4) doBlink();
           else scheduleBlink();
-        }, 2200 + Math.random() * 3200);
+        }, pick(B.blink.everyMs));
       }
       function idle() {
         if (!body.classList.contains('sleeping') && !body.classList.contains('petting')
@@ -717,7 +728,7 @@
       }
       function scheduleIdle() {
         clearTimeout(T.idle);
-        T.idle = setTimeout(idle, 3500 + Math.random() * 5000);
+        T.idle = setTimeout(idle, pick(B.idle.everyMs));
       }
 
       // ================= 舔毛：待机一会儿之后按概率来一次 =================
@@ -737,8 +748,8 @@
         groomSide = Math.random() < 0.5 ? 'L' : 'R';
         groomEyesShut = Math.random() < 0.5;   // 一半概率纯闭眼舔毛
         groomStart = performance.now();
-        groomUntil = groomStart + 3000 + Math.random() * 1500;
-        nextGroomAt = groomUntil + 15000 + Math.random() * 15000;   // 舔完歇一会儿再舔
+        groomUntil = groomStart + pick(B.groom.durationMs);
+        nextGroomAt = groomUntil + pick(B.groom.restMs);   // 舔完歇一会儿再舔
         groomPhase = 0;
         earTwitch = 7;
         tailWag = (Math.random() - 0.5) * 10;
@@ -751,9 +762,9 @@
       function scheduleGroom() {
         clearTimeout(T.groom);
         T.groom = setTimeout(() => {
-          if (Math.random() < 0.6) startGroom();
+          if (Math.random() < B.groom.chance) startGroom();
           scheduleGroom();
-        }, 6000 + Math.random() * 4000);
+        }, pick(B.groom.checkEveryMs));
       }
 
       // ================= 标准事件 =================
@@ -1037,7 +1048,7 @@
         stopGroom, sleep: goSleep, wake: wakeUp,
         // 演示摸头：和真实悬停摸头走同一套 petting 状态
         happy: (on) => { hoverPet = !!on; syncPet(); },
-        state: () => ({ amt: groomAmt, start: groomStart, until: groomUntil, idleMs: performance.now() - lastActivity, can: canGroom(), confirmAmt }),
+        state: () => ({ amt: groomAmt, start: groomStart, until: groomUntil, idleMs: performance.now() - lastActivity, can: canGroom(), confirmAmt, blinkUntil, behavior: B }),
         // v0.5 C 级：confirm 抬头盯人（外部控制面 / 测试用），2.6 秒自动落
         confirm: () => { confirmUntil = performance.now() + 2600; earTwitch = 8; },
         // B8 情绪：给测试与演示用——点火某个情绪，或读当前量

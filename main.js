@@ -1010,6 +1010,10 @@ function petInfo(extra) {
   return Object.assign({ activeId: petManager.activeId, pets }, extra || {});
 }
 // 宠物状态变化广播：宠物窗口与设置窗口都收，各自刷新显示
+function petBehaviors(id) {
+  // v0.5.1 第三批：行为参数随 PET_LOAD 一起发，渲染层不用自己读文件
+  return petManager ? petManager.readBehaviors(id) : null;
+}
 function broadcastPet(extra) {
   if (!petManager) return null;          // 启动早期还没扫完宠物包，不发空列表
   const info = petInfo(extra);
@@ -1033,7 +1037,8 @@ function reloadPetsFromDisk() {
   const listChanged = petManager.pets.size !== beforeCount || !petManager.pets.has(beforeId);
   if (act && win && !win.isDestroyed()) {
     win.webContents.send(CH.PET_LOAD, {
-      id: act.manifest.id, manifest: act.manifest, dir: act.dir, hotReload: true
+      id: act.manifest.id, manifest: act.manifest, dir: act.dir, hotReload: true,
+      behaviors: petBehaviors(act.manifest.id)
     });
     console.log('[pets] 热重载:', act.manifest.id);
   }
@@ -1054,7 +1059,7 @@ function switchPet(id) {  if (!petManager) return false;
   petHeadroom = headroomOf();
   applyWindowSize();
   if (win && !win.isDestroyed()) {
-    win.webContents.send(CH.PET_LOAD, { manifest: active.manifest });
+    win.webContents.send(CH.PET_LOAD, { manifest: active.manifest, behaviors: petBehaviors(active.manifest.id) });
   } else {
     // 窗口不在（比如托盘切换时窗口被销毁）：没有渲染层确认，直接按成功处理
     pendingPetSwitch = null;
@@ -1166,7 +1171,7 @@ function registerIpc() {
     if (out.ok) {
       const act = petManager.getActive();
       if (before === id && act && win && !win.isDestroyed()) {
-        win.webContents.send(CH.PET_LOAD, { id: act.manifest.id, manifest: act.manifest, dir: act.dir, hotReload: true });
+        win.webContents.send(CH.PET_LOAD, { id: act.manifest.id, manifest: act.manifest, dir: act.dir, hotReload: true, behaviors: petBehaviors(act.manifest.id) });
       }
       broadcastPet();
       refreshTrayMenu();
@@ -1205,7 +1210,7 @@ function registerIpc() {
         pending.resent = true;
         const prev = petManager.getActive();
         if (prev && prev.manifest.id !== id) {
-          win.webContents.send(CH.PET_LOAD, { manifest: prev.manifest });
+          win.webContents.send(CH.PET_LOAD, { manifest: prev.manifest, behaviors: petBehaviors(prev.manifest.id) });
         }
       }
       // 设置窗口据此提示切换失败（activeId 是回滚后的真实宠物）
@@ -1222,7 +1227,7 @@ function registerIpc() {
       petLoadFailRetried = id;
       const fb = petManager.revertActive(null);
       if (fb && fb.manifest.id !== id && win && !win.isDestroyed()) {
-        win.webContents.send(CH.PET_LOAD, { manifest: fb.manifest });
+        win.webContents.send(CH.PET_LOAD, { manifest: fb.manifest, behaviors: petBehaviors(fb.manifest.id) });
       }
     }
   }));
@@ -1765,7 +1770,7 @@ app.whenReady().then(() => {
     win.webContents.send(CH.SETTINGS_STATE, settings);
     // 宠物清单：渲染层 PetHost 拿到后才挂载对应 Adapter
     const active = petManager.getActive();
-    if (active) win.webContents.send(CH.PET_LOAD, { manifest: active.manifest });
+    if (active) win.webContents.send(CH.PET_LOAD, { manifest: active.manifest, behaviors: petBehaviors(active.manifest.id) });
     // 当前宠物（托盘、设置页共用）
     win.webContents.send(CH.PET_ACTIVE, petInfo());
   });

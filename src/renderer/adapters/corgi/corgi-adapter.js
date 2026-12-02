@@ -27,7 +27,16 @@
       this._destroyed = false;
     }
 
-    async initialize({ host }) {
+    async initialize({ host, behaviors }) {
+      // v0.5.1 第三批：行为节奏来自宠物包 behaviors/*.json，缺省回落内置默认值
+      const BH = window.MRRBehavior;
+      const B = BH ? BH.normalize(behaviors) : {
+        blink: { everyMs: [2000, 5200], durationMs: 120 },
+        idle: { everyMs: [3200, 8000] },
+        typing: { lookMs: 1400, autoReleaseMs: 2000 },
+        sleep: { afterMs: 300000 }
+      };
+      const pick = (r) => (BH ? BH.pick(r) : Math.round(r[0] + Math.random() * Math.max(0, r[1] - r[0])));
       const body = document.body;
       const typedEl = $('typed');
       const badgeEl = $('badge');
@@ -99,7 +108,7 @@
       let headHoverSince = 0, headSeenAt = 0, headV = null;
       let earTwitch = 0, tailWag = 0, tailWagPhase = 0, headTiltTarget = 0, headTilt = 0;
       let headYaw = 0, headYawTarget = 0;
-      let SLEEP_MS = 5 * 60 * 1000;
+      let SLEEP_MS = B.sleep.afterMs;
 
       // ================= 狗狗共通行为（甩毛 + 吐舌形态） =================
       // v0.4：共通逻辑在 MRRDogCommon（状态机/触发/打断/恢复），
@@ -168,7 +177,7 @@
         held[pawFor(code)].add(code);
         updatePawTargets();
         lookPoint = { x: k.x, y: k.y };
-        lookUntil = performance.now() + 1400;
+        lookUntil = performance.now() + B.typing.lookMs;
         lastActivity = performance.now();
         const dxi = k.x - kp.KB.cx;
         const ti = Math.min(1, Math.abs(dxi) / (kp.KB.frontW * 0.46));
@@ -407,7 +416,7 @@
         scheduleSleep();
       }
       function doBlink() {
-        blinkUntil = performance.now() + 120;
+        blinkUntil = performance.now() + B.blink.durationMs;
         scheduleBlink();
       }
       function scheduleBlink() {
@@ -415,7 +424,7 @@
         T.blink = setTimeout(() => {
           if (!body.classList.contains('sleeping')) doBlink();
           else scheduleBlink();
-        }, 2000 + Math.random() * 3200);
+        }, pick(B.blink.everyMs));
       }
       function idle() {
         if (!body.classList.contains('sleeping') && !body.classList.contains('petting')) {
@@ -425,7 +434,7 @@
           later(() => { headTiltTarget = 0; }, 800 + Math.random() * 600);
         }
         clearTimeout(T.idle);
-        T.idle = setTimeout(idle, 3200 + Math.random() * 4800);
+        T.idle = setTimeout(idle, pick(B.idle.everyMs));
       }
 
       // ================= 标准事件 =================

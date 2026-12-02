@@ -222,7 +222,17 @@
         this._destroyed = false;
       }
 
-      async initialize({ host }) {
+      async initialize({ host, behaviors }) {
+        // v0.5.1 第三批：行为节奏来自宠物包 behaviors/*.json，缺省回落内置默认值
+        const BH = window.MRRBehavior;
+        const B = BH ? BH.normalize(behaviors) : {
+          blink: { everyMs: [2000, 5200], durationMs: 120 },
+          idle: { everyMs: [3200, 8000] },
+          groom: { chance: 0.6, checkEveryMs: [6000, 10000], durationMs: [3000, 4500], restMs: [15000, 30000] },
+          typing: { lookMs: 1400, autoReleaseMs: 2000 },
+          sleep: { afterMs: 300000 }
+        };
+        const pick = (r) => (BH ? BH.pick(r) : Math.round(r[0] + Math.random() * Math.max(0, r[1] - r[0])));
         const body = document.body;
         const typedEl = document.getElementById('typed');
         const badgeEl = document.getElementById('badge');
@@ -306,7 +316,7 @@
         let headYaw = 0, headYawTarget = 0;
         // 头这一帧的位移/转角，舌头要用它算嘴的位置（舌头不在 head 组里）
         const headXf = { dx: 0, dz: 0, rot: 0 };
-        let SLEEP_MS = 5 * 60 * 1000;
+        let SLEEP_MS = B.sleep.afterMs;
 
         // ---- 舔毛（v0.4，四只猫，黑猫同款思路）----
         // 抬爪 → 舔几下 → 放下；共通调度在下面，动作幅度按 groomAmt 包络过渡，
@@ -330,8 +340,8 @@
           if (!canGroom()) return;
           groomSide = Math.random() < 0.5 ? 'L' : 'R';
           groomStart = performance.now();
-          groomUntil = groomStart + 3000 + Math.random() * 1500;
-          nextGroomAt = groomUntil + 15000 + Math.random() * 15000;
+          groomUntil = groomStart + pick(B.groom.durationMs);
+          nextGroomAt = groomUntil + pick(B.groom.restMs);
           groomPhase = 0;
           earTwitch = 7;
         }
@@ -343,9 +353,9 @@
         function scheduleGroom() {
           clearTimeout(T.groom);
           T.groom = setTimeout(() => {
-            if (Math.random() < 0.6) startGroom();
+            if (Math.random() < B.groom.chance) startGroom();
             scheduleGroom();
-          }, 6000 + Math.random() * 4000);
+          }, pick(B.groom.checkEveryMs));
         }
 
         // 整只猫（身体 + 前腿 + 头）的整体倾角：歪身、睡觉松下来共用
@@ -398,7 +408,7 @@
           held[pawFor(code)].add(code);
           updatePawTargets();
           lookPoint = { x: k.x, y: k.y };
-          lookUntil = performance.now() + 1400;
+          lookUntil = performance.now() + B.typing.lookMs;
           lastActivity = performance.now();
           const dxi = k.x - kp.KB.cx;
           const ti = Math.min(1, Math.abs(dxi) / (kp.KB.frontW * 0.46));
@@ -689,7 +699,7 @@
           scheduleSleep();
         }
         function doBlink() {
-          blinkUntil = performance.now() + 120;
+          blinkUntil = performance.now() + B.blink.durationMs;
           scheduleBlink();
         }
         function scheduleBlink() {
@@ -697,7 +707,7 @@
           T.blink = setTimeout(() => {
             if (!body.classList.contains('sleeping')) doBlink();
             else scheduleBlink();
-          }, 2000 + Math.random() * 3200);
+          }, pick(B.blink.everyMs));
         }
         function idle() {
           if (!body.classList.contains('sleeping') && !body.classList.contains('petting')) {
@@ -708,7 +718,7 @@
             startGroom();                            // 安静待机时有机会自己舔毛
           }
           clearTimeout(T.idle);
-          T.idle = setTimeout(idle, 3200 + Math.random() * 4800);
+          T.idle = setTimeout(idle, pick(B.idle.everyMs));
         }
 
         // ================= 标准事件 =================

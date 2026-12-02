@@ -23,7 +23,13 @@ const userData = path.join(tmp, 'user');
 
 const baseManifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'pets', 'official', 'cat', 'manifest.json'), 'utf8'));
 const behaviorsPath = path.join(ROOT, 'pets', 'official', 'cat', 'behaviors', 'default.json');
-const behaviors = fs.existsSync(behaviorsPath) ? fs.readFileSync(behaviorsPath, 'utf8') : '{"states":[]}';
+const behaviors = (() => {
+  if (!fs.existsSync(behaviorsPath)) return '{}';
+  // 第三方包自带节奏：验证安装后真正读到的是包里的值，而不是内置默认
+  const b = JSON.parse(fs.readFileSync(behaviorsPath, 'utf8'));
+  b.blink = Object.assign({}, b.blink, { everyMs: [1111, 2222], durationMs: 333 });
+  return JSON.stringify(b);
+})();
 
 function makePet(id, version) {
   const m = JSON.parse(JSON.stringify(baseManifest));
@@ -60,6 +66,10 @@ check('内置宠物数量没变', pm.pets.size === builtinCount + 1, { now: pm.p
 const inst = JSON.parse(fs.readFileSync(path.join(userData, 'platform', 'installed-pets.json'), 'utf8'));
 const rec = inst.installed.find((p) => p.id === 'thirdparty.demo.peach');
 check('installed-pets 登记为 user', !!rec && rec.source === 'user' && rec.version === '1.0.0', rec);
+check('装进来的包带自己的行为节奏（333 / 1111-2222）',
+  pm.readBehaviors('thirdparty.demo.peach').blink.durationMs === 333 &&
+  pm.readBehaviors('thirdparty.demo.peach').blink.everyMs[0] === 1111,
+  pm.readBehaviors('thirdparty.demo.peach').blink);
 
 // 2. 同 id 升级
 const r2 = pm.installPackage(makePet('thirdparty.demo.peach', '1.0.1'));
