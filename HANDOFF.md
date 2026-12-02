@@ -29,6 +29,10 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   ④`installPackage()` 加 `finally` 清 `.install-*`，`scan()` 新增 `_cleanStaleTemps()` 清 1 小时以上遗留；
   ⑤`docs/修复清单-改动说明.md` 标题/版本/日期改 v0.5.2 并补 §十三，README 同步。
   版本 0.5.1 → **0.5.2**，重新打包发 Release。
+  **结果**：commit `6524e8f` 已推 main，tag `v0.5.2` 已推；Release 非 draft，
+  资产 `maorongrong-v0.5.2-win64.zip`（151980227 B / sha256 `214536e1…f25c` / uploaded），
+  buildSha `f6694008…c1`；远端 `latest.json` 已返回 `0.5.2`；22 套回归 567 项全绿，
+  新增用例 `v051_updater_recover_check 22` / `v051_mrpet_check 31` / `v051_undo_check 14` 全过。
 
 - **2026-12-02 v0.5.1 发版**：三批外部审查（Electron 45 / `.mrpet` 安装卸载 / 行为数据化）合并发版，
   多宠物调度按用户要求暂不做。`package.json` 0.5.0 → **0.5.1**，`description` 改「v0.5.1 行为数据化与第三方宠物包」；
