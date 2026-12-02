@@ -11,6 +11,10 @@ const path = require('path');
 const fs = require('fs');
 const http = require('http');
 app.disableHardwareAcceleration();
+// Chromium 156（Electron 45）会把「完全在屏幕外」的窗口判为被遮挡并暂停 rAF，
+// 离屏窗口里的 confirmAmt 就永远不起势。这个测试要量真实渲染，所以关掉原生遮挡计算。
+// （必须在 app ready 之前设置，所以放在文件头）
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -159,7 +163,7 @@ app.whenReady().then(async () => {
   srv.stop();
   await new Promise((r) => setTimeout(r, 200));
 
-  // ---- 三、离屏实渲染：confirm 真的抬头 ----
+  // ---- 三、离屏实渲染：confirm 真的抬头（遮挡计算已在文件头关掉） ----
   const win = new BrowserWindow({
     x: -2400, y: 0, width: 380, height: 500, show: true, transparent: true,
     hasShadow: false, skipTaskbar: true,

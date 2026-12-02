@@ -1,3 +1,7 @@
+// EPIPE 防护：输出管道被关掉时 console.log 会抛 EPIPE，把主进程错误弹窗顶出来；
+// 测试结果以退出码和日志为准。
+process.stdout.on('error', () => {});
+process.stderr.on('error', () => {});
 /* v0.5.1 第二批第 5 条回归：长跑 / 泄漏。
    起真主进程（隔离配置目录，不碰真实 desktop-cat 设置），在设定时长内持续：
    · 每 150ms 改一次设置（写盘 + 副作用 + 撤销栈）
@@ -126,3 +130,4 @@ app.whenReady().then(async () => {
   console.log(`v051_soak_check: ${pass} passed, ${fail} failed`);
   app.exit(fail ? 1 : 0);
 });
+

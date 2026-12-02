@@ -60,7 +60,7 @@ EXTRA_THUMBS = {"mainecoon"}
 KEEP_LOCALES = {"zh-CN.pak", "zh-TW.pak", "en-US.pak", "en-GB.pak", "ja.pak", "ko.pak"}
 
 # 运行时依赖：原生模块 + 它加载 .node 用的 node-gyp-build
-RUNTIME_MODULES = ["uiohook-napi", "node-gyp-build"]
+RUNTIME_MODULES = ["uiohook-napi", "node-gyp-build", "adm-zip"]
 
 
 def log(msg):
@@ -271,7 +271,10 @@ def main():
         "version": pkg.get("version", "0.0.0"),
         "description": pkg.get("description", ""),
         "main": "main.js",
-        "dependencies": {"uiohook-napi": pkg.get("dependencies", {}).get("uiohook-napi", "^1.5.5")},
+        "dependencies": {
+            "uiohook-napi": pkg.get("dependencies", {}).get("uiohook-napi", "^1.5.5"),
+            "adm-zip": pkg.get("dependencies", {}).get("adm-zip", "^0.5.16"),
+        },
     }
     with open(os.path.join(app, "package.json"), "w", encoding="utf-8") as f:
         json.dump(pruned, f, ensure_ascii=False, indent=2)

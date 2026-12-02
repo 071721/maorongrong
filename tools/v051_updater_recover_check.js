@@ -1,3 +1,7 @@
+// EPIPE 防护：输出管道被关掉时 console.log 会抛 EPIPE，把主进程错误弹窗顶出来；
+// 测试结果以退出码和日志为准。
+process.stdout.on('error', () => {});
+process.stderr.on('error', () => {});
 #!/usr/bin/env node
 'use strict';
 process.stdout.on('error', () => {});
@@ -139,3 +143,4 @@ function tmp(tag) {
 
 console.log(`v051_updater_recover_check: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
+

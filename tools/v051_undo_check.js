@@ -1,3 +1,7 @@
+// EPIPE 防护：输出管道被关掉时 console.log 会抛 EPIPE，把主进程错误弹窗顶出来；
+// 测试结果以退出码和日志为准。
+process.stdout.on('error', () => {});
+process.stderr.on('error', () => {});
 /* v0.6 第一批第 2 条（撤销栈）端到端回归：起真实主进程 + 真实设置窗（隔离 APPDATA，不碰用户配置）。
    流程：改一次设置 → 读盘确认写进去了 → 点撤销 → 读盘必须回到改前的值。
    用法：electron tools/v051_undo_check.js  （必须先设好 APPDATA 指向临时目录，见 run 脚本） */
@@ -66,3 +70,4 @@ app.whenReady().then(async () => {
   console.log(`v051_undo_check: ${pass} passed, ${fail} failed`);
   app.exit(fail ? 1 : 0);
 });
+

@@ -608,6 +608,44 @@
       const failed = petList.find((p) => p.id === info.failedId);
       toast(T('petSwitchFailed').replace('{name}', failed ? failed.name : ''));
     }
+    renderUserPets();
+  }
+
+  // 第三批：自己装的宠物包列表（内置的不出现在这里）
+  function renderUserPets() {
+    const box = $('userPetList');
+    if (!box) return;
+    const users = (petList || []).filter((p) => p.source === 'user');
+    box.textContent = '';
+    box.style.display = users.length ? '' : 'none';
+    users.forEach((p) => {
+      const row = document.createElement('div');
+      row.className = 'up-row';
+      const nm = document.createElement('span');
+      nm.textContent = (p.breedName || p.name) + ' · ' + p.id;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-mini';
+      btn.textContent = T('petUninstall');
+      btn.addEventListener('click', async () => {
+        if (!window.confirm(T('petUninstallConfirm'))) return;
+        const r = window.cat.uninstallPet ? await window.cat.uninstallPet(p.id) : null;
+        if (r && r.ok) toast(T('petUninstallOk'));
+        else toast(T('petInstallFail') + ((r && r.reason) || ''));
+      });
+      row.appendChild(nm);
+      row.appendChild(btn);
+      box.appendChild(row);
+    });
+  }
+  const installPetBtn = $('installPetBtn');
+  if (installPetBtn && window.cat.installPet) {
+    installPetBtn.addEventListener('click', async () => {
+      const r = await window.cat.installPet();
+      if (!r || r.canceled) return;
+      if (r.ok) toast(T('petInstallOk').replace('{name}', r.id));
+      else toast(T('petInstallFail') + (r.reason || ''));
+    });
   }
   function pickPet(id) {
     if (!id || petSwitching) return;

@@ -20,6 +20,28 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 2. 当前状态（每次改动请更新这一节）
 
+- **2026-12-02 外部审查第三批（进行中：Electron 升级 + `.mrpet` 安装已落地，行为数据化/多宠物调度未动）**
+  ①**Electron 30 → 45.6.0**（Chrome 156 / Node 24.23 / ABI 150）：`package.json` 的 `electron` 升 `^45.6.0`；
+  `uiohook-napi` 是 N-API 预编译，跨版本直接可用（探针 `uiohook=loaded`）。
+  升级期间修了 3 处**测试适配**（非产品代码）：`v042` C16 改 `downloadUpdatePackage + verifyFileInfo`、
+  C18 的 `app.relaunch` 断言限定在 `autoCheckUpdate` 段；`v049` 文件头加
+  `disable-features=CalculateNativeWinOcclusion`（Chromium 156 会把完全离屏窗口判为遮挡、暂停 rAF，
+  只影响测试离屏窗口，正常在屏窗口不受影响）；5 个 `v051_*` 脚本补 EPIPE 防护头。
+  回归：`v031 15/15`、`v031_privacy 7/7`、`v032 34/34`、`v033 28/28`、`v034 42/42`、`v035 89/89`、
+  `v036 48/48`、`v040_ux 24/24`、`v041 20/20`、`v042 25/25`、`v043 19/19`、`v044 35/35`、`v045 35/35`、
+  `v046 43/43`、`v047 24/24`、`v048 25/25`、`v049 39/39`、`v050_kb 1374/1374`、`v051_undo 10/10`。
+  ②**`.mrpet` 第三方宠物包安装/卸载**：`PetPackageManager` 新增 `userPetsDir = <userData>/pets`，
+  `scan()` 在内置之后扫用户目录（同 id 以内置为准，第三方不能顶替官方）；`installPackage(zipPath)`
+  用 `adm-zip` 列条目 → 拒绝绝对路径/`..`/反斜杠/符号链接、条目 ≤ 300、单文件 ≤ 32 MB、总解压 ≤ 96 MB →
+  解到 `pets/.install-<rand>` → `loadManifestFile` 校验 → rename 成 `pets/<id>`（升级先挪 `.old-<ts>`，
+  失败回滚）→ 重新 scan；`uninstall(id)` 只允许 `source:'user'`，删目录 + 摘登记 + 激活回退。
+  IPC：`pet:install`（主进程弹 `showOpenDialog`，过滤 `.mrpet/.zip`）/ `pet:uninstall`；preload
+  `installPet/uninstallPet`；设置页「宠物包」段有安装按钮 + 已装包列表（卸载需确认），五语文案齐。
+  打包脚本 `build_portable.py` 的 `RUNTIME_MODULES` 加入 `adm-zip`，裁剪后的 `package.json` 也带上它。
+  验证 `tools/v051_mrpet_check.js` → **24 passed**：合法安装/资源落地/登记 `source:'user'`/同 id 升级替换、
+  内置 id 冲突拒绝、路径穿越拒绝、缺 manifest 拒绝、卸载与激活回退、通道与五语接线静态检查。
+  ③**行为数据化**、④**多宠物调度**：尚未动码，等形态确认。
+
 - **2026-12-02 外部审查第二批（5 项）落地，仍未升版本（0.5.0）**
   ①**流式下载**：新 `src/main/net-download.js`（`streamDownload`），边收边写 `.part` 边算 sha256，
   声明了 size 就在超量瞬间掐断；`main.js` 的 `downloadUpdatePackage()` 校验通过才 rename，任何一步失败删 `.part`。

@@ -1004,7 +1004,8 @@ let petLoadFailRetried = null; // 启动首装失败后已重发过一次备胎�
 function petInfo(extra) {
   if (!petManager) return { activeId: null, pets: [] };
   const pets = petManager.list().map((m) => ({
-    id: m.id, name: petLabel(m), breedName: petName(m), species: petSpecies(m)
+    id: m.id, name: petLabel(m), breedName: petName(m), species: petSpecies(m),
+    source: (petManager.get(m.id) || {}).source || 'builtin'
   }));
   return Object.assign({ activeId: petManager.activeId, pets }, extra || {});
 }
@@ -1141,6 +1142,36 @@ function registerIpc() {
   // 设置窗口：切换宠物——直接复用 switchPet（托盘走的就是这一套，不另立逻辑）
   ipcMain.on(CH.PET_SWITCH, guard((_event, id) => {
     if (typeof id === 'string') switchPet(id);
+  }));
+
+  // 第三批：安装第三方 .mrpet（选文件在主进程弹，渲染层只拿结果）
+  ipcMain.handle(CH.PET_INSTALL, guard(async () => {
+    if (!petManager) return { ok: false, reason: 'pets-not-ready' };
+    const parent = settingsWin && !settingsWin.isDestroyed() ? settingsWin : undefined;
+    const r = await dialog.showOpenDialog(parent, {
+      title: 'install-pet',
+      filters: [{ name: 'Maorongrong Pet', extensions: ['mrpet', 'zip'] }],
+      properties: ['openFile']
+    });
+    if (r.canceled || !r.filePaths || !r.filePaths.length) return { ok: false, canceled: true };
+    const out = petManager.installPackage(r.filePaths[0]);
+    if (out.ok) { reloadPetsFromDisk(); refreshTrayMenu(); }
+    return out;
+  }));
+  // 第三批：卸载自己装的宠物包（内置的不允许）
+  ipcMain.handle(CH.PET_UNINSTALL, guard((_event, id) => {
+    if (!petManager || typeof id !== 'string') return { ok: false, reason: 'bad-args' };
+    const before = petManager.activeId;
+    const out = petManager.uninstall(id);
+    if (out.ok) {
+      const act = petManager.getActive();
+      if (before === id && act && win && !win.isDestroyed()) {
+        win.webContents.send(CH.PET_LOAD, { id: act.manifest.id, manifest: act.manifest, dir: act.dir, hotReload: true });
+      }
+      broadcastPet();
+      refreshTrayMenu();
+    }
+    return out;
   }));
 
   // 宠物装载结果回报（v0.3.2：同样走 guard，只有本应用窗口能报告）。

@@ -1,3 +1,7 @@
+// EPIPE 防护：输出管道被关掉时 console.log 会抛 EPIPE，把主进程错误弹窗顶出来；
+// 测试结果以退出码和日志为准。
+process.stdout.on('error', () => {});
+process.stderr.on('error', () => {});
 /* v0.5.1 第二批第 3/4 条回归：installed-pets 原子写 + 崩溃分级。
    纯 Node，不碰真实用户数据：宠物登记写到临时目录，写失败靠临时替换 fs.renameSync 模拟。 */
 const fs = require('fs');
@@ -77,3 +81,4 @@ check('非 Error 的 rejection 不崩（recoverable）', r.level === 'recoverabl
 try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) { /* 清理尽力 */ }
 console.log(`v051_durability_check: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
+

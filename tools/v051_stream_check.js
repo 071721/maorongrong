@@ -1,3 +1,7 @@
+// EPIPE 防护：输出管道被关掉时 console.log 会抛 EPIPE，把主进程错误弹窗顶出来；
+// 测试结果以退出码和日志为准。
+process.stdout.on('error', () => {});
+process.stderr.on('error', () => {});
 /* v0.5.1 第二批第 1 条回归：更新包流式下载。
    纯 Node（不起 Electron）。Release 服务器跑在**子进程**里，这样父进程的内存读数只代表下载端，
    才能真正证明「99 MB 包不会整包驻留」。
@@ -141,4 +145,5 @@ const dl = (url, dest, extra) => streamDownload(url, dest, Object.assign({
   try { child.kill(); } catch (_) { /* 已退出 */ }
   process.exit(1);
 });
+
 

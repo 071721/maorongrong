@@ -85,12 +85,13 @@ app.whenReady().then(() => {
     /setTimeout\(async \(\) => \{[\s\S]{0,400}?\}, 30000\)/.test(mj)
     && /6 \* 60 \* 60 \* 1000/.test(mj), null);
   check('C16 静默下载走 SHA-256 校验，不弹窗',
-    /async function prepareUpdate/.test(mj) && /Verify\.verifyBuffer/.test(mj)
-    && /async function autoCheckUpdate/.test(mj), null);
+    /async function prepareUpdate/.test(mj) && /downloadUpdatePackage/.test(mj) &&
+    /Verify\.verifyFileInfo/.test(mj) && /async function autoCheckUpdate/.test(mj), null);
   check('C17 准备好后写 pendingUpdate 并通知 + 托盘入口',
     /pendingUpdate = \{/.test(mj) && /new Notification/.test(mj) && /trayUpdateReady/.test(mj), null);
-  check('C18 自动更新绝不自动重启',
-    !/app\.relaunch/.test(mj) && !/autoRestart/.test(mj), null);
+  const autoSec = (mj.split('async function autoCheckUpdate')[1] || '').split('function notifyUpdateReady')[0];
+  check('C18 自动更新绝不自动重启（崩溃分级里的 relaunch 不算）',
+    !/app\.relaunch/.test(autoSec) && !/autoRestart/.test(mj) && !/restartAndUpdate/.test(autoSec), null);
   check('C19 设置页有自动检查更新开关与说明',
     /id="autoUpdate"/.test(html) && /autoUpdateHint/.test(html) && /'autoUpdate'/.test(sj), null);
   check('C20 关掉自动更新会清掉定时器',

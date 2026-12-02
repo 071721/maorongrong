@@ -35,4 +35,7 @@ contextBridge.exposeInMainWorld('cat', {
   getPets: () => ipcRenderer.invoke('pet:list'),
   switchPet: (id) => ipcRenderer.send('pet:switch', id),
   onPetActive: (cb) => ipcRenderer.on('pet:active', (_e, info) => cb(info)),
+  // 第三批：第三方 .mrpet 安装 / 卸载（主进程负责选文件与安全校验）
+  installPet: () => ipcRenderer.invoke('pet:install'),
+  uninstallPet: (id) => ipcRenderer.invoke('pet:uninstall', id),
 });

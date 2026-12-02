@@ -39,6 +39,9 @@ module.exports = {
   APP_QUIT: 'app-quit',
   // invoke/handle
   PET_LIST: 'pet:list',
+  // 第三批：安装 / 卸载第三方 .mrpet 宠物包（invoke，返回 {ok, id|reason}）
+  PET_INSTALL: 'pet:install',
+  PET_UNINSTALL: 'pet:uninstall',
   EXPORT_CONFIG: 'export-config',
   IMPORT_CONFIG: 'import-config',
   GET_TYPING_COUNT: 'get-typing-count',

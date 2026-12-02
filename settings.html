@@ -282,6 +282,10 @@
   }
   .petcard.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
   .petcard.on .pick { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  /* 第三批：自己装的宠物包列表 */
+  .user-pets { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 4px; }
+  .user-pets .up-row { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 12px; color: var(--txt-dim); }
   .petcard[disabled] { opacity: .55; cursor: default; }
   .petcard[disabled]:hover { border-color: var(--line); box-shadow: none; transform: none; }
 
@@ -354,6 +358,14 @@
           <p class="hint" data-i18n="breedHint">同一物种下换种类，不会重置毛色和眼睛。</p>
         </div>
         <p class="hint" id="petHint" data-i18n="petHint">换宠物会立刻生效。想换种类或花色，就在下面选；毛色和眼睛在「外观」里调。</p>
+
+        <!-- 第三批：第三方 .mrpet 宠物包（安装 / 卸载） -->
+        <div class="grp-hd" data-i18n="grpPacks">宠物包</div>
+        <div class="card">
+          <div style="padding:2px 0 6px"><button class="btn" id="installPetBtn" data-i18n="petInstall">安装 .mrpet 宠物包</button></div>
+          <div id="userPetList" class="user-pets"></div>
+          <p class="hint" data-i18n="petPackHint">只接受 zip 格式的 .mrpet，必须带 manifest.json；装完立刻出现在上面的宠物列表里。</p>
+        </div>
 
         <div class="grp-hd" data-i18n="grpFloat">体型与显示</div>
         <div class="card">

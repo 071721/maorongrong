@@ -24,7 +24,9 @@ class PetPackageManager {
   constructor(userDataDir) {
     this.platformDir = path.join(userDataDir, 'platform');
     this.installedFile = path.join(this.platformDir, 'installed-pets.json');
-    this.pets = new Map();       // id -> { manifest, dir }
+    // v0.5.1 第三批：用户安装的 .mrpet 解压到 <userData>/pets/<id>，与内置目录分开
+    this.userPetsDir = path.join(userDataDir, 'pets');
+    this.pets = new Map();       // id -> { manifest, dir, source }
     this.activeId = null;
   }
 
@@ -45,10 +47,33 @@ class PetPackageManager {
         if (res.warnings && res.warnings.length) {
           console.warn(`[pets] ${res.manifest.id} 警告:`, res.warnings.join('; '));
         }
-        this.pets.set(res.manifest.id, { manifest: res.manifest, dir });
+        this.pets.set(res.manifest.id, { manifest: res.manifest, dir, source: 'builtin' });
       }
     } catch (e) {
       console.error('[pets] 扫描内置宠物失败:', e);
+    }
+    // v0.5.1 第三批：扫描用户安装的宠物包（id 与内置冲突的直接跳过，不让第三方顶替官方）
+    try {
+      if (fs.existsSync(this.userPetsDir)) {
+        for (const entry of fs.readdirSync(this.userPetsDir, { withFileTypes: true })) {
+          if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
+          const dir = path.join(this.userPetsDir, entry.name);
+          const file = path.join(dir, 'manifest.json');
+          if (!fs.existsSync(file)) continue;
+          const res = loadManifestFile(file);
+          if (!res.ok) {
+            console.error(`[pets] 用户宠物 ${entry.name} 的 manifest 校验失败，已跳过:\n  - ` + res.errors.join('\n  - '));
+            continue;
+          }
+          if (this.pets.has(res.manifest.id)) {
+            console.warn('[pets] 用户宠物 id 与内置重复，已跳过:', res.manifest.id);
+            continue;
+          }
+          this.pets.set(res.manifest.id, { manifest: res.manifest, dir, source: 'user' });
+        }
+      }
+    } catch (e) {
+      console.error('[pets] 扫描用户宠物失败:', e);
     }
     // 按 PET_ORDER 重排（不认识的排到最后，同序按 id）
     const ordered = new Map();
@@ -83,10 +108,14 @@ class PetPackageManager {
         installed: data.installed.filter((p) => p && typeof p.id === 'string').slice(0, 64)
       };
     }
-    // 补登记内置宠物（installed 数组只增不减，v0.4 安装宠物包时复用同一模型）
-    for (const id of this.pets.keys()) {
-      if (!this.installed.installed.some((p) => p.id === id)) {
-        this.installed.installed.push({ id, version: this.pets.get(id).manifest.version, source: 'builtin' });
+    // 补登记内置/用户宠物（installed 数组只增不减，卸载时单独删条目）
+    for (const [id, rec] of this.pets) {
+      const exist = this.installed.installed.find((p) => p.id === id);
+      if (!exist) {
+        this.installed.installed.push({ id, version: rec.manifest.version, source: rec.source });
+      } else {
+        exist.version = rec.manifest.version;
+        exist.source = rec.source;
       }
     }
     // 当前激活的宠物：优先上次记录；无效则退回第一只内置宠物
@@ -153,6 +182,116 @@ class PetPackageManager {
       if (id !== excludeId) return { manifest: rec.manifest, dir: rec.dir };
     }
     return null;
+  }
+
+  // ================= v0.5.1 第三批：.mrpet 第三方安装 =================
+  // 包格式：zip，根目录必须有 manifest.json（其余资源相对根目录）。
+  // 安全边界：只接受普通文件、拒绝路径穿越/绝对路径/盘符/符号链接，
+  // 限制条目数、单文件与总解压体积，防止 zip 炸弹把磁盘写满。
+  // 先解到 <userData>/pets/.install-<rand> 校验，通过后才 rename 成 <id>；
+  // 同 id 的旧用户包先挪到 .old-<ts>，成功后删除，失败恢复。
+  static get ZIP_LIMITS() {
+    return { entries: 300, fileBytes: 32 * 1024 * 1024, totalBytes: 96 * 1024 * 1024 };
+  }
+
+  _checkZipEntry(entry) {
+    const raw = String(entry.entryName || '');
+    if (!raw || raw.length > 240) return '文件名为空或过长';
+    if (/[\\]/.test(raw)) return '文件名含反斜杠：' + raw;
+    if (raw.startsWith('/') || /^[A-Za-z]:/.test(raw)) return '绝对路径：' + raw;
+    if (raw.split('/').some((seg) => seg === '..' || seg === '.')) return '路径穿越：' + raw;
+    if (/[\x00-\x1f]/.test(raw)) return '控制字符：' + raw;
+    // 符号链接（unix 权限位 0xA000）
+    const mode = (entry.attr >>> 16) & 0xF000;
+    if (mode === 0xA000) return '不允许符号链接：' + raw;
+    return '';
+  }
+
+  /**
+   * 安装一个 .mrpet（zip）。
+   * @returns {{ok:true, id:string, version:string, replaced:boolean} | {ok:false, reason:string}}
+   */
+  installPackage(zipPath) {
+    let AdmZip;
+    try { AdmZip = require('adm-zip'); } catch (_) { return { ok: false, reason: '缺少解压组件（adm-zip）' }; }
+    const lim = PetPackageManager.ZIP_LIMITS;
+    let zip;
+    try {
+      const size = fs.statSync(zipPath).size;
+      if (size > lim.totalBytes) return { ok: false, reason: '包太大（上限 ' + Math.round(lim.totalBytes / 1048576) + ' MB）' };
+      zip = new AdmZip(zipPath);
+    } catch (e) {
+      return { ok: false, reason: '不是合法的 zip：' + (e && e.message || e) };
+    }
+
+    const entries = zip.getEntries();
+    if (!entries.length) return { ok: false, reason: '空包' };
+    if (entries.length > lim.entries) return { ok: false, reason: '条目太多（上限 ' + lim.entries + '）' };
+    let total = 0;
+    for (const en of entries) {
+      const bad = this._checkZipEntry(en);
+      if (bad) return { ok: false, reason: bad };
+      total += Number(en.header.size || 0);
+      if (Number(en.header.size || 0) > lim.fileBytes) {
+        return { ok: false, reason: '单个文件超过 ' + Math.round(lim.fileBytes / 1048576) + ' MB：' + en.entryName };
+      }
+      if (total > lim.totalBytes) return { ok: false, reason: '解压后体积超过 ' + Math.round(lim.totalBytes / 1048576) + ' MB' };
+    }
+    if (!entries.some((en) => String(en.entryName).toLowerCase() === 'manifest.json')) {
+      return { ok: false, reason: '包根目录没有 manifest.json' };
+    }
+
+    const stamp = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    const tmpDir = path.join(this.userPetsDir, '.install-' + stamp);
+    let targetDir = '';
+    let backupDir = '';
+    try {
+      fs.mkdirSync(tmpDir, { recursive: true });
+      zip.extractAllTo(tmpDir, true);
+      const res = loadManifestFile(path.join(tmpDir, 'manifest.json'));
+      if (!res.ok) return { ok: false, reason: 'manifest 校验失败：' + res.errors.join('；') };
+      const id = res.manifest.id;
+      if (this.pets.get(id) && this.pets.get(id).source === 'builtin') {
+        return { ok: false, reason: '不能覆盖内置宠物（' + id + '）' };
+      }
+      targetDir = path.join(this.userPetsDir, id);
+      let replaced = false;
+      if (fs.existsSync(targetDir)) {
+        replaced = true;
+        backupDir = targetDir + '.old-' + stamp;
+        fs.renameSync(targetDir, backupDir);
+      }
+      fs.renameSync(tmpDir, targetDir);
+      if (backupDir) { try { fs.rmSync(backupDir, { recursive: true, force: true }); } catch (_) { /* 旧包删不掉不影响新包 */ } }
+      const prevActive = this.activeId;
+      this.scan();
+      // 若之前激活的宠物还在，保持不变；否则沿用旧逻辑（首只内置）
+      if (prevActive && this.pets.has(prevActive)) this.setActive(prevActive);
+      return { ok: true, id, version: res.manifest.version, replaced };
+    } catch (e) {
+      try { if (backupDir && fs.existsSync(backupDir) && !fs.existsSync(targetDir)) fs.renameSync(backupDir, targetDir); } catch (_) { /* 尽力恢复 */ }
+      try { if (fs.existsSync(tmpDir)) fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) { /* 尽力清理 */ }
+      return { ok: false, reason: '安装失败：' + (e && e.message || e) };
+    }
+  }
+
+  /** 卸载用户宠物（内置不允许）。 */
+  uninstall(id) {
+    const rec = this.pets.get(id);
+    if (!rec || rec.source !== 'user') return { ok: false, reason: '只能卸载自己安装的宠物' };
+    try {
+      fs.rmSync(rec.dir, { recursive: true, force: true });
+    } catch (e) {
+      return { ok: false, reason: '删除目录失败：' + (e && e.message || e) };
+    }
+    this.installed.installed = this.installed.installed.filter((p) => p.id !== id);
+    this.scan();
+    if (!this.pets.has(this.activeId)) {
+      this.activeId = this.pets.size ? this.pets.keys().next().value : null;
+      this.installed.activePetId = this.activeId;
+      this.saveInstalled();
+    }
+    return { ok: true, activeId: this.activeId };
   }
 
   // ================= B9：宠物包热重载（v0.4.4） =================

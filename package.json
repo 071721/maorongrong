@@ -13,10 +13,11 @@
     ]
   },
   "devDependencies": {
-    "electron": "^30.0.0",
+    "electron": "^45.6.0",
     "rcedit": "^5.0.1"
   },
   "dependencies": {
+    "adm-zip": "^0.5.18",
     "uiohook-napi": "^1.5.5"
   }
 }
