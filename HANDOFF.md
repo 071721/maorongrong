@@ -20,6 +20,31 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 2. 当前状态（每次改动请更新这一节）
 
+- **2026-12-02 外部审查第二批（5 项）落地，仍未升版本（0.5.0）**
+  ①**流式下载**：新 `src/main/net-download.js`（`streamDownload`），边收边写 `.part` 边算 sha256，
+  声明了 size 就在超量瞬间掐断；`main.js` 的 `downloadUpdatePackage()` 校验通过才 rename，任何一步失败删 `.part`。
+  手动检查更新与自动更新共用；清单 JSON 仍走 `httpsGetBuffer`，但加了 2 MB 上限。
+  验证 `tools/v051_stream_check.js`（子进程当 Release 服务器）→ **14 passed**：sha/字节/进度/302 跟随/超量掐断/断线/非 https 拒绝，
+  **40 MB 包峰值 < 包体一半**（老写法是 ≥ 整包 + 复制）；另用真 GitHub raw 链路过了一次（440 B，哈希一致）。
+  ②**控制面去 `?token=`**：只认 `X-MR-Token` 头与 `Authorization: Bearer`，query 一律不看；
+  设置页自检从「浏览器直开 URL」改成 `curl -H "X-MR-Token: …" …/v1/ping`（新增五语 `controlProbeTip`）；
+  README / HANDOFF 同步。验证 `v049_check` → **39 passed**（新增「只带 ?token= 401」「Bearer 200」「源码与设置页不再出现 ?token=」）。
+  顺带修掉一个真 bug：`applyRuntimeEffects` 原来只在开关/端口变化时重建控制面，**改令牌不重启** →
+  现在令牌变化也重建；`syncControlServer()` 加签名（开关|端口|令牌），签名没变就不 stop+listen
+  （以前改个透明度都要重启一次服务，长跑时端口反复占用）。
+  ③**installed-pets 原子写**：`saveInstalled()` 改 `tmp + rename`，失败返回 `false` 并清掉 tmp，
+  旧文件原封不动（以前半截 JSON 会被读成「损坏 → 空数据」，等于把已登记宠物清零）。
+  ④**崩溃分级**：新 `src/main/crash-policy.js`（纯函数）。单次偶发异常照旧记日志继续；
+  `ENOMEM/ENOSPC/EIO/ERR_MEMORY_ALLOCATION_FAILED`、栈溢出，或 **10 分钟内第 5 次** →
+  自动重启一次（`MR_CRASH_RESTARTED=1` 防死循环），再崩就退出；不再一律静默。
+  ⑤**长跑/泄漏**：新 `tools/v051_soak_check.js`，真主进程跑 180 秒：每 150ms 改一次设置（共 1115 次）、
+  每 10 次一个姿态、每 20 次打一次控制面（55 次全 200）→ **7 passed**：
+  窗口数不变、RSS 峰值 **+6.1 MB**、heap **+3.9 MB**、external **0**、活动句柄 **7**、error.log 无分级记录。
+  回归：`v051_undo_check` 10/10、`v050_kb_check` 1374/1374、`v049_check` 39/39、`v048_check` 25/25、
+  `v031_check` 15/15、`v032_check` 34/34、`v050_sync_check` 17/17、`v051_stream_check` 14/14、
+  `v051_updater_recover_check` 15/15、`v051_durability_check` 17/17。
+  未做（第三批）：Electron 30→45、`.mrpet` 第三方安装、行为数据化、多宠物调度。
+
 - **2026-12-01 外部审查第一批（P0/P1 四项）落地，未升版本（仍 0.5.0）**
   ①**版本同步**：`README.md` 顶部改「当前源码 / 已发布：v0.5.0」，补 v0.5.0 发布段（本地控制面 / 抬头姿态 / 设置页赞助 / 撤销与保存修复），
   v0.4.5 降为历史版本；下载节换成 `maorongrong-v0.5.0-win64.zip`。验证 `node tools/v050_sync_check.js` → **17 passed**。
@@ -132,7 +157,7 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   （2026-11-30，等用户确认后再决定 0.5.0 打包发版）：
   ① `src/main/control-server.js`（新文件）：`ControlServer` / `makeToken`（8 位 hex，`randomBytes(4)`）
   / `ACTIONS = ['pet','typing','sleep','wake','groom','purr','confirm']` / `STATES = ['typing','confirm','groom','purr','sleep']`。
-  只 `listen(port, '127.0.0.1')`；默认关闭；鉴权头 `X-MR-Token` 或 `?token=`，`crypto.timingSafeEqual` 恒定时间比较；
+  只 `listen(port, '127.0.0.1')`；默认关闭；鉴权只认请求头 `X-MR-Token` / `Authorization: Bearer`（`?token=` 已于 2026-12-02 第二批删除），`crypto.timingSafeEqual` 恒定时间比较；
   请求体 1KB、20 次/秒限流、单次夹在 300~30000ms。路由 `GET /v1/ping`、`GET /v1/actions`（同一响应体）、
   `POST /v1/cmd {action,ms}`、`POST /v1/state {state,ttlMs}`；错误码 401/400/404/429/500；日志只打动作名与 ms。
   ② `main.js`：`controlEnabled`(默认 false)/`controlPort`(27422)/`controlToken`(schema 只认 8 位 hex)；
@@ -144,8 +169,8 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   ④ confirm「抬头盯人」：`cat-adapter.js` 与 `feline-adapter.js` 各加 `confirmUntil/confirmAmt`（2.6 秒），
   头整体上抬 10、微仰 -4.5°、耳朵立起带抖；猫科 confirm 期间不眨眼；`window.__catPose.confirm()` 可离屏触发，
   `state()` 暴露 `confirmAmt`。柯基等未实现由 `pose.happy(true)` 回落。
-  ⑤ 设置页（窗口页「实验」卡）：开关 + 端口 + 令牌（一键复制）+ 一行可直接粘进浏览器的
-  `GET http://127.0.0.1:27422/v1/ping?token=…` 自检地址；五语新增 7 个键；相邻 `gameLowFps` / `hotkeys` 未被挤掉。
+  ⑤ 设置页（窗口页「实验」卡）：开关 + 端口 + 令牌（一键复制）+ 一行自检命令
+  `curl -H "X-MR-Token: …" http://127.0.0.1:27422/v1/ping`（2026-12-02 第二批把原来的浏览器直开 `?token=` 方式换掉）；五语新增 8 个键；相邻 `gameLowFps` / `hotkeys` 未被挤掉。
   ⑥ 回归：新增 `tools/v049_check.js` 36 项（真起 27491 端口实测 401/400/404/429/夹紧 ms/大 body + 离屏量
   head-shape 上抬与 2.6 秒回落），`release_check.py` 已挂 v049 → **19 套 561 项全绿**；
   对比图 `docs/confirm-姿态.png`。
@@ -491,3 +516,4 @@ v0.2/v0.3 已施工完；执行清单 1~12 全部完成，v0.4 .mrpet 宠物包�
 - **打包**：`tools/build_portable.py` 的 `ASSET_FILES` 补了这两张图（原来只带 `tray.png`、`icon.ico`，不补的话发版包里会裂图）。
 - **验证**（`%TEMP%\sponsor_shot.js`，离屏 860×780 + `tools/docs_stub.js` 桩）：五语展开/收起文案与 alt 全部正确，`sponsorFree` 命中 2 处，两张图 `naturalWidth` 1118/1080、显示 232×320 齐平，放大层正常；截图在 `%TEMP%\sponsor_shots\`。
 - **未做**：版本号仍 0.5.0，没打新包、没发 Release（要发就 `py tools/build_portable.py --zip` + `release_push.py`，且需先升 `package.json`）。
+

@@ -22,12 +22,12 @@ function check(name, cond, got) {
 
 const PORT = 27491;
 
-function call(method, p, body, token) {
+function callH(method, p, body, headers) {
   return new Promise((resolve) => {
     const data = body == null ? null : (typeof body === 'string' ? body : JSON.stringify(body));
     const req = http.request({
       host: '127.0.0.1', port: PORT, path: p, method,
-      headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { 'X-MR-Token': token } : {})
+      headers: Object.assign({ 'Content-Type': 'application/json' }, headers || {})
     }, (res) => {
       let s = '';
       res.on('data', (c) => { s += c; });
@@ -37,6 +37,10 @@ function call(method, p, body, token) {
     if (data != null) req.write(data);
     req.end();
   });
+}
+
+function call(method, p, body, token) {
+  return callH(method, p, body, token ? { 'X-MR-Token': token } : {});
 }
 
 app.whenReady().then(async () => {
@@ -101,6 +105,8 @@ app.whenReady().then(async () => {
     'copyToken', 'controlTokenCopied', 'controlTokenEmpty', 'controlPort'].every((k) =>
     (i18n.match(new RegExp('^\\s{6}' + k + ': ', 'gm')) || []).length >= 5), null);
   check('C11-21 release_check 已挂 v049', /v049_check/.test(rc), null);
+  check('C11-21b 控制面与设置页都不再接受/展示 ?token=',
+    !/params\.get\('token'\)/.test(cs) && !/\?token=/.test(stJ), null);
 
   // ---- 二、真起服务，实测契约 ----
   const { ControlServer, makeToken } = require(path.join(ROOT, 'src/main/control-server.js'));
@@ -116,6 +122,11 @@ app.whenReady().then(async () => {
   await new Promise((r) => setTimeout(r, 400));
   const noTok = await call('GET', '/v1/ping', null, null);
   check('C11-23 不带令牌 401', noTok.code === 401 && /unauthorized/.test(noTok.text), noTok);
+  const queryTok = await call('GET', '/v1/ping?token=' + tok, null, null);
+  check('C11-23b 只带 ?token= 一律 401（令牌不许走 URL）',
+    queryTok.code === 401 && /unauthorized/.test(queryTok.text), queryTok);
+  const bearer = await callH('GET', '/v1/ping', null, { 'Authorization': 'Bearer ' + tok });
+  check('C11-23c Authorization: Bearer 也能过', bearer.code === 200, bearer.code);
   const ping = await call('GET', '/v1/ping', null, tok);
   let pingObj = {};
   try { pingObj = JSON.parse(ping.text); } catch (_) {}

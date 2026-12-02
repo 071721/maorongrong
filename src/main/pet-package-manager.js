@@ -98,12 +98,19 @@ class PetPackageManager {
     this.saveInstalled();
   }
 
+  // 第二批第 3 条：原子写。断电/崩溃时最多丢掉这一次写入，不会留下半截 JSON
+  // （半截文件会被 loadInstalled 当成「读取失败 → 空数据」，等于把已登记宠物全清零）。
   saveInstalled() {
+    const tmp = this.installedFile + '.tmp';
     try {
       fs.mkdirSync(this.platformDir, { recursive: true });
-      fs.writeFileSync(this.installedFile, JSON.stringify(this.installed, null, 2));
+      fs.writeFileSync(tmp, JSON.stringify(this.installed, null, 2));
+      fs.renameSync(tmp, this.installedFile);   // 同目录 rename：POSIX/Windows 都是原子替换
+      return true;
     } catch (e) {
       console.error('[pets] installed-pets.json 写入失败:', e);
+      try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch (_) { /* 清理尽力 */ }
+      return false;
     }
   }
 

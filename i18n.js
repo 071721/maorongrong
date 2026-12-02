@@ -1069,6 +1069,7 @@
       controlTokenLbl: '令牌',
       copyToken: '复制',
       controlTokenCopied: '令牌已复制，粘贴到外部程序里就能用了',
+      controlProbeTip: '   ← 复制到终端执行，返回 ok:true 就通了',
       controlTokenEmpty: '先打开开关，拿到令牌再复制',
       gameLowFps: '游戏时自动降帧：全屏时宠物降到 30fps 省 CPU/GPU',
       gameLowFpsHint: '配合「全屏时自动挪到右下角」生效；全屏结束立刻恢复正常帧率，动画速度不受影响。',
@@ -1106,6 +1107,7 @@
       controlTokenLbl: '權杖',
       copyToken: '複製',
       controlTokenCopied: '權杖已複製，貼到外部程式裡就能用了',
+      controlProbeTip: '   ← 貼到終端機執行，回傳 ok:true 就通了',
       controlTokenEmpty: '先開啟開關，拿到權杖再複製',
       gameLowFps: '遊戲時自動降幀：全螢幕時寵物降到 30fps 省 CPU/GPU',
       gameLowFpsHint: '搭配「全螢幕時自動移到右下角」生效；全螢幕結束立刻恢復，動畫速度不受影響。',
@@ -1143,6 +1145,7 @@
       controlTokenLbl: 'トークン',
       copyToken: 'コピー',
       controlTokenCopied: 'トークンをコピーしました。外部アプリに貼り付けて使えます',
+      controlProbeTip: '   ← ターミナルに貼り付けて実行、ok:true が返れば疎通 OK',
       controlTokenEmpty: '先にオンにしてトークンを生成してください',
       gameLowFps: 'ゲーム中は自動でフレームレートを下げる：全画面時は 30fps にして CPU/GPU を節約',
       gameLowFpsHint: '「全画面時に右下へ移動」と組み合わせて動作。全画面が終わるとすぐ元のフレームレートに戻り、アニメの速度は変わりません。',
@@ -1180,6 +1183,7 @@
       controlTokenLbl: 'Token',
       copyToken: 'Copy',
       controlTokenCopied: 'Token copied — paste it into the other app',
+      controlProbeTip: '   ← paste into a terminal; ok:true means it works',
       controlTokenEmpty: 'Turn it on first to get a token',
       gameLowFps: 'Drop frame rate in games: 30fps while a fullscreen app is running, saving CPU/GPU',
       gameLowFpsHint: 'Works together with "move to the corner on fullscreen". Normal frame rate returns the moment fullscreen ends, and animation speed is unaffected.',
@@ -1217,6 +1221,7 @@
       controlTokenLbl: '토큰',
       copyToken: '복사',
       controlTokenCopied: '토큰을 복사했어요. 외부 프로그램에 붙여넣으면 돼요',
+      controlProbeTip: '   ← 터미널에 붙여 실행하고 ok:true 가 나오면 연결 성공',
       controlTokenEmpty: '먼저 켜서 토큰을 받아 오세요',
       gameLowFps: '게임 중 자동 프레임 낮추기: 전체 화면일 때 30fps로 CPU/GPU 절약',
       gameLowFpsHint: '「전체 화면일 때 오른쪽 아래로 이동」과 함께 동작해요. 전체 화면이 끝나면 바로 원래 프레임으로 돌아오고 애니메이션 속도는 그대로예요.',
@@ -1253,3 +1258,4 @@
 
   return { LANGS, dict, matchLang, resolveLang };
 });
+

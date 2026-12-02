@@ -80,6 +80,24 @@
     return { ok: true };
   }
 
+  // 流式下载用：不再把整包读进内存，size/sha256 由下载器边写边算好再拿来比对。
+  function verifyFileInfo(info, asset) {
+    if (!info || !Number.isInteger(Number(info.size)) || typeof info.sha256 !== 'string') {
+      throw new Error('校验参数缺少 size/sha256');
+    }
+    if (!asset || !/^[0-9a-f]{64}$/.test(String(asset.sha256 || '').toLowerCase())) {
+      throw new Error('校验参数缺少合法 sha256');
+    }
+    if (Number(info.size) !== Number(asset.size)) {
+      return { ok: false, reason: 'size', expected: Number(asset.size), actual: Number(info.size) };
+    }
+    const actual = String(info.sha256).toLowerCase();
+    if (actual !== String(asset.sha256).toLowerCase()) {
+      return { ok: false, reason: 'sha256', expected: String(asset.sha256).toLowerCase(), actual };
+    }
+    return { ok: true };
+  }
+
   function downloadUrl(manifest, repoUrl) {
     const name = manifest && manifest.assets && manifest.assets.win64
       ? (manifest.assets.win64.downloadName || manifest.assets.win64.file) : '';
@@ -87,5 +105,5 @@
     return String(repoUrl || '').replace(/\/+$/, '') + '/releases/latest/download/' + encodeURIComponent(name);
   }
 
-  return { parseManifest, sha256, verifyBuffer, downloadUrl };
+  return { parseManifest, sha256, verifyBuffer, verifyFileInfo, downloadUrl };
 });

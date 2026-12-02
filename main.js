@@ -21,6 +21,8 @@ const { SecureWatcher } = require('./src/main/secure-watch');
 const { ObsSource } = require('./src/main/obs-source');
 // v0.5 C 级 C11-a：本地控制面（外部程序指挥宠物）
 const { ControlServer, makeToken } = require('./src/main/control-server');
+// v0.5.1 第二批：更新包流式下载（边写盘边算哈希，不再整包驻留内存）
+const { streamDownload } = require('./src/main/net-download');
 
 // v0.3 平台服务：输入统一由 InputManager 转成标准事件，宠物由 PetPackageManager 管理
 const eventBus = new MainEventBus();
@@ -46,6 +48,7 @@ try { app.setAppUserModelId('com.maorongrong.pet'); } catch (_) { /* 非 Windows
 // v0.4.2：主进程兜底。不注册监听时，任何未捕获异常/未处理的 Promise 拒绝都会让
 // Electron 弹出「A JavaScript error occurred in the main process」原生对话框。
 // 桌宠不需要这种打断：写一份 error.log 到用户数据目录，然后继续跑。
+// v0.5.1 起分级处理（见下方 handleFatal）：致命错误与反复崩溃会重启/退出，不再一律静默。
 let ERROR_LOG = '';
 try { ERROR_LOG = path.join(app.getPath('userData'), 'error.log'); } catch (_) { ERROR_LOG = ''; }
 function logFatal(tag, err) {
@@ -60,8 +63,34 @@ function logFatal(tag, err) {
   } catch (_) { /* 日志写失败也不能再抛 */ }
   try { process.stderr.write(line); } catch (_) { /* EPIPE 等一律忽略 */ }
 }
-process.on('uncaughtException', (err) => logFatal('uncaughtException', err));
-process.on('unhandledRejection', (r) => logFatal('unhandledRejection', r));
+// v0.5.1 第二批第 4 条：崩溃分级。单次偶发异常照旧「记日志继续跑」；但
+// ①致命错误（内存耗尽 / 磁盘满 / I/O 错 / 栈溢出）②10 分钟内第 5 次异常，
+// 就认为进程状态不可信：先自动重启一次（带标记，防止无限重启），再崩就退出。
+const CrashPolicy = require('./src/main/crash-policy');
+let crashStamps = [];
+let crashRestarted = String(process.env.MR_CRASH_RESTARTED || '') === '1';
+
+function handleFatal(tag, err) {
+  logFatal(tag, err);
+  const r = CrashPolicy.classify(err, crashStamps, Date.now());
+  crashStamps = r.stamps;
+  if (r.level !== 'recoverable') {
+    if (!crashRestarted) {
+      crashRestarted = true;
+      logFatal('policy', new Error('触发 ' + r.level + '，自动重启一次'));
+      try {
+        process.env.MR_CRASH_RESTARTED = '1';
+        if (app.isReady()) app.relaunch();
+      } catch (_) { /* 重启失败就走退出 */ }
+      try { app.exit(1); } catch (_) { process.exit(1); }
+      return;
+    }
+    logFatal('policy', new Error('重启后仍然 ' + r.level + '，退出'));
+    try { app.exit(1); } catch (_) { process.exit(1); }
+  }
+}
+process.on('uncaughtException', (err) => handleFatal('uncaughtException', err));
+process.on('unhandledRejection', (r) => handleFatal('unhandledRejection', r));
 // 控制台管道断掉（cmd 重定向窗口被关、日志查看器退出）时 Node 会抛 EPIPE，这里直接吞
 try { process.stdout.on('error', () => {}); process.stderr.on('error', () => {}); } catch (_) {}
 
@@ -560,8 +589,9 @@ function applyRuntimeEffects(prev) {
   if (prev.autoBlind !== settings.autoBlind) syncSecureWatch();
   // v0.4.3 A1：OBS 透明源（开关或端口变化都要重启服务）
   if (prev.obsSource !== settings.obsSource || prev.obsPort !== settings.obsPort) syncObsSource();
-  // v0.5 C11-a：本地控制面（开关或端口变化重启；关掉立刻销毁监听）
-  if (prev.controlEnabled !== settings.controlEnabled || prev.controlPort !== settings.controlPort) {
+  // v0.5 C11-a：本地控制面（开关 / 端口 / 令牌变化都要重启；关掉立刻销毁监听）
+  if (prev.controlEnabled !== settings.controlEnabled || prev.controlPort !== settings.controlPort ||
+      prev.controlToken !== settings.controlToken) {
     syncControlServer();
   }
   // 锁定穿透
@@ -660,15 +690,31 @@ function syncObsSource() {
 // 只在本机 127.0.0.1 上开一个很小的 JSON 接口，把外部程序的动作请求
 // 转成标准的 runtime.demo 事件（和设置页「演示一下」走同一条链路）。
 // 默认关闭；开启时若还没有 token 就现场生成一个并落盘。
+// 第二批补充：只有「开关 / 端口 / 令牌」真的变了才重建服务。以前任何设置改动
+// （改透明度、拖动滑杆）都会 stop + listen 一次，端口反复占用/释放，长跑时更容易起不来。
 let controlServer = null;
+let controlSig = '';
+function controlSignature() {
+  if (!settings.controlEnabled) return 'off';
+  return 'on|' + (Number(settings.controlPort) || 27422) + '|' + String(settings.controlToken || '');
+}
 function syncControlServer() {
-  if (controlServer) { controlServer.stop(); controlServer = null; }
-  if (!settings.controlEnabled || !win || win.isDestroyed()) return;
-  if (!settings.controlToken) {
+  if (settings.controlEnabled && (!win || win.isDestroyed())) return;
+  if (settings.controlEnabled && !settings.controlToken) {
     // token 不是用户改的设置：不压撤销栈；落盘失败也不影响本次服务
     saveSettingsSilent({ controlToken: makeToken() });
     broadcast(settings);
   }
+  const sig = controlSignature();
+  if (sig === controlSig) {
+    if (sig === 'off') return;
+    // 已经在监听（或正在 listen）就复用，别无谓重建
+    if (controlServer && (controlServer.listening || controlServer.status === 'starting')) return;
+  }
+  controlSig = sig;
+
+  if (controlServer) { controlServer.stop(); controlServer = null; }
+  if (!settings.controlEnabled) return;
   const srv = new ControlServer({
     port: Number(settings.controlPort) || 27422,
     token: settings.controlToken,
@@ -683,12 +729,16 @@ function syncControlServer() {
   // listen() 是异步的：用回调拿到真实结果，别假设同步返回 true 就等于端口起来了
   const ok = srv.start((err) => {
     if (err) {
+      controlSig = '';   // 起失败清掉签名，下次设置变化会重试
       console.log('[control] start failed on port', settings.controlPort, '-', srv.lastError || String(err && err.message || err));
       return;
     }
     console.log('[control] listening at', srv.url);
   });
-  if (!ok) console.log('[control] start failed on port', settings.controlPort);
+  if (!ok) {
+    controlSig = '';
+    console.log('[control] start failed on port', settings.controlPort);
+  }
 }
 
 function workAreas() {
@@ -1315,6 +1365,7 @@ const UPDATE_MANIFEST_API = 'https://api.github.com/repos/071721/maorongrong/con
 const UPDATE_MANIFEST_RAW = 'https://raw.githubusercontent.com/071721/maorongrong/main/latest.json';
 const UPDATE_TIMEOUT = 12000;
 const DOWNLOAD_TIMEOUT = 180000;
+const MAX_MANIFEST_BYTES = 2 * 1024 * 1024;   // 清单上限 2 MB，防超大响应
 // 最近一次拿到的发布清单：关于页显示本次更新内容/未读提示用，失败时保留旧值。
 let latestManifest = null;
 
@@ -1344,7 +1395,16 @@ function httpsGetBuffer(url, redirects, timeoutMs) {
         return reject(new Error('HTTP ' + code));
       }
       const chunks = [];
-      res.on('data', (c) => chunks.push(c));
+      let total = 0;
+      res.on('data', (c) => {
+        total += c.length;
+        // 清单只有 1 KB 量级，设上限防止远端被替换成超大响应把内存拖死
+        if (total > MAX_MANIFEST_BYTES) {
+          req.destroy(new Error('manifest too large'));
+          return;
+        }
+        chunks.push(c);
+      });
       res.on('end', () => resolve(Buffer.concat(chunks)));
       res.on('error', reject);
     });
@@ -1473,35 +1533,60 @@ function scheduleAutoUpdate() {
   }, 30000);
 }
 
-async function prepareUpdate(manifest) {
-  let buf;
+// 流式下载更新包（第二批第 1 条）：只认 https，先写 .part 边算 sha256，
+// 校验通过才 rename 成正式文件；网络/磁盘/校验任何一步失败都删 .part，不留半包。
+async function downloadUpdatePackage(manifest) {
+  const asset = manifest.assets.win64;
+  const tmpDir = path.join(app.getPath('temp'), 'maorongrong-update');
+  const target = path.join(tmpDir, path.basename(asset.file));
+  const part = target + '.part';
   try {
-    buf = await httpsGetBuffer(Verify.downloadUrl(manifest, REPO_URL), 0, DOWNLOAD_TIMEOUT);
-  } catch (e) {
-    e.code = e.code || 'net';
-    throw e;
-  }
-  let tmpFile;
-  try {
-    const tmpDir = path.join(app.getPath('temp'), 'maorongrong-update');
     fs.mkdirSync(tmpDir, { recursive: true });
-    tmpFile = path.join(tmpDir, path.basename(manifest.assets.win64.file));
-    try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch (_) { /* 旧残留覆盖即可 */ }
-    fs.writeFileSync(tmpFile, buf);
   } catch (e) {
     e.code = 'disk';
     throw e;
   }
-  const result = Verify.verifyBuffer(fs.readFileSync(tmpFile), manifest.assets.win64);
+  try { if (fs.existsSync(part)) fs.unlinkSync(part); } catch (_) { /* 旧残留覆盖即可 */ }
+
+  let info;
+  try {
+    info = await streamDownload(Verify.downloadUrl(manifest, REPO_URL), part, {
+      timeoutMs: DOWNLOAD_TIMEOUT,
+      expectedSize: asset.size
+    });
+  } catch (e) {
+    try { fs.unlinkSync(part); } catch (_) { /* 已尽力删除 */ }
+    throw e;   // code: net / disk / verify（超量会提前掐断）
+  }
+
+  const result = Verify.verifyFileInfo(info, asset);
   if (!result.ok) {
-    try { fs.unlinkSync(tmpFile); } catch (_) { /* 已尽力删除 */ }
+    try { fs.unlinkSync(part); } catch (_) { /* 已尽力删除 */ }
     const err = new Error(result.reason === 'sha256'
       ? 'sha256 mismatch: expected ' + result.expected + ', got ' + result.actual
       : 'size mismatch: expected ' + result.expected + ', got ' + result.actual);
     err.code = 'verify';
     throw err;
   }
-  return tmpFile;
+
+  try {
+    if (fs.existsSync(target)) fs.unlinkSync(target);
+    fs.renameSync(part, target);
+  } catch (e) {
+    try { fs.unlinkSync(part); } catch (_) { /* 已尽力删除 */ }
+    e.code = 'disk';
+    throw e;
+  }
+  return target;
+}
+
+async function prepareUpdate(manifest) {
+  try {
+    return await downloadUpdatePackage(manifest);
+  } catch (e) {
+    e.code = e.code || 'net';
+    throw e;
+  }
 }
 
 async function autoCheckUpdate() {
@@ -1580,34 +1665,15 @@ async function checkUpdate() {
     });
     if (choice.response !== 0) return;
 
-    // 下载到临时目录，不落安装目录；校验失败立刻删掉。
-    let buf;
+    // 下载到临时目录（流式写盘 + 边算 sha256），不落安装目录；校验失败立刻删掉。
+    let tmpFile;
     try {
-      buf = await httpsGetBuffer(Verify.downloadUrl(manifest, REPO_URL), 0, DOWNLOAD_TIMEOUT);
+      tmpFile = await downloadUpdatePackage(manifest);
     } catch (e) {
-      await showUpdateError(tr('updateNetFail'), e && e.message || e);
-      return;
-    }
-    // 下载完成后落到临时目录（绝不落安装目录）；写盘失败单独报磁盘原因。
-    let tmpDir, tmpFile;
-    try {
-      tmpDir = path.join(app.getPath('temp'), 'maorongrong-update');
-      fs.mkdirSync(tmpDir, { recursive: true });
-      tmpFile = path.join(tmpDir, path.basename(manifest.assets.win64.file));
-      try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch (e) { /* 旧残留覆盖即可 */ }
-      fs.writeFileSync(tmpFile, buf);
-    } catch (e) {
-      await showUpdateError(tr('updateDiskFail'), e && e.message || e);
-      return;
-    }
-
-    // 从磁盘读回校验：写盘出错也算坏包，一律删除。
-    const result = Verify.verifyBuffer(fs.readFileSync(tmpFile), manifest.assets.win64);
-    if (!result.ok) {
-      try { fs.unlinkSync(tmpFile); } catch (e) { /* 已尽力删除 */ }
-      await showUpdateError(tr('updateVerifyFail'), result.reason === 'sha256'
-        ? 'sha256 mismatch: expected ' + result.expected + ', got ' + result.actual
-        : 'size mismatch: expected ' + result.expected + ', got ' + result.actual);
+      const code = e && e.code;
+      if (code === 'disk') await showUpdateError(tr('updateDiskFail'), e && e.message || e);
+      else if (code === 'verify') await showUpdateError(tr('updateVerifyFail'), e && e.message || e);
+      else await showUpdateError(tr('updateNetFail'), e && e.message || e);
       return;
     }
     // 校验通过才出现「重启并更新」按钮；源码运行时只给手动路径，避免覆盖项目源码。

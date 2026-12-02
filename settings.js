@@ -240,7 +240,7 @@
     $('controlToken').textContent = tk || '--------';
     $('controlProbe').style.display = s.controlEnabled && tk ? '' : 'none';
     $('controlProbe').textContent = s.controlEnabled && tk
-      ? 'GET http://127.0.0.1:' + cp + '/v1/ping?token=' + tk + '   ← 浏览器打开能看到 ok:true 就通了'
+      ? 'curl -H "X-MR-Token: ' + tk + '" http://127.0.0.1:' + cp + '/v1/ping' + T('controlProbeTip')
       : '';
     ['kbColor','kbHiColor','mouseColor','mouseHiColor'].forEach((k) => { $(k).value = s[k]; });
     $('privacyShortcut').value = s.privacyShortcut || 'Control+Alt+P';

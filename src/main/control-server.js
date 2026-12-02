@@ -4,7 +4,8 @@
 
    设计约束：
    - 只听 127.0.0.1（外网 / 局域网连不上），默认关闭，用户在设置页显式打开才启动；
-   - 每次开启生成 128 位随机熵 token（32 位 hex），请求必须带 X-MR-Token（或 ?token=），恒定时间比较；
+   - 每次开启生成 128 位随机熵 token（32 位 hex），请求必须带 X-MR-Token 头（或 Authorization: Bearer），恒定时间比较；
+     不接受 ?token= —— 令牌进 URL 会留在浏览器历史、代理与 Referer 里（第二批第 2 条）；
    - 动作白名单 + 请求体 1KB + 20 次/秒限流；
    - 日志只写动作名与状态码，不写 payload，不写 token。
    本模块不碰窗口、不碰设置，只把「想要什么动作」交给注入的回调。
@@ -132,14 +133,15 @@ class ControlServer {
 
   _handle(req, res) {
     let path = String(req.url || '/');
-    let query = '';
     const qi = path.indexOf('?');
-    if (qi >= 0) { query = path.slice(qi + 1); path = path.slice(0, qi); }
-    const params = new URLSearchParams(query);
+    if (qi >= 0) path = path.slice(0, qi);   // 只切路径；query 一律不看（令牌不接受走 URL）
 
     if (!this._rateOk()) { this._json(res, 429, { ok: false, error: 'rate_limited' }); return; }
-    // 鉴权：头优先，其次 query（方便脚本一行 curl）
-    const token = String(req.headers['x-mr-token'] || params.get('token') || '');
+    // 鉴权：只认请求头（X-MR-Token，或标准 Authorization: Bearer）。
+    // 第二批第 2 条：删掉 ?token= —— 令牌进 URL 会留在浏览器历史、代理日志、Referer 里。
+    const auth = String(req.headers['authorization'] || '');
+    const bearer = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';
+    const token = String(req.headers['x-mr-token'] || bearer || '');
     if (!this.token || !safeEqual(token, this.token)) {
       this._json(res, 401, { ok: false, error: 'unauthorized' });
       return;
