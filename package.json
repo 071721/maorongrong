@@ -1,7 +1,7 @@
 {
   "name": "desktop-cat",
-  "version": "0.5.0",
-  "description": "毛茸茸 · 桌面宠物运行平台（v0.5.0 控制面与开放接入）",
+  "version": "0.5.1",
+  "description": "毛茸茸 · 桌面宠物运行平台（v0.5.1 行为数据化与第三方宠物包）",
   "main": "main.js",
   "scripts": {
     "start": "electron ."

@@ -92,7 +92,7 @@ app.whenReady().then(async () => {
   check('C11-15 猫科 confirm：变量 + 头部上抬 + 钩子 + state 暴露',
     /let confirmUntil = 0, confirmAmt = 0;/.test(cat) && /confirmAmt \* 10/.test(cat) &&
     /confirm: \(\) => \{ confirmUntil = performance\.now\(\) \+ 2600;/.test(cat) &&
-    /confirmAmt \}/.test(cat), null);
+    /state: \(\) => \(\{[\s\S]{0,120}confirmAmt/.test(cat), null);
   check('C11-16 猫科 confirm 期间不眨眼', /confirmAmt <= 0\.4\) doBlink\(\)/.test(cat), null);
   check('C11-17 狗/缅因 confirm 同样能抬头 + 立耳',
     /let confirmUntil = 0, confirmAmt = 0;/.test(fel) && /- confirmAmt \* 10/.test(fel) &&

@@ -1,5 +1,5 @@
 # 毛茸茸 · 交接说明（HANDOFF）
-> 维护：WorkBuddy｜ 最后更新：2026-12-01
+> 维护：WorkBuddy｜ 最后更新：2026-12-02
 > 新会话/新工具接手，先按顺序读：本文件 → README.md → docs/小只功能对照与可借鉴清单.md（在做）→ 长期发展清单.md（愿景）→ tools 里的 check 脚本
 
 ## 1. 这是什么
@@ -20,7 +20,13 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 2. 当前状态（每次改动请更新这一节）
 
-- **2026-12-02 外部审查第三批（进行中：Electron 升级 + `.mrpet` 安装已落地，行为数据化/多宠物调度未动）**
+- **2026-12-02 v0.5.1 发版**：三批外部审查（Electron 45 / `.mrpet` 安装卸载 / 行为数据化）合并发版，
+  多宠物调度按用户要求暂不做。`package.json` 0.5.0 → **0.5.1**，`description` 改「v0.5.1 行为数据化与第三方宠物包」；
+  README 顶部「当前源码 / 已发布」与下载节换 v0.5.1 / `maorongrong-v0.5.1-win64.zip`，v0.5.0 降为历史版本。
+  打包 `py tools/build_portable.py --zip` → `dist/毛茸茸-v0.5.1-win64.zip`，`py tools/release_check.py` 全量回归通过后
+  `py tools/release_push.py all` 推 `latest.json` + 建 Release `v0.5.1` + 上传整包。sha256 / buildSha 见 `latest.json`。
+
+- **2026-12-02 外部审查第三批（Electron 升级 + `.mrpet` 安装 + 行为数据化已落地，多宠物调度不做）**
   ①**Electron 30 → 45.6.0**（Chrome 156 / Node 24.23 / ABI 150）：`package.json` 的 `electron` 升 `^45.6.0`；
   `uiohook-napi` 是 N-API 预编译，跨版本直接可用（探针 `uiohook=loaded`）。
   升级期间修了 3 处**测试适配**（非产品代码）：`v042` C16 改 `downloadUpdatePackage + verifyFileInfo`、
