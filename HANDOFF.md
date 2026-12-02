@@ -25,6 +25,9 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   README 顶部「当前源码 / 已发布」与下载节换 v0.5.1 / `maorongrong-v0.5.1-win64.zip`，v0.5.0 降为历史版本。
   打包 `py tools/build_portable.py --zip` → `dist/毛茸茸-v0.5.1-win64.zip`，`py tools/release_check.py` 全量回归通过后
   `py tools/release_push.py all` 推 `latest.json` + 建 Release `v0.5.1` + 上传整包。sha256 / buildSha 见 `latest.json`。
+  **结果**：`057f676` 已推 main（连带补推了 `9ffd287`），tag `v0.5.1` 已推；Release 非 draft，
+  资产 `maorongrong-v0.5.1-win64.zip`（151978897 B / sha256 `a8dd51ee…0a85` / state uploaded），
+  buildSha `e39d080e…a595`；远端 `latest.json` 已返回 `0.5.1`。回归 22 套 **567 项断言**全绿。
 
 - **2026-12-02 外部审查第三批（Electron 升级 + `.mrpet` 安装 + 行为数据化已落地，多宠物调度不做）**
   ①**Electron 30 → 45.6.0**（Chrome 156 / Node 24.23 / ABI 150）：`package.json` 的 `electron` 升 `^45.6.0`；
