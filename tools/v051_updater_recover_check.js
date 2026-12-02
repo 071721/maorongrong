@@ -2,7 +2,6 @@
 // 测试结果以退出码和日志为准。
 process.stdout.on('error', () => {});
 process.stderr.on('error', () => {});
-#!/usr/bin/env node
 'use strict';
 process.stdout.on('error', () => {});
 process.stderr.on('error', () => {});
@@ -138,6 +137,58 @@ function tmp(tag) {
   check('D 新宠物包已装上', rd(path.join(app, 'pets', 'cat', 'manifest.json')) === 'NEW-PETS');
   const leftovers = fs.readdirSync(app).filter((n) => n.startsWith(up.TX_PREFIX));
   check('D 事务目录清干净', leftovers.length === 0, leftovers);
+  fs.rmSync(base, { recursive: true, force: true });
+})();
+
+// ---------- E：备份复制到一半被断电 ----------
+(function scenarioE() {
+  const base = tmp('E');
+  const app = path.join(base, 'app');
+  mkApp(app, { srcJs: 'OLD-SRC', petsJson: 'OLD-PETS', mainJs: 'OLD-MAIN' });
+  const tx = path.join(app, up.TX_PREFIX + '4444-' + process.pid);
+  fs.mkdirSync(path.join(tx, 'files'), { recursive: true });
+  fs.mkdirSync(path.join(tx, 'dirs'), { recursive: true });
+  const live = fs.statSync(path.join(app, 'main.js')).size;
+  fs.writeFileSync(path.join(tx, 'files', 'main.js'), 'OLD');   // 只有前 3 字节，明显不完整
+  fs.writeFileSync(path.join(tx, 'tx.json'), JSON.stringify({
+    v: 1, phase: 'begin',
+    files: [{ name: 'main.js', existed: true, size: live }],
+    dirs: []
+  }));
+  up.recoverStale(app);
+  check('E 半截备份没有覆盖原文件', rd(path.join(app, 'main.js')) === 'OLD-MAIN', rd(path.join(app, 'main.js')));
+  check('E 半截备份被丢弃、事务目录清理', !ex(path.join(tx, 'files', 'main.js')) && !ex(tx));
+  check('E 留了回滚日志', fs.existsSync(path.join(app, 'update-recovered.log')) &&
+    /phase=begin/.test(rd(path.join(app, 'update-recovered.log'))));
+  fs.rmSync(base, { recursive: true, force: true });
+})();
+
+// ---------- F：完整备份（size 对得上）照常回滚 ----------
+(function scenarioF() {
+  const base = tmp('F');
+  const app = path.join(base, 'app');
+  const src = path.join(base, 'new');
+  mkApp(app, { srcJs: 'OLD-SRC', petsJson: 'OLD-PETS', mainJs: 'OLD-MAIN' });
+  mkSrc(src, { srcJs: 'NEW-SRC', petsJson: 'NEW-PETS', mainJs: 'NEW-MAIN' });
+  const tx = path.join(app, up.TX_PREFIX + '5555-' + process.pid);
+  fs.mkdirSync(path.join(tx, 'files'), { recursive: true });
+  fs.mkdirSync(path.join(tx, 'dirs'), { recursive: true });
+  const liveMain = fs.readFileSync(path.join(app, 'main.js'));
+  fs.writeFileSync(path.join(tx, 'files', 'main.js'), liveMain);
+  fs.writeFileSync(path.join(tx, 'files', 'main.js.mr-tmp'), 'HALF');   // 崩溃留下的 tmp 残渣
+  fs.renameSync(path.join(app, 'src'), path.join(tx, 'dirs', 'src'));
+  fs.renameSync(path.join(app, 'pets'), path.join(tx, 'dirs', 'pets'));
+  fs.writeFileSync(path.join(tx, 'tx.json'), JSON.stringify({
+    v: 1, phase: 'replace',
+    files: [{ name: 'main.js', existed: true, size: liveMain.length }],
+    dirs: [{ dir: 'src', existed: true }, { dir: 'pets', existed: true }]
+  }));
+  fs.writeFileSync(path.join(app, 'main.js'), 'NEW-MAIN');   // 新内容已覆盖
+  up.recoverStale(app);
+  check('F 完整备份照常回滚', rd(path.join(app, 'main.js')) === 'OLD-MAIN', rd(path.join(app, 'main.js')));
+  check('F .mr-tmp 残渣被清掉', !ex(path.join(app, 'main.js.mr-tmp')));
+  check('F 目录回搬、新版多余文件清掉', rd(path.join(app, 'src', 'old.js')) === 'OLD-SRC' && !ex(path.join(app, 'src', 'extra.js')));
+  check('F 事务目录已清理', !ex(tx));
   fs.rmSync(base, { recursive: true, force: true });
 })();
 

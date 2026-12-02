@@ -102,6 +102,10 @@ const noManFile = path.join(tmp, 'no-manifest.mrpet');
 noMan.writeZip(noManFile);
 const r5 = pm.installPackage(noManFile);
 check('缺 manifest.json 被拒', r5.ok === false && /manifest/.test(r5.reason), r5);
+// 三次失败（内置冲突 / 穿越 / 缺 manifest）都不能留下 .install-* 临时目录
+check('失败安装没有留下 .install-* 临时目录',
+  !fs.readdirSync(path.join(userData, 'pets')).some((n) => n.startsWith('.install-')),
+  fs.readdirSync(path.join(userData, 'pets')));
 
 // 6. 接线（静态）：通道、主进程 handler、preload、设置页按钮、五语文案
 const chSrc = fs.readFileSync(path.join(ROOT, 'src', 'main', 'channels.js'), 'utf8');
@@ -124,6 +128,28 @@ check('卸载成功', r6.ok === true, r6);
 check('目录已删除', !fs.existsSync(path.join(userData, 'pets', 'thirdparty.demo.peach')));
 check('卸载后不再列出', !pm.pets.has('thirdparty.demo.peach'));
 check('激活回退到别的宠物', !!pm.getActive() && pm.activeId !== 'thirdparty.demo.peach', pm.activeId);
+// 卸载后登记必须真的从磁盘删掉：旧实现先 scan() 会把这条从旧 json 里读回来
+const afterUn = JSON.parse(fs.readFileSync(path.join(userData, 'platform', 'installed-pets.json'), 'utf8'));
+check('盘上 installed-pets 已无该条记录',
+  !afterUn.installed.some((p) => p.id === 'thirdparty.demo.peach'),
+  afterUn.installed.find((p) => p.id === 'thirdparty.demo.peach'));
+check('盘上 activePetId 指向仍然存在的宠物',
+  !afterUn.activePetId || afterUn.activePetId !== 'thirdparty.demo.peach', afterUn.activePetId);
+// 模拟重启：新实例重新 scan，记录也不能复活
+const pm2 = new PetPackageManager(userData);
+pm2.scan();
+check('重启后不再出现被卸载的宠物', !pm2.pets.has('thirdparty.demo.peach'));
+const afterRestart = JSON.parse(fs.readFileSync(path.join(userData, 'platform', 'installed-pets.json'), 'utf8'));
+check('重启后登记里也没有它',
+  !afterRestart.installed.some((p) => p.id === 'thirdparty.demo.peach'),
+  afterRestart.installed);
+// 遗留超过 1 小时的 .install-* 由 scan 清掉
+const staleDir = path.join(userData, 'pets', '.install-stale-' + Date.now());
+fs.mkdirSync(staleDir, { recursive: true });
+const old = new Date(Date.now() - 2 * 60 * 60 * 1000);
+fs.utimesSync(staleDir, old, old);
+pm2.scan();
+check('超过 1 小时的 .install-* 被清掉', !fs.existsSync(staleDir));
 const r7 = pm.uninstall('official.cat.default');
 check('内置宠物不能卸载', r7.ok === false, r7);
 

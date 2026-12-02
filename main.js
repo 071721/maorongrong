@@ -256,9 +256,12 @@ function resetSettings(keys) {
   }
   if (!Object.keys(patch).length) return { ok: false, reason: 'unknown' };
   // 写盘失败必须如实报错：以前无条件返回 ok:true，界面说"已恢复默认"，重启又变回去
+  const prev = settings;
   if (!saveSettings(patch)) return { ok: false, reason: 'disk' };
-  broadcast(settings);
-  refreshTrayMenu();
+  // 恢复默认不只是改数据：透明度 / 置顶 / 躲位 / 降帧 / OBS / 控制面 / 快捷键 / 自启
+  // 都必须跟着回到默认运行状态，否则 50% 透明恢复默认后窗口还是半透明。
+  // 与 applySettings / undoSettings 共用同一套副作用（内部已 broadcast + 刷托盘）。
+  applyRuntimeEffects(prev);
   return { ok: true, keys: Object.keys(patch) };
 }
 function loadTypeCount() {

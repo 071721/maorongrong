@@ -31,9 +31,28 @@ class PetPackageManager {
     this.activeId = null;
   }
 
+  /* 安装/升级中断留下的临时目录（.install-<rand> / <id>.old-<ts>）：
+     超过 1 小时的一律清掉，避免失败安装越攒越多；1 小时内的可能是正在进行，保留。 */
+  _cleanStaleTemps() {
+    const cutoff = Date.now() - 60 * 60 * 1000;
+    try {
+      if (!fs.existsSync(this.userPetsDir)) return;
+      for (const entry of fs.readdirSync(this.userPetsDir, { withFileTypes: true })) {
+        if (!entry.isDirectory()) continue;
+        const isTemp = entry.name.startsWith('.install-') || /\.old-\d+/.test(entry.name);
+        if (!isTemp) continue;
+        const full = path.join(this.userPetsDir, entry.name);
+        try {
+          if (fs.statSync(full).mtimeMs < cutoff) fs.rmSync(full, { recursive: true, force: true });
+        } catch (_) { /* 清不掉留给下次 */ }
+      }
+    } catch (_) { /* 目录读不了就算了 */ }
+  }
+
   // 启动时扫描内置宠物目录，全部过一遍 Manifest Validator
   scan() {
     this.pets.clear();
+    this._cleanStaleTemps();
     try {
       for (const entry of fs.readdirSync(BUILTIN_DIR, { withFileTypes: true })) {
         if (!entry.isDirectory()) continue;
@@ -298,8 +317,10 @@ class PetPackageManager {
       return { ok: true, id, version: res.manifest.version, replaced };
     } catch (e) {
       try { if (backupDir && fs.existsSync(backupDir) && !fs.existsSync(targetDir)) fs.renameSync(backupDir, targetDir); } catch (_) { /* 尽力恢复 */ }
-      try { if (fs.existsSync(tmpDir)) fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) { /* 尽力清理 */ }
       return { ok: false, reason: '安装失败：' + (e && e.message || e) };
+    } finally {
+      // 校验失败/内置冲突等提前 return 时临时目录也要清掉，别在 pets/ 下留下 .install-*
+      try { if (fs.existsSync(tmpDir)) fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) { /* 尽力清理 */ }
     }
   }
 
@@ -313,12 +334,15 @@ class PetPackageManager {
       return { ok: false, reason: '删除目录失败：' + (e && e.message || e) };
     }
     this.installed.installed = this.installed.installed.filter((p) => p.id !== id);
-    this.scan();
-    if (!this.pets.has(this.activeId)) {
-      this.activeId = this.pets.size ? this.pets.keys().next().value : null;
-      this.installed.activePetId = this.activeId;
-      this.saveInstalled();
+    // 先落盘再 scan：scan() 里的 loadInstalled() 会从磁盘重读 installed-pets.json，
+    // 旧写法先 scan 会把刚删掉的登记从旧文件里恢复回来。
+    if (!this.pets.has(this.activeId) || this.activeId === id) {
+      const rest = Array.from(this.pets.keys()).filter((k) => k !== id);
+      this.activeId = rest.length ? rest[0] : null;
     }
+    this.installed.activePetId = this.activeId;
+    this.saveInstalled();
+    this.scan();
     return { ok: true, activeId: this.activeId };
   }
 

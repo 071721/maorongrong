@@ -20,6 +20,16 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 2. 当前状态（每次改动请更新这一节）
 
+- **2026-12-02 v0.5.2 审查收口（5 条）+ 发版**：①`resetSettings()` 保存 `prev` 后调 `applyRuntimeEffects(prev)`，
+  恢复默认的透明度 / 置顶 / 躲位 / 降频 / OBS / 控制面 / 快捷键 / 自启全部同步（`v051_undo_check` 14 passed，
+  实测 `getOpacity()` 从 0.5 回 1.0）；②更新器 `copyFileAtomic()`（`.mr-tmp` + rename），tx.json 记原文件 `size`，
+  `recoverTx` 只认大小一致的备份，`begin` 阶段半截备份直接丢弃、`replace` 阶段报错不覆盖
+  （`v051_updater_recover_check` 22 passed，新增 E/F 两场）；③`uninstall()` 改为「删目录 → 清登记 → 算新 activeId →
+  先 `saveInstalled()` → 再 `scan()`」，登记不再被旧 json 复活（`v051_mrpet_check` 31 passed，含重启复扫）；
+  ④`installPackage()` 加 `finally` 清 `.install-*`，`scan()` 新增 `_cleanStaleTemps()` 清 1 小时以上遗留；
+  ⑤`docs/修复清单-改动说明.md` 标题/版本/日期改 v0.5.2 并补 §十三，README 同步。
+  版本 0.5.1 → **0.5.2**，重新打包发 Release。
+
 - **2026-12-02 v0.5.1 发版**：三批外部审查（Electron 45 / `.mrpet` 安装卸载 / 行为数据化）合并发版，
   多宠物调度按用户要求暂不做。`package.json` 0.5.0 → **0.5.1**，`description` 改「v0.5.1 行为数据化与第三方宠物包」；
   README 顶部「当前源码 / 已发布」与下载节换 v0.5.1 / `maorongrong-v0.5.1-win64.zip`，v0.5.0 降为历史版本。

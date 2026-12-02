@@ -74,6 +74,14 @@ function copyDir(src, dst, exclude) {
   }
 }
 
+/* 备份/回滚都走「临时名 + rename」：copyFileSync 写到一半被断电会留下半截文件，
+   直接落到正式名就会被下次恢复当成有效备份。rename 成功才代表内容完整。 */
+function copyFileAtomic(from, to) {
+  const tmp = to + '.mr-tmp';
+  fs.copyFileSync(from, tmp);
+  fs.renameSync(tmp, to);
+}
+
 /* 事务日志写在各 .update-tx- 目录下的 tx.json。phase 三态：
    begin   → 计划与备份阶段（还没动新内容）
    replace → 备份已就位、正在写新内容（**这一步崩了必须回滚**）
@@ -111,9 +119,24 @@ function recoverTx(txRoot, appDir, j) {
   for (const item of (j && j.files) || []) {
     const live = path.join(appDir, item.name);
     const bak = path.join(bakFiles, item.name);
+    const bakTmp = bak + '.mr-tmp';
     try {
+      // 备份中途被断电留下的 .mr-tmp 一律丢弃
+      if (fs.existsSync(bakTmp)) { try { fs.rmSync(bakTmp, { force: true }); } catch (_) { /* ignore */ } }
       if (item.existed) {
-        if (fs.existsSync(bak)) fs.copyFileSync(bak, live);
+        if (!fs.existsSync(bak)) continue;   // 还没备份到这个文件，原文件没动过
+        // 完整备份必须和计划时记录的大小一致（老日志没记 size，只能认存在）
+        if (item.size != null && fs.statSync(bak).size !== item.size) {
+          if (j && j.phase === 'begin') {
+            // begin 阶段只做了备份、还没覆盖任何文件：旧内容仍在，半截备份直接丢弃
+            fs.rmSync(bak, { force: true });
+            continue;
+          }
+          errors.push('file ' + item.name + ': 备份不完整（' + fs.statSync(bak).size +
+            '/' + item.size + ' 字节），拒绝用它覆盖原文件');
+          continue;
+        }
+        copyFileAtomic(bak, live);
       } else if (fs.existsSync(live)) {
         fs.rmSync(live, { force: true });
       }
@@ -166,7 +189,7 @@ function rollback(plan, srcApp, appDir) {
     const bak = path.join(plan.bakFiles, item.name);
     try {
       if (item.existed) {
-        if (fs.existsSync(bak)) fs.copyFileSync(bak, dst);
+        if (fs.existsSync(bak)) copyFileAtomic(bak, dst);
       } else if (fs.existsSync(dst)) fs.rmSync(dst, { force: true });
     } catch (e) { errors.push('file ' + item.name + ': ' + (e && e.message || e)); }
   }
@@ -207,7 +230,10 @@ function applyUpdate(srcApp, appDir) {
        中途断电时下次启动能照着这份日志把旧版搬回来。 */
     for (const entry of fs.readdirSync(srcApp, { withFileTypes: true })) {
       if (!entry.isFile()) continue;
-      plan.files.push({ name: entry.name, existed: fs.existsSync(path.join(appDir, entry.name)) });
+      const live = path.join(appDir, entry.name);
+      const existed = fs.existsSync(live);
+      // size 记进日志：恢复时用它判断备份是否完整（半截备份不许覆盖原文件）
+      plan.files.push({ name: entry.name, existed, size: existed ? fs.statSync(live).size : 0 });
     }
     for (const dir of APP_DIRS) {
       if (!fs.existsSync(path.join(srcApp, dir))) continue;
@@ -218,7 +244,8 @@ function applyUpdate(srcApp, appDir) {
     // 1) 备份根目录文件（逐个覆盖的那批）
     for (const item of plan.files) {
       if (!item.existed) continue;
-      fs.copyFileSync(path.join(appDir, item.name), path.join(bakFiles, item.name));
+      // 先写 .mr-tmp 再 rename：备份复制到一半断电只会留下 tmp，正式备份名永远完整
+      copyFileAtomic(path.join(appDir, item.name), path.join(bakFiles, item.name));
     }
 
     // 2) 备份三个应用目录（rename 走，快且原子）；node_modules 一律不动

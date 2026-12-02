@@ -67,6 +67,20 @@ app.whenReady().then(async () => {
   const r4 = await js(`window.cat.undoSettings()`);
   check('栈空时返回 ok:false', !!(r4 && r4.ok === false), r4);
 
+  // 5) 恢复默认：不只改数据，运行态（窗口透明度）也必须跟着回默认
+  const petWin = BrowserWindow.getAllWindows().find((w) => !String(w.webContents.getURL()).includes('settings.html'));
+  await js(`window.cat.applySettings({ opacity: 50 })`);
+  await wait(500);
+  check('透明度改成 50（盘 + 窗口都生效）',
+    read().opacity === 50 && Math.abs(petWin.getOpacity() - 0.5) < 0.03,
+    { disk: read().opacity, win: petWin.getOpacity() });
+  const r5 = await js(`window.cat.resetSettings(['opacity'])`);
+  await wait(500);
+  check('resetSettings 返回 ok', !!(r5 && r5.ok), r5);
+  check('盘上透明度回 100', read().opacity === 100, read().opacity);
+  check('窗口透明度真的回到 1.0（旧代码这里仍是 0.5）',
+    Math.abs(petWin.getOpacity() - 1) < 0.03, petWin.getOpacity());
+
   console.log(`v051_undo_check: ${pass} passed, ${fail} failed`);
   app.exit(fail ? 1 : 0);
 });
