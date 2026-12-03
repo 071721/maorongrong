@@ -477,8 +477,14 @@
     if (sp == null || sp === 'cat') return 'cat';
     return 'other';
   };
-  function thumbOf(id) {
-    const seg = String(id || '').split('.')[1] || '';
+  function thumbOf(p) {
+    // v0.6.0 Batch 6：第三方包自带预览图（data URL）就用它，没有再按品种回落内置图。
+    if (p && typeof p === 'object') {
+      if (typeof p.preview === 'string' && p.preview) return p.preview;
+      const seg = String(p.id || '').split('.')[1] || '';
+      return PET_THUMB[seg] || PET_THUMB.cat;
+    }
+    const seg = String(p || '').split('.')[1] || '';
     return PET_THUMB[seg] || PET_THUMB.cat;
   }
   function currentIn(sp) {
@@ -506,7 +512,7 @@
         }
         const thumb = b.querySelector('.thumb');
         if (thumb && pet) {
-          thumb.style.backgroundImage = 'url("' + thumbOf(pet.id) + '"), '
+          thumb.style.backgroundImage = 'url("' + thumbOf(pet) + '"), '
             + 'linear-gradient(180deg, #ffffff 0%, var(--accent-s) 190%)';
         }
       });
@@ -587,7 +593,7 @@
           chip.title = p.name;
           chip.innerHTML = '<span class="bthumb"></span><span class="bname"></span>';
           const thumb = chip.querySelector('.bthumb');
-          thumb.style.backgroundImage = 'url("' + thumbOf(p.id) + '")';
+          thumb.style.backgroundImage = 'url("' + thumbOf(p) + '")';
           chip.querySelector('.bname').textContent = p.breedName || p.name;
           chip.addEventListener('click', () => pickPet(p.id));
           breeds.appendChild(chip);

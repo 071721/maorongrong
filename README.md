@@ -57,6 +57,27 @@ Windows 第一次运行会弹「已保护你的电脑」，因为程序没有数
 
 ![舔毛](docs/舔毛.png)
 
+## 第三方宠物包（v0.6.0）
+
+装一个 `.mrpet` 就能换一只别人做的宠物，**包内不含任何 JS**，只有 manifest + SVG + JSON。
+v0.6.0 起新增声明式宠物：外观、动画、行为状态机全在包里，由一个通用适配器 `declarative-svg` 驱动。
+
+- **安装**：设置页「我的宠物 → 安装宠物包」选 `.mrpet`（zip 改后缀即可）；同 id 重装算升级。
+- **体检**：解压到临时目录先验 manifest、SVG 安全粗筛、animations/behaviors 格式与引用，
+  任何一项不过都不落盘——不会出现「装上就崩」。内置宠物 id 不可被覆盖。
+- **封面**：包内 `preview.entry` 指向的图会出现在设置页卡片上（没写就回落品种图）。
+- **门控**：第三方包拿不到具体键名，只能收到按键分类、鼠标方位、点击/滚轮。
+
+现成样例（会呼吸、眨眼、跟着打字、待久会睡的小狐狸）：
+
+```bash
+examples/pet-package-fox-demo/          # manifest.json / pet.svg / animations.json / behaviors.json / preview.svg
+node tools/validate_animation.js examples/pet-package-fox-demo/animations.json
+node tools/validate_behavior.js  examples/pet-package-fox-demo/behaviors.json
+```
+
+格式细节见 `docs/宠物包规范.md`（§2.1 动画 / §2.2 行为 / §2.3 装配 / §2.4 安装检查与缩略图）。
+
 ## 13 套猫咪花色 + 1 个独立宠物
 
 黑猫、奶牛猫、橘猫、狸花猫、三花猫、白猫、蓝灰猫、汤姆猫、橘白猫、奶油猫、银渐层、暹罗猫、火焰重点色（奶油白身 + 橘耳尾爪 + 蓝眼）。
@@ -83,7 +104,7 @@ Windows 第一次运行会弹「已保护你的电脑」，因为程序没有数
 | 眼睛 | 异色瞳、高光显示开关与大小位置、嘴巴图层开关 |
 | 道具 | 键盘/鼠标显示开关、左右互换、键帽字母、键帽与鼠标配色、按键时在猫头旁弹出刚按下的键（可关） |
 | 窗口 | 开机自启、桌面快捷方式（勾选即在桌面创建「毛茸茸」图标，取消即删除，源码运行也支持）、置顶、全屏躲位（别的应用全屏时自动挪到右下角、退出回原位，30 秒看门狗把跑出屏幕的窗口收回来）、锁定穿透且可选「锁定时也能摸头」、桌面快捷键总开关（Ctrl+Alt+P / Ctrl+Alt+L / Ctrl+Shift+Q，关掉即不占用）、直播绿幕（背后换纯绿便于抠像）、轻量模式（静止降帧、鼠标停后降轮询、隐藏暂停绘制，省 CPU）、多显示器位置记忆（拔掉屏幕自动迁移到最近一块屏） |
-| 宠物 | 「我的宠物」里两张物种卡（猫咪 5 种 / 狗狗 11 种）+ 可预览的宠物卡；缅因猫作为独立宠物卡，不与猫咪花色共用外观；托盘菜单也可逐项切换全部宠物；切换时旧宠物的动画、定时器、监听全部干净卸载 |
+| 宠物 | 「我的宠物」里三张卡（猫咪 5 种 / 狗狗 11 种 / 第三方包）+ 可预览的宠物卡；第三方包用自己的 `preview.entry` 当封面；缅因猫作为独立宠物卡，不与猫咪花色共用外观；托盘菜单也可逐项切换全部宠物；切换时旧宠物的动画、定时器、监听全部干净卸载 |
 | 隐私 | 隐私模式（按键在主进程就被拦下、不发送给界面层；只留左右爪、道具不亮）+ 单个全局快捷键切换 + 托盘醒目提示 + 右下角角标 |
 | 打字计数 | 可选：只累计按键次数（不记内容），随机显示五语言文学比喻 |
 | 语言 | 简体中文 / 繁体中文 / 日本语 / English / 한국어 / 跟随系统 |
@@ -130,28 +151,34 @@ python tools/make_update.py 0.1.1       # 产出 dist/更新/毛茸茸-更新-0.
 
 设置存在 `%APPDATA%\desktop-cat\cat-settings.json`，换版本不会丢——所以 `package.json` 的 `name` 别改，改了就等于换了一个应用数据目录。
 
-## 目录结构（v0.3）
+## 目录结构（v0.6.0）
 
 ```
 main.js             主进程入口：装配各平台服务
 src/main/
   input-manager.js      键盘钩子 + 光标轮询 → 标准事件（隐私在源头截断）
   event-bus.js          主进程事件总线
-  pet-package-manager.js 扫描/校验内置宠物，记住激活宠物
+  pet-package-manager.js 扫描/校验内置宠物，第三方包安装期体检/读外观动画行为与预览
   channels.js           IPC 通道集中定义
 src/shared/
   event-types.js        标准事件类型与动画优先级
-  pet-schema.js         Manifest v1 校验器（路径穿越/夹带字段全拦）
+  pet-schema.js         Manifest v1/v2/v3 校验与逐级迁移（路径穿越/夹带字段全拦）
+  animation-schema.js   animations.json 格式 v1 校验（渲染层与安装检查共用）
+  behavior-schema.js    behaviors.json 格式 v1 校验
+  declarative-limits.js 声明式资源上限（体积/节点/轨道/状态数）
 src/renderer/core/
-  pet-host.js           设置收口、事件分发、宠物装载/切换
+  pet-host.js           设置收口、事件分发、宠物装载/切换（静态画布 or 动态容器）
   pet-runtime.js        宠物生命周期状态机
   animation-scheduler.js 统一 rAF 调度（隐藏时停帧）
 src/renderer/adapters/
   cat/cat-adapter.js        官方猫咪（全部原有动画逻辑）
   corgi/corgi-adapter.js    狗狗 / 柯基：宽胸短腿的犬形骨架，打字时腿只做小幅摆动
   feline/feline-adapter.js  通用宠物工厂：四只新猫 + 十只新狗共用一套骨骼与交互
+  declarative/              第三方声明式宠物：svg-sanitizer / svg-scene /
+                            animation-engine / behavior-engine / declarative-svg-adapter
 src/renderer/services/
   keyboard-props.js     键盘/鼠标道具（16 只宠物共用同一套键位几何）
+examples/pet-package-fox-demo/  声明式示例包（可直接压成 .mrpet）
 pets/official/        宠物包描述（manifest.json + behaviors/default.json）
 preload.js            渲染层拿到的 window.cat 兼容接口 + onEvent/onPetLoad
 index.html            16 块 SVG 画布；四只新猫由 tools/gen_cats.py 写入 NEW-CATS，十只新狗由 tools/gen_dogs.py 写入 NEW-DOGS
@@ -163,6 +190,9 @@ docs/                 效果图（含纹理卡片外观页）+ architecture/ 架
 ```
 
 `tools/v035_check.js` 是最新一轮回归（十只新狗的包校验、物种归属、画布契约、打字落键、睡觉闭眼，加上设置页物种化检查，共 89 项）。
+v0.6.0 的回归按批拆开：`v060_schema_check.js`（schema v3 与迁移）、`v060_svg_sanitizer_check.js`（SVG 清洗）、
+`v060_animation_check.js`（动画格式+引擎）、`v060_behavior_check.js`（行为格式+状态机）、
+`v060_declarative_adapter_check.js`（声明式适配器 + 演示包端到端）、`v060_install_check.js`（安装期体检 + 预览图）。
 新猫的 SVG 由 `tools/gen_cats.py` 生成（写回 index.html 的 NEW-CATS 标记区），前腿是填充式锥形轮廓、顶端用竖向渐变淡入胸口，肩上不会留描边圆头的弧。
 `tools/v03_check.js` 是 v0.3 的自动化回归：离屏验证猫咪挂载/打字/睡觉、切柯基、切回来不残留，共 8 项断言。
 

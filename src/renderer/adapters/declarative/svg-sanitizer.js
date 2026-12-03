@@ -14,7 +14,9 @@
   const XLINK_NS = 'http://www.w3.org/1999/xlink';
   function getLimits() {
     if (root && root.MRRLimits && root.MRRLimits.LIMITS) return root.MRRLimits.LIMITS;
-    return require('../shared/declarative-limits').LIMITS;
+    // 主进程 require 时没有 window.MRRLimits，按真实相对路径回落到 shared；
+    // 渲染层则由 index.html 先挂 declarative-limits.js，走上面的分支。
+    return require('../../../shared/declarative-limits').LIMITS;
   }
   const LIMITS = getLimits();
 

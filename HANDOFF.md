@@ -1,5 +1,5 @@
 # 毛茸茸 · 交接说明（HANDOFF）
-> 维护：WorkBuddy｜ 最后更新：2026-12-03
+> 维护：WorkBuddy｜ 最后更新：2026-12-04
 > 新会话/新工具接手，先按顺序读：本文件 → README.md → docs/小只功能对照与可借鉴清单.md（在做）→ 长期发展清单.md（愿景）→ tools 里的 check 脚本
 
 ## 1. 这是什么
@@ -19,6 +19,20 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 与 GitHub Issues 并列）。
 
 ## 2. 当前状态（每次改动请更新这一节）
+
+- **2026-12-04 v0.6.0 Batch 6（示例包 + 安装期体检 + 缩略图，未发版，收尾批）**：
+  新增 `examples/pet-package-fox-demo/`（manifest.json / pet.svg / animations.json / behaviors.json /
+  preview.svg / README.md，六个数据文件、无代码，能直接压成 `.mrpet`；小狐狸会呼吸、眨眼、跟打字、
+  待久会睡）。**安装期体检**：`pet-package-manager.js` 加 `_checkDeclarativeResources()`，
+  在 `loadManifestFile` 之后跑，复用 `MRRSvg.precheck` / `animation-schema` / `behavior-schema`：
+  外观 SVG 安全粗筛、动画格式与「manifest 声明的名字必须存在」、行为格式与「状态引用的动画必须已定义」，
+  任一不过直接拒装、临时目录清掉、同 id 旧包不受影响。**缩略图**：`readPreview(id)` 读
+  `preview.entry`（svg/png/jpg/webp ≤256KB，SVG 过 precheck）返回 **data URL**，`petInfo()` 随
+  `pet:list` 下发，`settings.js thumbOf()` 接受宠物对象、有预览就用、否则回落内置品种图。
+  新增 `tools/v060_install_check.js` 35 项；`v060_declarative_adapter_check.js` 扩到 48 项
+  （示例包原文件走真 PetHost 端到端）。文档：README / 宠物包规范（§2.4 新增）/ architecture 三份 /
+  修复清单 §二十。全量回归 **28 套 573 行断言全绿**。未发布，`package.json` 仍 0.5.3。
+  本批没做：设置页 2 列网格导致第三方卡单独一行；示例包是否随绿色版分发。
 
 - **2026-12-03 v0.6.0 Batch 5（声明式适配器 + 动态容器，未发版）**：新增
   `src/renderer/adapters/declarative/declarative-svg-adapter.js`（注册 `MRRAdapters['declarative-svg']`，

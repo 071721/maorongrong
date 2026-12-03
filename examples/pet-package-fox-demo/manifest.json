@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 3,
+  "manifestVersion": 1,
+  "id": "community.fox.demo",
+  "name": {
+    "zh-CN": "小狐狸（示例）",
+    "en-US": "Demo Fox"
+  },
+  "description": {
+    "zh-CN": "声明式宠物包示例：会呼吸、眨眼、跟着打字的小狐狸。",
+    "en-US": "A declarative pet example: a small fox that breathes, blinks and reacts to typing."
+  },
+  "version": "1.0.0",
+  "author": "Maorongrong",
+  "species": "fox",
+  "runtime": {
+    "adapter": "declarative-svg",
+    "minVersion": "0.6.0"
+  },
+  "appearance": {
+    "type": "svg",
+    "entry": "pet.svg",
+    "viewBox": "0 0 200 200"
+  },
+  "animations": {
+    "idle": { "type": "declarative", "entry": "animations.json" },
+    "typing": { "type": "declarative", "entry": "animations.json" },
+    "happy": { "type": "declarative", "entry": "animations.json" },
+    "sleep": { "type": "declarative", "entry": "animations.json" },
+    "shake": { "type": "declarative", "entry": "animations.json" }
+  },
+  "behaviors": {
+    "entry": "behaviors.json"
+  },
+  "preview": {
+    "entry": "preview.svg"
+  },
+  "capabilities": ["keyboard.activity", "mouse.interaction"]
+}

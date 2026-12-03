@@ -37,9 +37,34 @@
 | animations | 是 | 声明动画名与类型；v0.3 只支持 `type: "native"`（Adapter 内置实现） |
 | behaviors | 否 | 行为参数入口（behaviors/default.json）。v0.5.1 起**真正生效**：主进程读取、归一化后随 `pet:load` 发给渲染层；缺项回落内置默认，越界夹到安全区间 |
 | capabilities | 是 | 申请的能力，白名单见下；允许空数组（不订阅任何输入事件） |
+| schemaVersion | 否 | v0.6.0 起支持 `1`/`2`/`3`，缺省按 `1` 逐级迁移；只有 `3` 才允许声明式字段 |
+| species | 否 | 官方 `cat`/`dog`；其他值必须是 `^[a-z][a-z0-9]{1,15}(-[a-z0-9]{1,15})?$` |
+| appearance.entry / viewBox | 否 | `declarative-svg` 包必填，包内 SVG 路径 + `viewBox` 字符串 |
+| animations | 是 | v0.6.0 起值也可为 `{"type":"declarative","entry":"animations.json"}` |
+| preview.entry | 否 | 设置页缩略图，包内相对路径；缺文件只 warning |
 
-合法动画名：`idle / typing / blink / sleep / groom / happy / wheel`。
+合法动画名：`idle / typing / blink / sleep / groom / happy / wheel / shake`。
 合法能力：`keyboard.activity / mouse.position / mouse.interaction`。
+
+## v3 声明式字段（v0.6.0）
+
+`runtime.adapter` 写 `declarative-svg` 时，manifest 升级到 schemaVersion 3 并补齐三个资源入口：
+
+```json
+{
+  "schemaVersion": 3,
+  "id": "community.fox.demo",
+  "species": "fox",
+  "runtime": { "adapter": "declarative-svg", "minVersion": "0.6.0" },
+  "appearance": { "type": "svg", "entry": "pet.svg", "viewBox": "0 0 200 200" },
+  "animations": { "idle": { "type": "declarative", "entry": "animations.json" } },
+  "behaviors": { "entry": "behaviors.json" },
+  "preview": { "entry": "preview.svg" }
+}
+```
+
+三项资源缺一即 error（不是 warning）：外观、动画、行为都必须显式声明，
+渲染层不猜。完整样例见 `examples/pet-package-fox-demo/`。
 
 ## capabilities 的执行状态（v0.3.1）
 
@@ -83,6 +108,8 @@ v0.3 内置宠物申请了全部三项，行为不变。这是能力系统的第
 
 - **第三方宠物包**（`.mrpet`）：v0.5.1 已支持安装/卸载，zip 根目录必须带 `manifest.json`，
   解到 `<userData>/pets/<id>`；同 id 以内置为准，第三方不能覆盖官方宠物。
+  v0.6.0 起安装期还会把声明式包的外观 SVG、animations.json、behaviors.json 全部过一遍校验，
+  任何一项不过都不落盘（见 docs/宠物包规范.md §2.4）。
 
 ## 校验（src/shared/pet-schema.js，主进程）
 

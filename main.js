@@ -1011,7 +1011,9 @@ function petInfo(extra) {
   if (!petManager) return { activeId: null, pets: [] };
   const pets = petManager.list().map((m) => ({
     id: m.id, name: petLabel(m), breedName: petName(m), species: petSpecies(m),
-    source: (petManager.get(m.id) || {}).source || 'builtin'
+    source: (petManager.get(m.id) || {}).source || 'builtin',
+    // v0.6.0 Batch 6：第三方包声明的缩略图，没有就是 null（设置页回落内置图）
+    preview: petManager.readPreview(m.id) || null
   }));
   return Object.assign({ activeId: petManager.activeId, pets }, extra || {});
 }

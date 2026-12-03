@@ -7,6 +7,10 @@ const fs = require('fs');
 const { loadManifestFile } = require('../shared/pet-schema');
 const Behavior = require('../shared/behavior-params');
 const { LIMITS } = require('../shared/declarative-limits');
+// v0.6.0 Batch 6：安装期体检复用渲染层的校验器，避免主进程再写一套规则。
+const SvgSanitizer = require('../renderer/adapters/declarative/svg-sanitizer');
+const AnimationSchema = require('../shared/animation-schema');
+const BehaviorSchema = require('../shared/behavior-schema');
 
 const PETS_DIR = path.join(__dirname, '..', '..', 'pets');
 // 内置宠物的展示顺序（readdir 的字母序会把豹猫排到最前，默认宠物就变了）
@@ -313,6 +317,40 @@ class PetPackageManager {
     }
   }
 
+  // v0.6.0 Batch 6：设置页宠物卡缩略图。
+  // 返回 data URL（不把文件路径暴露给渲染层），声明式包没写 preview.entry 时返回 null，
+  // 设置页自己回落到内置品种图。预览图也走体积与格式体检：SVG 必须过安全粗筛。
+  readPreview(id) {
+    const rec = this.pets.get(id);
+    if (!rec) return null;
+    const m = rec.manifest || {};
+    const entry = (m.preview && m.preview.entry) || null;
+    if (!entry) return null;
+    const MAX_BYTES = 256 * 1024;
+    const MIME = {
+      '.svg': 'image/svg+xml', '.png': 'image/png',
+      '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp'
+    };
+    try {
+      const base = path.resolve(rec.dir);
+      const full = path.resolve(base, entry);
+      if (!(full === base || full.startsWith(base + path.sep))) return null;
+      const st = fs.statSync(full);
+      if (!st.isFile() || st.size > MAX_BYTES) return null;
+      const ext = path.extname(full).toLowerCase();
+      const mime = MIME[ext];
+      if (!mime) return null;
+      const buf = fs.readFileSync(full);
+      if (mime === 'image/svg+xml') {
+        const scan = SvgSanitizer.precheck(buf.toString('utf8'));
+        if (!scan.ok) return null;
+      }
+      return `data:${mime};base64,${buf.toString('base64')}`;
+    } catch (_) {
+      return null;
+    }
+  }
+
   // 切换宠物：只接受已扫描登记过的 id（校验过的 manifest）。
   // persist=false：先不写盘，等渲染层确认装载成功后再 saveInstalled()（P1-1 回滚用）。
   setActive(id, { persist = true } = {}) {
@@ -370,6 +408,73 @@ class PetPackageManager {
     return '';
   }
 
+  /* v0.6.0 Batch 6：安装期的声明式资源体检。
+     在解压临时目录里就把外观 SVG、animations.json、behaviors.json 过一遍，
+     用的是渲染层同一批校验器（MRRSvg.precheck / animation-schema / behavior-schema）。
+     坏包直接拒装：宁可不装，也不要把「装上就崩」的包放进 pets/。 */
+  _checkDeclarativeResources(dir, manifest) {
+    if (!manifest.runtime || manifest.runtime.adapter !== 'declarative-svg') return '';
+    const base = path.resolve(dir);
+    const readInside = (entry, limitBytes, label) => {
+      if (!entry) return { error: label + '入口为空' };
+      const full = path.resolve(base, entry);
+      if (!(full === base || full.startsWith(base + path.sep))) return { error: label + '路径越界：' + entry };
+      let st;
+      try { st = fs.statSync(full); } catch (_) { return { error: label + '不存在：' + entry }; }
+      if (!st.isFile()) return { error: label + '不是普通文件：' + entry };
+      if (st.size > limitBytes) return { error: label + '超过 ' + Math.round(limitBytes / 1024) + ' KB 上限' };
+      try { return { size: st.size, text: fs.readFileSync(full, 'utf8') }; }
+      catch (e) { return { error: label + '读取失败：' + (e && e.message || e) }; }
+    };
+
+    // 1) 外观 SVG
+    const app = readInside(manifest.appearance && manifest.appearance.entry, LIMITS.svgBytes, '外观文件');
+    if (app.error) return app.error;
+    const scan = SvgSanitizer.precheck(app.text);
+    if (!scan.ok) return '外观 SVG 未通过安全检查：' + scan.error;
+
+    // 2) 动画：按 entry 去重合并后再校验（与 readAnimations 的合并口径一致）
+    const declared = manifest.animations && typeof manifest.animations === 'object' ? manifest.animations : {};
+    const entries = [];
+    Object.keys(declared).forEach((n) => {
+      const a = declared[n];
+      if (a && a.entry && entries.indexOf(a.entry) < 0) entries.push(a.entry);
+    });
+    const merged = {};
+    for (const entry of entries) {
+      const f = readInside(entry, LIMITS.animBytes, '动画文件');
+      if (f.error) return f.error;
+      let doc;
+      try { doc = JSON.parse(f.text); } catch (_) { return '动画文件不是合法 JSON：' + entry; }
+      if (!doc || typeof doc !== 'object' || !doc.animations || typeof doc.animations !== 'object') {
+        return '动画文件缺少 animations 对象：' + entry;
+      }
+      Object.keys(doc.animations).forEach((n) => { merged[n] = doc.animations[n]; });
+    }
+    const animRes = AnimationSchema.normalize({ version: 1, animations: merged });
+    if (!animRes.ok) return '动画格式校验失败：' + animRes.error;
+    const animNames = Object.keys(animRes.animations);
+    const absent = Object.keys(declared).filter((n) => animNames.indexOf(n) < 0);
+    if (absent.length) return 'manifest 声明的动画在动画文件里不存在：' + absent.join('、');
+
+    // 3) 行为：先查状态机引用的动画是否都在，再校验格式
+    const beh = readInside(manifest.behaviors && manifest.behaviors.entry, LIMITS.behaviorBytes, '行为文件');
+    if (beh.error) return beh.error;
+    let behaviorDoc;
+    try { behaviorDoc = JSON.parse(beh.text); } catch (_) { return '行为文件不是合法 JSON：' + (manifest.behaviors && manifest.behaviors.entry); }
+    if (behaviorDoc && behaviorDoc.states && typeof behaviorDoc.states === 'object') {
+      const missing = [];
+      Object.keys(behaviorDoc.states).forEach((n) => {
+        const a = behaviorDoc.states[n] && behaviorDoc.states[n].animation;
+        if (a && animNames.indexOf(a) < 0 && missing.indexOf(a) < 0) missing.push(a);
+      });
+      if (missing.length) return '行为状态引用了未定义的动画：' + missing.join('、');
+    }
+    const behRes = BehaviorSchema.normalize(behaviorDoc, { animations: animNames });
+    if (!behRes.ok) return '行为格式校验失败：' + behRes.error;
+    return '';
+  }
+
   /**
    * 安装一个 .mrpet（zip）。
    * @returns {{ok:true, id:string, version:string, replaced:boolean} | {ok:false, reason:string}}
@@ -413,6 +518,8 @@ class PetPackageManager {
       zip.extractAllTo(tmpDir, true);
       const res = loadManifestFile(path.join(tmpDir, 'manifest.json'));
       if (!res.ok) return { ok: false, reason: 'manifest 校验失败：' + res.errors.join('；') };
+      const badResource = this._checkDeclarativeResources(tmpDir, res.manifest);
+      if (badResource) return { ok: false, reason: badResource };
       const id = res.manifest.id;
       if (this.pets.get(id) && this.pets.get(id).source === 'builtin') {
         return { ok: false, reason: '不能覆盖内置宠物（' + id + '）' };

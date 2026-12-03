@@ -68,6 +68,8 @@ REGRESSIONS = [
   "v060_behavior_check.js",
   # v0.6.0 Batch 5：声明式适配器 + 动态容器 + PetHost 分流与回滚
   "v060_declarative_adapter_check.js",
+  # v0.6.0 Batch 6：示例包 + 安装期资源体检 + 预览图
+  "v060_install_check.js",
 ]
 EXE = "毛茸茸.exe"
 APP_PREFIX = "resources/app/"

@@ -27,6 +27,17 @@ const pageFile = path.join(tmp, 'page.html');
 const fileUrl = (p) => 'file:///' + p.replace(/\\/g, '/');
 const S = (rel) => `<script src="${fileUrl(path.join(ROOT, rel))}"></script>`;
 
+// Batch 6：用 examples/pet-package-fox-demo 的原始文件做一次端到端装载
+const FOX_DIR = path.join(ROOT, 'examples', 'pet-package-fox-demo');
+const fox = {
+  appearanceText: fs.readFileSync(path.join(FOX_DIR, 'pet.svg'), 'utf8'),
+  animationsDoc: JSON.parse(fs.readFileSync(path.join(FOX_DIR, 'animations.json'), 'utf8')),
+  behaviorDoc: JSON.parse(fs.readFileSync(path.join(FOX_DIR, 'behaviors.json'), 'utf8')),
+  manifest: JSON.parse(fs.readFileSync(path.join(FOX_DIR, 'manifest.json'), 'utf8'))
+};
+// 把示例包原文件塞进页面：base64 包一层，彻底避开 </script> 之类的转义坑
+const FOX_B64 = Buffer.from(JSON.stringify(fox), 'utf8').toString('base64');
+
 fs.writeFileSync(pageFile, `<!doctype html><html><head><meta charset="utf-8">
 <style>html,body{margin:0;width:400px;height:400px;overflow:hidden}
 .pet-stage{position:absolute;inset:0}</style></head><body>
@@ -47,6 +58,7 @@ ${S('src/renderer/adapters/declarative/behavior-engine.js')}
 ${S('src/renderer/adapters/declarative/declarative-svg-adapter.js')}
 ${S('src/renderer/core/animation-source.js')}
 ${S('src/renderer/core/pet-host.js')}
+<script>window.__FOX = JSON.parse(decodeURIComponent(escape(atob("${FOX_B64}"))));</script>
 </body></html>`, 'utf8');
 
 const pageTest = String.raw`
@@ -154,6 +166,43 @@ const pageTest = String.raw`
   host.animationSource.stop();
   ck(host.animationSource.getState().behavior.state === 'idle', '演示 stop 后应回到行为初始状态');
 
+  // ---- C3. 真示例包：examples/pet-package-fox-demo 原文件装载 ----
+  const FOXSRC = window.__FOX;
+  const declared = { idle: 'animations.json', typing: 'animations.json', happy: 'animations.json', sleep: 'animations.json', shake: 'animations.json' };
+  const foxAnims = {};
+  Object.keys(declared).forEach((n) => { foxAnims[n] = { type: 'declarative', entry: declared[n] }; });
+  const foxPkg = {
+    manifest: {
+      id: 'community.fox.demo', name: 'Demo Fox', version: '1.0.0', species: 'fox',
+      runtime: { adapter: 'declarative-svg' }, capabilities: ['keyboard.activity', 'mouse.interaction'],
+      appearance: { type: 'svg', entry: 'pet.svg', viewBox: '0 0 200 200' },
+      animations: foxAnims, behaviors: { entry: 'behaviors.json' }
+    },
+    appearance: { ok: true, text: FOXSRC.appearanceText, viewBox: '0 0 200 200' },
+    animations: { ok: true, doc: FOXSRC.animationsDoc },
+    behaviorTree: { ok: true, doc: FOXSRC.behaviorDoc },
+    behaviors: null
+  };
+  const rFox = await host.mount(foxPkg.manifest, foxPkg);
+  ck(rFox === true, '示例包应装载成功');
+  const fst = host.animationSource.getState();
+  ck(fst.parts.length === 6, '示例包应有 6 个部位（实际 ' + fst.parts.length + '）');
+  ck(fst.behavior.state === 'idle', '示例包应从 idle 开始');
+  ck((fst.anim.playing || []).indexOf('idle') >= 0, '示例包初始应播 idle');
+  // idle 3200ms，0.9–0.94 是眨眼窗口；40ms 一帧必然扫到，眼睛 transform 会出现多种姿态
+  const eye = node('eye-left');
+  const eyeSet = new Set();
+  for (let i = 0; i < 90; i += 1) { step(40); if (eye) eyeSet.add(eye.getAttribute('transform')); }
+  ck(eyeSet.size >= 4, '示例包 idle 应驱动眼睛眨眼（姿态种类 ' + eyeSet.size + '）');
+  cat._event({ type: 'keyboard.activity', payload: { name: 'a', state: 'down' } });
+  ck(host.animationSource.getState().behavior.state === 'typing', '示例包按键应进 typing');
+  cat._event({ type: 'pet.clicked', payload: {} });
+  ck(host.animationSource.getState().behavior.state === 'happy', '示例包点击应进 happy');
+  step(200); step(200); step(200); step(200); step(200); step(200);
+  ck(host.animationSource.getState().behavior.state === 'idle',
+    '示例包 happy 播完应回 idle（实际 ' + host.animationSource.getState().behavior.state
+      + '，播放中 ' + (host.animationSource.getState().anim.playing || []).join(',') + '）');
+
   // ---- D. 失败：坏 SVG 应回滚上一只 ----
   const bad = pkg('community.fox.bad');
   bad.appearance = { ok: true, text: '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>' };
@@ -180,7 +229,34 @@ const pageTest = String.raw`
   ck(host.manifest.id === 'community.fox.demo2', 'manifest 应换成第二只');
   ck(host.animationSource.getState().behavior.state === 'idle', '新宠物应从初始状态开始');
 
-  // ---- E. 销毁 ----
+  // ---- E. 示例包切回：装完再切回来，动态容器不叠加、状态机从头开始 ----
+  const FX = window.__FOX;
+  const foxPkg2 = {
+    manifest: FX.manifest,
+    appearance: { ok: true, text: FX.appearanceText, viewBox: FX.manifest.appearance.viewBox },
+    animations: { ok: true, doc: FX.animationsDoc },
+    behaviorTree: { ok: true, doc: FX.behaviorDoc },
+    behaviors: null
+  };
+  const rFox2 = await host.mount(foxPkg2.manifest, foxPkg2);
+  ck(rFox2 === true, '切回示例包应装载成功');
+  if (rFox2 === true) {
+    host.scheduler.stop();
+    const stf = host.animationSource.getState();
+    ck(stf.parts.length === 6, '示例包部位应为 6（实际 ' + stf.parts.length + '）');
+    ck(['root', 'body', 'head', 'tail', 'eye-left', 'eye-right']
+      .every((p) => stf.parts.indexOf(p) >= 0), '示例包部位名齐全（实际 ' + stf.parts.join(',') + '）');
+    ck(stf.behavior.state === 'idle', '示例包应从 idle 开始（实际 ' + stf.behavior.state + '）');
+    ck((stf.anim.playing || []).indexOf('idle') >= 0, '示例包应播 idle');
+    ck(stageCount() === 1, '切回示例包后应只有一块动态容器');
+    cat._event({ type: 'keyboard.activity', payload: { name: 'k', state: 'down' } });
+    ck(host.animationSource.getState().behavior.state === 'typing', '示例包按键盘应进 typing');
+    ck(host.animationSource.play('shake') === true, '示例包应能演示 shake');
+    host.animationSource.stop();
+    ck(host.animationSource.getState().behavior.state === 'idle', '演示 shake 停掉后应回 idle');
+  }
+
+  // ---- G. 销毁 ----
   await host.runtime.destroy();
   if (host.animationSource) host.animationSource.destroy();
   ck(stageCount() === 0, '销毁后动态容器应被摘掉（实际 ' + stageCount() + '）');
@@ -204,9 +280,10 @@ app.whenReady().then(async () => {
     (res.fails || []).forEach((f) => fails.push(f));
   } catch (e) {
     fails.push('页面断言执行失败：' + (e && e.message ? e.message : e));
+    if (process.env.MR_DEBUG) console.log('[debug] pageFile=' + pageFile + ' kept');
   } finally {
     try { win.destroy(); } catch (_) { /* ignore */ }
-    try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) { /* ignore */ }
+    if (!process.env.MR_DEBUG) { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) { /* ignore */ } }
   }
 
   console.log(`v060_declarative_adapter_check: ${pass} passed, ${fails.length} failed`);

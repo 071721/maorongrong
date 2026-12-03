@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "initial": "idle",
+  "states": {
+    "idle": {
+      "animation": "idle",
+      "timeout": { "afterMs": [20000, 40000], "to": "sleep" }
+    },
+    "typing": {
+      "animation": "typing",
+      "timeout": { "afterMs": 2000, "to": "idle" }
+    },
+    "happy": {
+      "animation": "happy",
+      "once": true,
+      "next": "idle"
+    },
+    "sleep": {
+      "animation": "sleep"
+    },
+    "shake": {
+      "animation": "shake",
+      "once": true,
+      "next": "idle"
+    }
+  },
+  "transitions": [
+    { "from": "*", "on": "keyboard.activity", "match": { "state": "down" }, "to": "typing" },
+    { "from": "*", "on": "pet.clicked", "to": "happy", "cooldownMs": 600 },
+    { "from": "sleep", "on": "mouse.wheel", "to": "idle" }
+  ]
+}
