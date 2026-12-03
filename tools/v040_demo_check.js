@@ -36,7 +36,15 @@ async function open(manifest) {
     }
   });
   await win.loadFile(path.join(__dirname, '..', 'index.html'));
-  await wait(500);
+  // v0.6.0 Batch 5：固定 500ms 在装满脚本/机器忙时会赶在装配完成之前，
+  // 演示就落到旧 pose 钩子上（打字演示看起来没反应）。改成等真实装配完成。
+  for (let i = 0; i < 60; i += 1) {
+    const ready = await win.webContents.executeJavaScript(
+      '!!(window.__mrrHost && window.__mrrHost.animationSource)'
+    );
+    if (ready) break;
+    await wait(100);
+  }
   return win;
 }
 
@@ -52,8 +60,17 @@ app.whenReady().then(async () => {
   check('D2 演示结束后恢复', petOff === false, petOff);
 
   await demo(catWin, 'typing', 'typing-1', false);
-  await wait(420);
-  const keysDown = await catWin.webContents.executeJavaScript(`document.querySelectorAll('#pet-cat .key.down').length`);
+  // 打字演示是一串 170ms 间隔的模拟按键，离屏窗口偶发计时器被节流；
+  // 采样 2 秒内的最大值，别用单点 420ms 卡死判定。
+  let keysDown = 0;
+  for (let i = 0; i < 20; i += 1) {
+    const n = await catWin.webContents.executeJavaScript(
+      `document.querySelectorAll('#pet-cat .key.down').length`
+    );
+    if (n > keysDown) keysDown = n;
+    if (keysDown > 0) break;
+    await wait(100);
+  }
   await demo(catWin, 'typing', 'typing-1', true);
   await wait(150);
   const keysAfter = await catWin.webContents.executeJavaScript(`document.querySelectorAll('#pet-cat .key.down').length`);

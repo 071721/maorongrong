@@ -47,6 +47,9 @@
       // v0.3.2：装载流程串行化。任意时刻只有一个 _doMount 在跑，后续请求排队，
       // 防止快速切换/失败回滚/主进程重发互相交叠造成重复 mount、重复 destroy。
       this._mountChain = Promise.resolve();
+      // v0.6.0 Batch 5：还在装载中的请求数。演示事件若撞上装载，先排队等装配完成，
+      // 否则会落到旧 pose 钩子上（打字演示看起来「没反应」）。
+      this._mountPending = 0;
       // 受限平台 API：适配器能做的只有这些，摸不到 IPC 和文件
       this.api = {
         setInteractive: (v) => window.cat.setInteractive(v),
@@ -130,8 +133,10 @@
       });
       // 宠物装载/切换（主进程校验过 manifest 之后才发）
       // behaviors：宠物包里的行为参数（主进程读好并归一化），没带就走 adapter 内置默认
-      window.cat.onPetLoad(({ manifest, behaviors } = {}) => {
-        if (manifest) this.mount(manifest, { behaviors });
+      // v0.6.0 Batch 5：appearance / animations / behaviorTree 是声明式宠物的三件套，
+      // 一起透传给适配器；内置宠物拿到也不会用。
+      window.cat.onPetLoad(({ manifest, behaviors, appearance, animations, behaviorTree } = {}) => {
+        if (manifest) this.mount(manifest, { behaviors, appearance, animations, behaviorTree });
       });
       // 页面自身可见性（主进程 visibility 之外的双路保险）
       document.addEventListener('visibilitychange', () => this.scheduler.sync());
@@ -150,6 +155,16 @@
     _handleDemo(event) {
       const p = event.payload || {};
       if (p.end || !p.kind) { if (p.end) this._stopDemo(false); return; }
+      // v0.6.0 Batch 5：切完宠物马上点演示时装载可能还没完成，animationSource 尚未建好。
+      // 演示由主进程 2 秒后自动 end，挂到装载链后面补跑一次即可，不要静默落空。
+      if (!this.animationSource && this._mountPending > 0) {
+        const token = p.token;
+        this._mountChain.then(() => {
+          if (this._demoToken && this._demoToken !== token) return;   // 已被新的演示顶掉
+          this._handleDemo(event);
+        });
+        return;
+      }
       const pose = this._pose();
       if (!pose) return;
       this._stopDemo(true);   // 连点演示时先撤销上一次，避免姿态叠加
@@ -290,8 +305,10 @@
     // 返回最终是否成功（排队中的请求按顺序依次执行，各自独立报告结果）。
     mount(manifest, opts = {}) {
       const run = this._mountChain.then(() => this._doMount(manifest, opts || {}));
+      this._mountPending += 1;
+      const done = () => { this._mountPending = Math.max(0, this._mountPending - 1); };
       // 链上吞掉异常，保证后续请求不因前一个失败而被卡死
-      this._mountChain = run.then(() => undefined, () => undefined);
+      this._mountChain = run.then(() => done(), () => done());
       return run;
     }
 
@@ -314,9 +331,14 @@
           rolledBack: true, activeId: prevManifest ? prevManifest.id : null });
         return false;
       }
+      let newContainer = null;   // 失败清理时也要能拿到（悬挂在外面的动态容器）
       try {
         if (this.runtime.adapter) await this.runtime.destroy();
-        const newContainer = document.getElementById(Adapter.containerId);
+        // v0.6.0 Batch 5：容器来源分两种——
+        // 内置宠物用 Adapter.containerId 指向 index.html 里的静态画布；
+        // 声明式宠物没有静态画布，由适配器自建一块 .pet-stage（destroy 时一起摘掉）。
+        if (Adapter.containerId) newContainer = document.getElementById(Adapter.containerId);
+        else if (typeof Adapter.createContainer === 'function') newContainer = Adapter.createContainer();
         // v0.3.3：把所有宠物画布复位成"只显示目标那一块"。
         // 之前只隐藏 currentContainer，首装（活动宠物是柯基）时 #pet-cat 的静态
         // 标记仍是可见状态，会与柯基叠在一起。
@@ -328,20 +350,38 @@
         const adapter = new Adapter();
         // behaviors 只在 PET_LOAD 里带；回滚等内部重挂载沿用上一次的值，避免节奏突然回默认
         const behaviors = opts.behaviors || this.behaviors || null;
-        this.behaviors = behaviors;
+        // 声明式三件套同理：切换失败回滚时沿用上一只的，不要回滚出一只白板。
+        // 注意：这里只算候选值，装载成功后才写回 this.*，否则失败回滚会拿坏数据再挂一次。
+        const declarative = adapterId === 'declarative-svg';
+        const appearance = opts.appearance !== undefined ? opts.appearance : this.appearance;
+        const animations = opts.animations !== undefined ? opts.animations : this.animations;
+        const behaviorTree = opts.behaviorTree !== undefined ? opts.behaviorTree : this.behaviorTree;
         await this.runtime.load(manifest, adapter, {
           scheduler: this.scheduler,
-          context: { host: this, behaviors }
+          context: {
+            host: this,
+            behaviors,
+            container: newContainer,
+            // 只有声明式适配器需要这三样，内置宠物不塞多余字段
+            ...(declarative ? { appearance, animations, behaviorTree } : {})
+          }
         });
         // 第 10 条：把 SVG 适配器包成 AnimationSource；以后换 Live2D/Spine 只改工厂。
         if (window.MRRAnimation && typeof window.MRRAnimation.createSource === 'function') {
           if (this.animationSource) this.animationSource.destroy();
           const pose = this._pose();
-          this.animationSource = window.MRRAnimation.createSource('svg', adapter, pose);
+          this.animationSource = window.MRRAnimation.createSource(
+            declarative ? 'declarative' : 'svg', adapter, pose
+          );
           this.animationSource.load({ manifest, host: this });
         }
         this.runtime.start();
         if (adapter.onSettingsChanged) adapter.onSettingsChanged({});
+        // 到这里才算真的换成了：回滚与下次重挂载都以这组值为准
+        this.behaviors = behaviors;
+        this.appearance = appearance;
+        this.animations = animations;
+        this.behaviorTree = behaviorTree;
         this.manifest = manifest;
         this.allowsKeyDetail = isOfficialId(manifest.id);
         this._hideError();
@@ -352,6 +392,13 @@
         console.error('[host] 挂载失败:', e);
         const errMsg = String(e && e.message ? e.message : e);
         const msg = '宠物装载失败：' + errMsg;
+        // v0.6.0 Batch 5：动态容器在 initialize 之前就建好了，适配器可能还没来得及接管
+        // （比如 SVG 清洗一上来就失败）。不摘掉的话每次失败都会在页面上留一块空画布。
+        try {
+          if (newContainer && newContainer.dataset && newContainer.dataset.dynamic === '1'
+              && newContainer.parentNode) newContainer.parentNode.removeChild(newContainer);
+        } catch (_) { /* 已经被适配器摘掉了 */ }
+        if (this.currentContainer === newContainer) this.currentContainer = null;
 
         if (opts.rollback) {
           // 回滚装载本身也失败：如实报告，绝不假装恢复成功

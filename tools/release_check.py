@@ -66,6 +66,8 @@ REGRESSIONS = [
   "v060_animation_check.js",
   # v0.6.0 Batch 4：行为格式 + 行为状态机 + 主进程读盘
   "v060_behavior_check.js",
+  # v0.6.0 Batch 5：声明式适配器 + 动态容器 + PetHost 分流与回滚
+  "v060_declarative_adapter_check.js",
 ]
 EXE = "毛茸茸.exe"
 APP_PREFIX = "resources/app/"

@@ -20,6 +20,18 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 2. 当前状态（每次改动请更新这一节）
 
+- **2026-12-03 v0.6.0 Batch 5（声明式适配器 + 动态容器，未发版）**：新增
+  `src/renderer/adapters/declarative/declarative-svg-adapter.js`（注册 `MRRAdapters['declarative-svg']`，
+  自建并自摘动态 `.pet-stage`、清洗→场景→动画→行为一条链装配、`update` 先行为后动画、失败抛错走回滚）；
+  `animation-source.js` 加 `DeclarativeSvgSource`，`createSource('declarative', adapter)`。
+  **PetHost**：容器按 `Adapter.containerId` / `createContainer()` 二选一；`onPetLoad` 接收
+  `appearance/animations/behaviorTree` 三件套；这四个包字段改为装载成功后才写回（避免坏包污染回滚）；
+  失败时摘掉提前建好的动态容器；演示撞上装载时排队补跑。
+  `index.html` 在动画/行为引擎之后挂适配器脚本。新增 `tools/v060_declarative_adapter_check.js` 31 项；
+  `v040_demo_check.js` 改成等装配就绪 + 2 秒内取最大值（原固定等待本就偶发假失败）。
+  全量回归 **27 套 572 行断言全绿**。未发布，`package.json` 仍 0.5.3。本批没做：
+  第三方卡片缩略图、`examples/pet-package-fox-demo/`、`precheck()` 调用点、architecture 文档更新。
+
 - **2026-12-03 v0.6.0 Batch 4（声明式行为状态机，未发版）**：新增
   `src/shared/behavior-schema.js`（behaviors.json 格式 v1：`initial` / `states[].animation` /
   `timeout{afterMs,to}` / `once+next` / `transitions[].from|on|match|to|cooldownMs`）、

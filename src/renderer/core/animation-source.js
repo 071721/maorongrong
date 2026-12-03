@@ -163,13 +163,47 @@
     }
   }
 
+  // v0.6.0 Batch 5：声明式 SVG 宠物。动画与行为全部在适配器内部，
+  // 这里只把 AnimationSource 的壳搭上，让 PetHost 的演示/帧循环无需分支。
+  class DeclarativeSvgSource extends AnimationSource {
+    constructor(adapter) {
+      super();
+      this.adapter = adapter || null;
+      this.ctx = null;
+    }
+    load(ctx) { this.ctx = ctx || null; return Promise.resolve(); }
+    play(name, opts) {
+      if (!this.adapter || typeof this.adapter.play !== 'function') return false;
+      return this.adapter.play(name, opts) === true;
+    }
+    stop(name) {
+      if (!this.adapter || typeof this.adapter.stop !== 'function') return false;
+      return this.adapter.stop(name) === true;
+    }
+    update(dt, now) {
+      if (this.adapter && typeof this.adapter.update === 'function') this.adapter.update(dt, now);
+    }
+    getState() {
+      const s = this.adapter && typeof this.adapter.getState === 'function' ? this.adapter.getState() : {};
+      return Object.assign({}, s, { sourceType: 'declarative-svg' });
+    }
+    destroy() {
+      this.stop();
+      this.adapter = null;
+      this.ctx = null;
+    }
+  }
+
   // 工厂：以后加 Live2D/Spine 只需在这里注册新实现，PetHost 不改。
   function createSource(type, adapter, pose) {
+    if (type === 'declarative' || type === 'declarative-svg') return new DeclarativeSvgSource(adapter);
     if (type === 'svg' || type == null) return new SvgAdapterSource(adapter, pose);
     throw new Error('未知 AnimationSource 类型：' + type);
   }
 
-  root.MRRAnimation = { AnimationSource, SvgAdapterSource, createSource, STATES, ONCE_MS, DEMO_KEYS };
+  root.MRRAnimation = {
+    AnimationSource, SvgAdapterSource, DeclarativeSvgSource, createSource, STATES, ONCE_MS, DEMO_KEYS
+  };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = root.MRRAnimation;
   }
