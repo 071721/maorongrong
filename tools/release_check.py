@@ -60,6 +60,8 @@ REGRESSIONS = [
   "v050_sync_check.js",
   # v0.6.0 Batch 1：Manifest Schema v3 + 声明式字段校验
   "v060_schema_check.js",
+  # v0.6.0 Batch 2：SVG 清洗 + 场景 + 资源上限
+  "v060_svg_sanitizer_check.js",
 ]
 EXE = "毛茸茸.exe"
 APP_PREFIX = "resources/app/"

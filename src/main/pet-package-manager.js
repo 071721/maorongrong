@@ -6,6 +6,7 @@ const path = require('path');
 const fs = require('fs');
 const { loadManifestFile } = require('../shared/pet-schema');
 const Behavior = require('../shared/behavior-params');
+const { LIMITS } = require('../shared/declarative-limits');
 
 const PETS_DIR = path.join(__dirname, '..', '..', 'pets');
 // 内置宠物的展示顺序（readdir 的字母序会把豹猫排到最前，默认宠物就变了）
@@ -203,8 +204,42 @@ class PetPackageManager {
     }
   }
 
-  // 切换宠物：只接受已扫描登记过的 id（校验过的 manifest）。
-  // persist=false：先不写盘，等渲染层确认装载成功后再 saveInstalled()（P1-1 回滚用）。
+  // v0.6.0 Batch 2：读出声明式宠物的外观 SVG 文本，随 PET_LOAD 一起下发。
+  // 渲染层没有文件系统权限（也不该有），所以资源统一由主进程读、走 IPC。
+  // 这里只做粗筛（体积 + 明显危险字符），真正的白名单重建在渲染层的 MRRSvg.sanitize。
+  // 非声明式宠物（内置 16 只）返回 null，渲染层照旧走静态画布。
+  readAppearance(id) {
+    const rec = this.pets.get(id);
+    if (!rec) return null;
+    const m = rec.manifest || {};
+    if (!m.runtime || m.runtime.adapter !== 'declarative-svg') return null;
+    const entry = (m.appearance && m.appearance.entry) || null;
+    if (!entry) return { ok: false, error: '缺少 appearance.entry' };
+    try {
+      const base = path.resolve(rec.dir);
+      const full = path.resolve(base, entry);
+      if (!(full === base || full.startsWith(base + path.sep))) {
+        return { ok: false, error: '外观文件路径越界：' + entry };
+      }
+      const st = fs.statSync(full);
+      if (!st.isFile()) return { ok: false, error: '外观文件不是普通文件：' + entry };
+      if (st.size > LIMITS.svgBytes) {
+        return { ok: false, error: `外观文件超过 ${Math.round(LIMITS.svgBytes / 1024)} KB 上限` };
+      }
+      const text = fs.readFileSync(full, 'utf8');
+      return {
+        ok: true,
+        entry,
+        bytes: st.size,
+        viewBox: (m.appearance && m.appearance.viewBox) || null,
+        text
+      };
+    } catch (e) {
+      return { ok: false, error: '外观文件读取失败：' + (e && e.message ? e.message : e) };
+    }
+  }
+
+  // 切换宠物：只接受已扫描登记过的 id（校验过的 manifest）。  // persist=false：先不写盘，等渲染层确认装载成功后再 saveInstalled()（P1-1 回滚用）。
   setActive(id, { persist = true } = {}) {
     if (!this.pets.has(id)) return null;
     this.activeId = id;

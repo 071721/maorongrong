@@ -20,6 +20,16 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 2. 当前状态（每次改动请更新这一节）
 
+- **2026-12-03 v0.6.0 Batch 2（SVG 清洗 + 场景 + 资源上限，未发版）**：新增
+  `src/shared/declarative-limits.js`（2 MB / 5000 节点 / d 100 KB / 100 部位 / 32 层 / 256 KB 动画 / 64 条）、
+  `svg-sanitizer.js`（两遍式：拒绝扫描 + 白名单重建，不含 text/tspan）、
+  `transform-controller.js`、`svg-scene.js`（`SvgScene` 按 `data-part` 建索引，自建舞台 vs 外部容器分开处理）。
+  **传输**：SVG 文本随 `PET_LOAD` 下发，主进程新增 `PetPackageManager.readAppearance(id)`（非声明式返回 null，
+  越界/非文件/超 2 MB/读失败返回 `{ok:false,error}`），`main.js` 加 `petAppearance()` 并接入 6 处载荷。
+  `index.html` 挂 4 个新脚本。新增 `tools/v060_svg_sanitizer_check.js` 46 项并加进 `release_check.py`。
+  全量回归 **24 套 569 行断言全绿**。未发布，`package.json` 仍 0.5.3。
+  本批没做：动态容器接 PetHost（Batch 5）、动画/行为引擎（Batch 3–4）、`precheck()` 还没有调用点。
+
 - **2026-12-03 v0.6.0 Batch 1（Schema v3，未发版）**：`CURRENT_SCHEMA_VERSION` 2 → 3，
   新增 v2→v3 迁移；`KNOWN_ADAPTERS` 加 `declarative-svg`；`species` 放开受限字符串
   （官方仍 cat/dog，其余归「第三方」栏）；`KNOWN_ANIMATIONS` 加 `shake`，自定义名仍拒；

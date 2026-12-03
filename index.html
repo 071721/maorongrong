@@ -2315,6 +2315,7 @@
   <script src="src/shared/event-types.js"></script>
   <script src="src/shared/pattern-model.js"></script>
   <script src="src/shared/behavior-params.js"></script>
+  <script src="src/shared/declarative-limits.js"></script>
   <script src="src/renderer/core/event-bus.js"></script>
   <script src="src/renderer/core/animation-scheduler.js"></script>
   <script src="src/renderer/core/pet-runtime.js"></script>
@@ -2323,6 +2324,10 @@
   <script src="src/renderer/adapters/dog-common.js"></script>
   <script src="src/renderer/adapters/corgi/corgi-adapter.js"></script>
   <script src="src/renderer/adapters/feline/feline-adapter.js"></script>
+  <!-- v0.6.0 Batch 2：声明式宠物（SVG 清洗 + 场景 + 部位变换），顺序：变换 → 清洗 → 场景 -->
+  <script src="src/renderer/adapters/declarative/transform-controller.js"></script>
+  <script src="src/renderer/adapters/declarative/svg-sanitizer.js"></script>
+  <script src="src/renderer/adapters/declarative/svg-scene.js"></script>
   <script src="src/renderer/core/animation-source.js"></script>
   <script src="src/renderer/core/pet-host.js"></script>
   <script src="renderer.js"></script>
