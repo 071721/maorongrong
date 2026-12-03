@@ -239,7 +239,52 @@ class PetPackageManager {
     }
   }
 
-  // 切换宠物：只接受已扫描登记过的 id（校验过的 manifest）。  // persist=false：先不写盘，等渲染层确认装载成功后再 saveInstalled()（P1-1 回滚用）。
+  // v0.6.0 Batch 3：读出声明式宠物的动画定义，随 PET_LOAD 下发。
+  // manifest 里每条动画都可能指向同一个文件，按 entry 去重后合并；同名动画后者覆盖前者。
+  // 只做「读 + 合并 + 解析」，格式校验交给 src/shared/animation-schema.js（渲染层与安装检查共用一份）。
+  readAnimations(id) {
+    const rec = this.pets.get(id);
+    if (!rec) return null;
+    const m = rec.manifest || {};
+    if (!m.runtime || m.runtime.adapter !== 'declarative-svg') return null;
+
+    const declared = m.animations && typeof m.animations === 'object' ? m.animations : {};
+    const entries = [];
+    Object.keys(declared).forEach((name) => {
+      const a = declared[name];
+      if (a && a.entry && entries.indexOf(a.entry) < 0) entries.push(a.entry);
+    });
+    if (!entries.length) return { ok: false, error: '缺少 animations.entry' };
+
+    const base = path.resolve(rec.dir);
+    const merged = {};
+    let bytes = 0;
+    for (const entry of entries) {
+      try {
+        const full = path.resolve(base, entry);
+        if (!(full === base || full.startsWith(base + path.sep))) {
+          return { ok: false, error: '动画文件路径越界：' + entry };
+        }
+        const st = fs.statSync(full);
+        if (!st.isFile()) return { ok: false, error: '动画文件不是普通文件：' + entry };
+        if (st.size > LIMITS.animBytes) {
+          return { ok: false, error: `动画文件超过 ${Math.round(LIMITS.animBytes / 1024)} KB 上限` };
+        }
+        bytes += st.size;
+        const doc = JSON.parse(fs.readFileSync(full, 'utf8'));
+        const anims = doc && typeof doc === 'object' && doc.animations && typeof doc.animations === 'object'
+          ? doc.animations : null;
+        if (!anims) return { ok: false, error: '动画文件缺少 animations 对象：' + entry };
+        Object.keys(anims).forEach((n) => { merged[n] = anims[n]; });
+      } catch (e) {
+        return { ok: false, error: '动画文件读取失败：' + (e && e.message ? e.message : e) };
+      }
+    }
+    return { ok: true, entries, bytes, doc: { version: 1, animations: merged } };
+  }
+
+  // 切换宠物：只接受已扫描登记过的 id（校验过的 manifest）。
+  // persist=false：先不写盘，等渲染层确认装载成功后再 saveInstalled()（P1-1 回滚用）。
   setActive(id, { persist = true } = {}) {
     if (!this.pets.has(id)) return null;
     this.activeId = id;

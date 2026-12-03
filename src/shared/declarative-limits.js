@@ -12,8 +12,10 @@
     pathDataLength: 100 * 1024,     // 单个 path 的 d 长度
     parts: 100,                     // data-part 部位数量
     depth: 32,                      // 嵌套深度
-    animBytes: 256 * 1024,          // 单个动画文件（Batch 3 用）
-    animations: 64                  // 动画数量（Batch 3 用）
+    animBytes: 256 * 1024,          // 单个动画文件
+    animations: 64,                 // 动画数量
+    tracksPerAnimation: 32,         // 单条动画的轨道数
+    keyframesPerTrack: 64           // 单条轨道的关键帧数
   };
   return { LIMITS };
 });

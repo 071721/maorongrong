@@ -1,5 +1,5 @@
 # 毛茸茸 · 交接说明（HANDOFF）
-> 维护：WorkBuddy｜ 最后更新：2026-12-02
+> 维护：WorkBuddy｜ 最后更新：2026-12-03
 > 新会话/新工具接手，先按顺序读：本文件 → README.md → docs/小只功能对照与可借鉴清单.md（在做）→ 长期发展清单.md（愿景）→ tools 里的 check 脚本
 
 ## 1. 这是什么
@@ -19,6 +19,17 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 与 GitHub Issues 并列）。
 
 ## 2. 当前状态（每次改动请更新这一节）
+
+- **2026-12-03 v0.6.0 Batch 3（动画格式 + 动画引擎，未发版）**：新增
+  `src/shared/animation-schema.js`（animations.json 格式 v1 的唯一定义：`durationMs` / `loop` /
+  `tracks[].part` / `pivot` / `keyframes[].at` 0–1 / `easing`，六个变换属性，属性级覆盖）、
+  `src/renderer/adapters/declarative/animation-engine.js`（`AnimationEngine`，接口对齐 AnimationSource，
+  帧循环复用现有 AnimationScheduler，不自己开 rAF）、`defaults.js`、`tools/validate_animation.js`。
+  **读盘**：`PetPackageManager.readAnimations(id)`（按 entry 去重合并、256 KB、越界/坏 JSON 返错），
+  `main.js petAnimations()` 接入 6 处 PET_LOAD。新增 `tools/v060_animation_check.js` 87 项。
+  全量回归 **25 套 570 行断言全绿**。未发布，`package.json` 仍 0.5.3。
+  本批没做：DeclarativeSvgSource / PetHost 接入（Batch 5）、行为引擎（Batch 4）、
+  `examples/pet-package-fox-demo/`、文字动画。
 
 - **2026-12-03 v0.6.0 Batch 2（SVG 清洗 + 场景 + 资源上限，未发版）**：新增
   `src/shared/declarative-limits.js`（2 MB / 5000 节点 / d 100 KB / 100 部位 / 32 层 / 256 KB 动画 / 64 条）、
