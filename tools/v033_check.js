@@ -246,9 +246,11 @@ app.whenReady().then(async () => {
       head: (document.querySelector('.page.on h1') || {}).textContent
     };
   })()`);
-  check('D2: 只有猫咪/狗狗两张物种卡，猫的花色作为子选项列出五种',
-    pet0 && pet0.n === 2 && pet0.head === '宠物'
-    && pet0.species.join() === 'cat,dog' && pet0.names.join() === '猫咪,狗狗'
+  // v0.6.0 Batch 1：物种卡从 2 张变 3 张（猫咪 / 狗狗 / 第三方）。
+  // 第三方栏没有宠物时是空卡，不显示缩略图，只占位。
+  check('D2: 猫咪/狗狗/第三方三张物种卡，猫的花色作为子选项列出五种',
+    pet0 && pet0.n === 3 && pet0.head === '宠物'
+    && pet0.species.join() === 'cat,dog,other' && pet0.names.join() === '猫咪,狗狗,第三方'
     && pet0.picks[0] === '当前使用' && pet0.picks[1] === '选择'
     && /assets\/pets\/cat\.png/.test(pet0.imgs[0]) && /assets\/pets\/corgi\.png/.test(pet0.imgs[1])
     && /猫咪/.test(pet0.states[0]) && /柯基/.test(pet0.states[1])
@@ -262,9 +264,10 @@ app.whenReady().then(async () => {
     return { sent: window.__stub.switchedJson(),
       disabled: Array.from(document.querySelectorAll('#petGrid .petcard, #breedGrid .breed-chip')).map((c) => c.disabled) };
   })()`);
+  // 3 张物种卡 + 当前物种的 6 张宠物卡（5 只猫 + 缅因猫）
   check('D3: 点狗狗卡 → 切到柯基（复用 switchPet），两处按钮都禁用',
     switched && JSON.parse(switched.sent)[0] === 'official.corgi.default'
-    && switched.disabled.length === 8 && switched.disabled.every(Boolean), JSON.stringify(switched));
+    && switched.disabled.length === 9 && switched.disabled.every(Boolean), JSON.stringify(switched));
 
   const afterAck = await sjs(`(() => {
     window.__stub.pushActiveJson(JSON.stringify({ activeId: 'official.corgi.default',

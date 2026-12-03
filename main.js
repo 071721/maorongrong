@@ -124,10 +124,13 @@ function petName(manifest) {
   return manifest.name[currentLang()] || manifest.name['zh-CN']
     || manifest.name[Object.keys(manifest.name)[0]] || '?';
 }
-// 卡片只按物种分（猫咪 / 狗狗），物种下面是宠物卡。托盘显示成
-// 「狗狗 · 柯基」；猫咪显示「猫咪」。缅因猫是独立宠物项，直接显示「缅因猫」。
+// 卡片按物种分栏：猫咪 / 狗狗 / 第三方。官方两只走前两栏，
+// v0.6.0 起第三方物种（fox、panda…）统一归「第三方」栏，不再硬塞进猫栏。
 function petSpecies(manifest) {
-  return manifest && manifest.species === 'dog' ? 'dog' : 'cat';
+  const sp = manifest && manifest.species;
+  if (sp === 'dog') return 'dog';
+  if (sp == null || sp === 'cat') return 'cat';
+  return 'other';
 }
 function petLabel(manifest) {
   const sp = petSpecies(manifest);

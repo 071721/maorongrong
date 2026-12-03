@@ -96,9 +96,11 @@ app.whenReady().then(() => {
   }));
   check('B18 旧分区名不再出现在任何语言', leftovers.length === 0, leftovers);
 
+  // v0.6.0 Batch 1：外观区隐藏条件从「狗或缅因猫」扩成「非猫（狗/第三方）或缅因猫」，
+  // 断言改成认 nonCat，仍然确认缅因猫会隐藏花色区。
   check('B19 缅因猫是独立宠物项：卡片不加花色后缀，外观区隐藏并给固定说明',
     /T\('breedMaine'\)/.test(sj) && !/\+ *T\('catFurSuffix'\)/.test(sj)
-    && /id="maineHint"/.test(html) && /\(dog \|\| maine\)/.test(sj), null);
+    && /id="maineHint"/.test(html) && /\((dog|nonCat) \|\| maine\)/.test(sj), null);
   check('B20 缅因猫退出时恢复进入前的猫咪外观（独立外观记忆）',
     /snapshotCatLook\(\)/.test(sj) && /restoreCatLook\(\)/.test(sj) && /catLookBackup/.test(sj), null);
 

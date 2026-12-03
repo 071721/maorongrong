@@ -58,6 +58,8 @@ REGRESSIONS = [
   # v0.6 修复清单 P3：键盘布局边界尺寸 + README/版本/构建信息同步
   "v050_kb_check.js",
   "v050_sync_check.js",
+  # v0.6.0 Batch 1：Manifest Schema v3 + 声明式字段校验
+  "v060_schema_check.js",
 ]
 EXE = "毛茸茸.exe"
 APP_PREFIX = "resources/app/"

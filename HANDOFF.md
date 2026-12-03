@@ -20,6 +20,16 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 2. 当前状态（每次改动请更新这一节）
 
+- **2026-12-03 v0.6.0 Batch 1（Schema v3，未发版）**：`CURRENT_SCHEMA_VERSION` 2 → 3，
+  新增 v2→v3 迁移；`KNOWN_ADAPTERS` 加 `declarative-svg`；`species` 放开受限字符串
+  （官方仍 cat/dog，其余归「第三方」栏）；`KNOWN_ANIMATIONS` 加 `shake`，自定义名仍拒；
+  声明式包的 appearance/viewBox/animations.entry/behaviors.entry 缺一即 error。
+  **分栏**：`main.js petSpecies()` 与 `settings.js speciesOf()` 三分类，`SPECIES` 加第三张卡
+  （`speciesOther` 五语）；外观页花色区对非猫隐藏。
+  新增 `tools/v060_schema_check.js` 51 项；同步改 v039（版本 3）、v033（3 张卡/9 个按钮）、v041（nonCat）。
+  全量回归 **23 套 568 行断言全绿**。未发布，package.json 仍 0.5.3。
+  本批没做：SVG 渲染、动画引擎、行为引擎、动态容器（Batch 2–5）。
+
 - **2026-12-03 文档对齐（P3，未发版）**：`docs/修复清单-改动说明.md` 顶部版本改 v0.5.3 / 2026-12-03，
   新增 §十四 专记 v0.5.3 卸载登记补丁（含发版信息、与 v0.5.2 的边界、验证范围说明），
   §十三 恢复为 v0.5.2 五项并标「历史」；提交 `5c32ad7`。

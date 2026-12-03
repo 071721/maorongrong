@@ -90,10 +90,11 @@ console.log(JSON.stringify({
 }));
 """)
 d = json.loads(out)
-check("B1: 当前版本 2", d["cur"] == 2)
+# v0.6.0 Batch 1：当前 schema 版本升到 3，断言跟着走（不再写死 2）
+check("B1: 当前版本 3", d["cur"] == 3)
 check("B2: 老包缺省按 1 校验通过", d["oldOk"] is True and d["oldMigrated"] == 1)
-check("B3: schemaVersion 1 通过并升级", d["v1Ok"] is True and d["v1Schema"] == 2)
-check("B4: schemaVersion 2 通过", d["v2Ok"] is True and d["v2Schema"] == 2)
+check("B3: schemaVersion 1 通过并升级", d["v1Ok"] is True and d["v1Schema"] == 3)
+check("B4: schemaVersion 2 通过并升级", d["v2Ok"] is True and d["v2Schema"] == 3)
 check("B5: 非法版本被拒", d["v9Ok"] is False and "schemaVersion" in d["v9Err"])
 check("B6: 非数字版本被拒", d["badOk"] is False)
 

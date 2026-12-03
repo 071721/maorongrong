@@ -464,11 +464,19 @@
   };
   const SPECIES = [
     { key: 'cat', label: 'speciesCat' },
-    { key: 'dog', label: 'speciesDog' }
+    { key: 'dog', label: 'speciesDog' },
+    // v0.6.0 Batch 1：第三方物种（fox / panda…）单开一栏，不再归进「猫咪」
+    { key: 'other', label: 'speciesOther' }
   ];
   let petSwitching = false;
 
-  const speciesOf = (p) => (p && p.species === 'dog' ? 'dog' : 'cat');
+  // 官方 cat/dog 原样，其余物种一律「第三方」
+  const speciesOf = (p) => {
+    const sp = p && p.species;
+    if (sp === 'dog') return 'dog';
+    if (sp == null || sp === 'cat') return 'cat';
+    return 'other';
+  };
   function thumbOf(id) {
     const seg = String(id || '').split('.')[1] || '';
     return PET_THUMB[seg] || PET_THUMB.cat;
@@ -518,12 +526,14 @@
       // 名字放在 thumb 的 title 里由下面 render 时写入，这里只补「当前」标记
     }
     // 外观页按物种/宠物分区：狗不使用猫的花色设置；缅因猫造型固定，也不显示花色区。
+    // v0.6.0：第三方栏（other）同样不显示花色——那些字段只对内置猫画布有意义。
     const dog = activeSpecies === 'dog';
+    const nonCat = activeSpecies !== 'cat';
     const maine = activeId === 'official.cat.default' && s.pattern === 'mainecoon';
-    const furSec = $('furSection'); if (furSec) furSec.style.display = (dog || maine) ? 'none' : '';
+    const furSec = $('furSection'); if (furSec) furSec.style.display = (nonCat || maine) ? 'none' : '';
     const dogHint = $('furDogHint'); if (dogHint) dogHint.style.display = dog ? '' : 'none';
     const maineHint = $('maineHint'); if (maineHint) maineHint.style.display = maine ? '' : 'none';
-    const patRow = $('patternRow'); if (patRow) patRow.style.display = dog ? 'none' : '';
+    const patRow = $('patternRow'); if (patRow) patRow.style.display = nonCat ? 'none' : '';
     // 甩毛演示移到宠物页「行为演示」；目前只有狗有甩毛，按物种显示。
     const demoRow = $('personalityDemoRow'); if (demoRow) demoRow.style.display = dog ? '' : 'none';
   }
