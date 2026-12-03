@@ -631,6 +631,7 @@
         if (!window.confirm(T('petUninstallConfirm'))) return;
         const r = window.cat.uninstallPet ? await window.cat.uninstallPet(p.id) : null;
         if (r && r.ok) toast(T('petUninstallOk'));
+        else if (r && r.removed) toast(T('petUninstallPartial'));
         else toast(T('petInstallFail') + ((r && r.reason) || ''));
       });
       row.appendChild(nm);

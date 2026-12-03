@@ -128,6 +128,12 @@ class PetPackageManager {
         installed: data.installed.filter((p) => p && typeof p.id === 'string').slice(0, 64)
       };
     }
+    // 读侧兜底：用户宠物目录已经不在的登记视为失效（比如卸载时写盘失败，旧 json 里还留着）。
+    // 不剔除的话每次启动都会把已删的宠物重新登记一遍。
+    this.installed.installed = this.installed.installed.filter((p) => {
+      if (!p || p.source !== 'user') return true;
+      try { return fs.existsSync(path.join(this.userPetsDir, p.id)); } catch (_) { return true; }
+    });
     // 补登记内置/用户宠物（installed 数组只增不减，卸载时单独删条目）
     for (const [id, rec] of this.pets) {
       const exist = this.installed.installed.find((p) => p.id === id);
@@ -341,7 +347,12 @@ class PetPackageManager {
       this.activeId = rest.length ? rest[0] : null;
     }
     this.installed.activePetId = this.activeId;
-    this.saveInstalled();
+    // 写盘失败不能假装成功：目录确实删了，但登记还在旧文件里，必须如实上报
+    // （removed:true 让界面能说「文件已删除，但登记清理失败」，而不是笼统的「卸载失败」）。
+    if (!this.saveInstalled()) {
+      this.scan();
+      return { ok: false, removed: true, reason: '登记文件写入失败', activeId: this.activeId };
+    }
     this.scan();
     return { ok: true, activeId: this.activeId };
   }

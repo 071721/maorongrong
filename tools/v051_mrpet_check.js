@@ -153,6 +153,49 @@ check('超过 1 小时的 .install-* 被清掉', !fs.existsSync(staleDir));
 const r7 = pm.uninstall('official.cat.default');
 check('内置宠物不能卸载', r7.ok === false, r7);
 
+// 8. 卸载「不是当前激活」的宠物：登记照样要删，激活不能被动
+const instFile = path.join(userData, 'platform', 'installed-pets.json');
+const pa = pm.installPackage(makePet('thirdparty.demo.alpha'));
+const pb = pm.installPackage(makePet('thirdparty.demo.beta'));
+check('装两个用户宠物成功', pa.ok === true && pb.ok === true, [pa, pb]);
+pm.setActive('thirdparty.demo.beta');
+const r8 = pm.uninstall('thirdparty.demo.alpha');
+check('卸载非激活宠物成功', r8.ok === true, r8);
+check('激活宠物没被换掉', pm.activeId === 'thirdparty.demo.beta', pm.activeId);
+const inst8 = JSON.parse(fs.readFileSync(instFile, 'utf8'));
+check('非激活宠物卸载后登记也删掉了',
+  !inst8.installed.some((p) => p.id === 'thirdparty.demo.alpha'), inst8.installed);
+check('非激活宠物的目录也删了', !fs.existsSync(path.join(userData, 'pets', 'thirdparty.demo.alpha')));
+
+// 9. 登记写盘失败：绝不能返回虚假成功（用同名目录占住 installed-pets.json，让 rename 必然失败）
+const pf = pm.installPackage(makePet('thirdparty.demo.failwrite'));
+check('准备写盘失败用例：宠物已装上', pf.ok === true, pf);
+fs.rmSync(instFile, { force: true });
+fs.mkdirSync(instFile);   // 同名目录占位：写 tmp 能成功，rename 到目录必然失败
+const errBackup = console.error;
+console.error = () => {};   // 预期的写盘失败日志，别污染测试输出
+const r9 = pm.uninstall('thirdparty.demo.failwrite');
+console.error = errBackup;
+check('登记写盘失败时 uninstall 不返回成功', r9.ok === false, r9);
+check('结果明确标记目录已删除', r9.removed === true, r9);
+check('reason 指向登记写入失败', /登记/.test(String(r9.reason || '')), r9.reason);
+check('宠物目录确实已经删除',
+  !fs.existsSync(path.join(userData, 'pets', 'thirdparty.demo.failwrite')));
+check('内存里也不再列出这只宠物', !pm.pets.has('thirdparty.demo.failwrite'));
+fs.rmSync(instFile, { recursive: true, force: true });   // 恢复可写
+
+// 10. 读侧兜底：登记里有、但目录已不在的用户宠物，重启扫描后要被剔除并落盘
+pm.scan();   // 上一场把登记文件删了，先让它在磁盘上重新生成
+const instNow = JSON.parse(fs.readFileSync(instFile, 'utf8'));
+instNow.installed.push({ id: 'ghost.gone', version: '1.0.0', source: 'user' });
+fs.writeFileSync(instFile, JSON.stringify(instNow, null, 2));
+const pm3 = new PetPackageManager(userData);
+pm3.scan();
+check('目录已不存在的登记不会被当成宠物', !pm3.pets.has('ghost.gone'));
+const instAfter = JSON.parse(fs.readFileSync(instFile, 'utf8'));
+check('失效登记在扫描后被写掉',
+  !instAfter.installed.some((p) => p.id === 'ghost.gone'), instAfter.installed);
+
 try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) { /* 清理尽力 */ }
 console.log(`v051_mrpet_check: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

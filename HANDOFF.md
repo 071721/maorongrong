@@ -20,6 +20,13 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 2. 当前状态（每次改动请更新这一节）
 
+- **2026-12-03 v0.5.2 补丁：卸载写盘失败不再假报成功**：`uninstall()` 检查 `saveInstalled()` 返回值，
+  失败返回 `{ ok:false, removed:true, reason:'登记文件写入失败' }`，设置页用新五语文案 `petUninstallPartial`
+  提示「宠物文件已删除，但登记清理失败，下次启动会自动修正」。`loadInstalled()` 增加读侧兜底：
+  剔除 `source:'user'` 但目录已不存在的登记并重新落盘，写盘失败过一次也不会留下幽灵记录。
+  `v051_mrpet_check` 扩到 **44 passed**（新增：卸载非激活宠物、EPERM 写盘失败、内存清理、读侧剔除）。
+  文档顶部测试摘要统一为 **22 套 567 项**（§一–§十 的 564 项标注为 0.5.0 历史数字）。
+
 - **2026-12-02 v0.5.2 审查收口（5 条）+ 发版**：①`resetSettings()` 保存 `prev` 后调 `applyRuntimeEffects(prev)`，
   恢复默认的透明度 / 置顶 / 躲位 / 降频 / OBS / 控制面 / 快捷键 / 自启全部同步（`v051_undo_check` 14 passed，
   实测 `getOpacity()` 从 0.5 回 1.0）；②更新器 `copyFileAtomic()`（`.mr-tmp` + rename），tx.json 记原文件 `size`，
