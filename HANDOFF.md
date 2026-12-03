@@ -24,6 +24,10 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   README 顶部与下载节换 v0.5.3 / `maorongrong-v0.5.3-win64.zip`，v0.5.2 降为历史版本；
   新增 `docs/release-notes-v0.5.3.md`。打包 `py tools/build_portable.py --zip`，
   `py tools/release_check.py` 22 套 567 项全绿后 `py tools/release_push.py` 发 Release `v0.5.3`。
+  **结果**：commit `fcad893` 已推 main，tag `v0.5.3` 已推；Release 非 draft，
+  资产 `maorongrong-v0.5.3-win64.zip`（151980991 B / sha256 `4ec332d3…68de` / uploaded），
+  buildSha `b3d76f9f…c05`；远端 `latest.json` 返回 `0.5.3`。
+  推送时 GitHub 443 又抖了几轮（`Empty reply` / `Could not connect`），重试后成功。
 
 - **2026-12-03 v0.5.2 补丁：卸载写盘失败不再假报成功**：`uninstall()` 检查 `saveInstalled()` 返回值，
   失败返回 `{ ok:false, removed:true, reason:'登记文件写入失败' }`，设置页用新五语文案 `petUninstallPartial`
