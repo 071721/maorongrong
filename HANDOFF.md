@@ -20,6 +20,17 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 2. 当前状态（每次改动请更新这一节）
 
+- **2026-12-03 v0.6.0 Batch 4（声明式行为状态机，未发版）**：新增
+  `src/shared/behavior-schema.js`（behaviors.json 格式 v1：`initial` / `states[].animation` /
+  `timeout{afterMs,to}` / `once+next` / `transitions[].from|on|match|to|cooldownMs`）、
+  `src/renderer/adapters/declarative/behavior-engine.js`（`BehaviorEngine`：事件转移、精确 from 优先、
+  冷却、超时、一次性动画播完回 next），`tools/validate_behavior.js`。
+  **读盘**：`PetPackageManager.readBehaviorTree(id)`（≤64 KB、越界/坏 JSON/缺 states 返错），
+  `main.js petBehaviorTree()` 接入 6 处 PET_LOAD（原 `behaviors` 原生参数通道不动）。
+  新增 `tools/v060_behavior_check.js` 79 项。全量回归 **26 套 571 行断言全绿**。
+  未发布，`package.json` 仍 0.5.3。本批没做：DeclarativeSvgSource / PetHost 接入（Batch 5）、
+  `examples/pet-package-fox-demo/`（Batch 6）。
+
 - **2026-12-03 v0.6.0 Batch 3（动画格式 + 动画引擎，未发版）**：新增
   `src/shared/animation-schema.js`（animations.json 格式 v1 的唯一定义：`durationMs` / `loop` /
   `tracks[].part` / `pivot` / `keyframes[].at` 0–1 / `easing`，六个变换属性，属性级覆盖）、

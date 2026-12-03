@@ -2317,6 +2317,7 @@
   <script src="src/shared/behavior-params.js"></script>
   <script src="src/shared/declarative-limits.js"></script>
   <script src="src/shared/animation-schema.js"></script>
+  <script src="src/shared/behavior-schema.js"></script>
   <script src="src/renderer/core/event-bus.js"></script>
   <script src="src/renderer/core/animation-scheduler.js"></script>
   <script src="src/renderer/core/pet-runtime.js"></script>
@@ -2332,6 +2333,8 @@
   <!-- v0.6.0 Batch 3：动画引擎（依赖 defaults 的常量，排在场景之后） -->
   <script src="src/renderer/adapters/declarative/defaults.js"></script>
   <script src="src/renderer/adapters/declarative/animation-engine.js"></script>
+  <!-- v0.6.0 Batch 4：行为状态机（吃标准事件，决定播哪个动画） -->
+  <script src="src/renderer/adapters/declarative/behavior-engine.js"></script>
   <script src="src/renderer/core/animation-source.js"></script>
   <script src="src/renderer/core/pet-host.js"></script>
   <script src="renderer.js"></script>

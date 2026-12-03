@@ -1029,6 +1029,10 @@ function petAnimations(id) {
   // v0.6.0 Batch 3：动画定义同理，主进程读盘 + 合并，渲染层只做格式校验和播放。
   return petManager ? petManager.readAnimations(id) : null;
 }
+function petBehaviorTree(id) {
+  // v0.6.0 Batch 4：声明式宠物的行为状态机（behaviors.json），同样只下发原文对象。
+  return petManager ? petManager.readBehaviorTree(id) : null;
+}
 function broadcastPet(extra) {
   if (!petManager) return null;          // 启动早期还没扫完宠物包，不发空列表
   const info = petInfo(extra);
@@ -1053,7 +1057,7 @@ function reloadPetsFromDisk() {
   if (act && win && !win.isDestroyed()) {
     win.webContents.send(CH.PET_LOAD, {
       id: act.manifest.id, manifest: act.manifest, dir: act.dir, hotReload: true,
-      behaviors: petBehaviors(act.manifest.id), appearance: petAppearance(act.manifest.id), animations: petAnimations(act.manifest.id)
+      behaviors: petBehaviors(act.manifest.id), appearance: petAppearance(act.manifest.id), animations: petAnimations(act.manifest.id), behaviorTree: petBehaviorTree(act.manifest.id)
     });
     console.log('[pets] 热重载:', act.manifest.id);
   }
@@ -1074,7 +1078,7 @@ function switchPet(id) {  if (!petManager) return false;
   petHeadroom = headroomOf();
   applyWindowSize();
   if (win && !win.isDestroyed()) {
-    win.webContents.send(CH.PET_LOAD, { manifest: active.manifest, behaviors: petBehaviors(active.manifest.id), appearance: petAppearance(active.manifest.id), animations: petAnimations(active.manifest.id) });
+    win.webContents.send(CH.PET_LOAD, { manifest: active.manifest, behaviors: petBehaviors(active.manifest.id), appearance: petAppearance(active.manifest.id), animations: petAnimations(active.manifest.id), behaviorTree: petBehaviorTree(active.manifest.id) });
   } else {
     // 窗口不在（比如托盘切换时窗口被销毁）：没有渲染层确认，直接按成功处理
     pendingPetSwitch = null;
@@ -1186,7 +1190,7 @@ function registerIpc() {
     if (out.ok) {
       const act = petManager.getActive();
       if (before === id && act && win && !win.isDestroyed()) {
-        win.webContents.send(CH.PET_LOAD, { id: act.manifest.id, manifest: act.manifest, dir: act.dir, hotReload: true, behaviors: petBehaviors(act.manifest.id), appearance: petAppearance(act.manifest.id), animations: petAnimations(act.manifest.id) });
+        win.webContents.send(CH.PET_LOAD, { id: act.manifest.id, manifest: act.manifest, dir: act.dir, hotReload: true, behaviors: petBehaviors(act.manifest.id), appearance: petAppearance(act.manifest.id), animations: petAnimations(act.manifest.id), behaviorTree: petBehaviorTree(act.manifest.id) });
       }
       broadcastPet();
       refreshTrayMenu();
@@ -1225,7 +1229,7 @@ function registerIpc() {
         pending.resent = true;
         const prev = petManager.getActive();
         if (prev && prev.manifest.id !== id) {
-          win.webContents.send(CH.PET_LOAD, { manifest: prev.manifest, behaviors: petBehaviors(prev.manifest.id), appearance: petAppearance(prev.manifest.id), animations: petAnimations(prev.manifest.id) });
+          win.webContents.send(CH.PET_LOAD, { manifest: prev.manifest, behaviors: petBehaviors(prev.manifest.id), appearance: petAppearance(prev.manifest.id), animations: petAnimations(prev.manifest.id), behaviorTree: petBehaviorTree(prev.manifest.id) });
         }
       }
       // 设置窗口据此提示切换失败（activeId 是回滚后的真实宠物）
@@ -1242,7 +1246,7 @@ function registerIpc() {
       petLoadFailRetried = id;
       const fb = petManager.revertActive(null);
       if (fb && fb.manifest.id !== id && win && !win.isDestroyed()) {
-        win.webContents.send(CH.PET_LOAD, { manifest: fb.manifest, behaviors: petBehaviors(fb.manifest.id), appearance: petAppearance(fb.manifest.id), animations: petAnimations(fb.manifest.id) });
+        win.webContents.send(CH.PET_LOAD, { manifest: fb.manifest, behaviors: petBehaviors(fb.manifest.id), appearance: petAppearance(fb.manifest.id), animations: petAnimations(fb.manifest.id), behaviorTree: petBehaviorTree(fb.manifest.id) });
       }
     }
   }));
@@ -1785,7 +1789,7 @@ app.whenReady().then(() => {
     win.webContents.send(CH.SETTINGS_STATE, settings);
     // 宠物清单：渲染层 PetHost 拿到后才挂载对应 Adapter
     const active = petManager.getActive();
-    if (active) win.webContents.send(CH.PET_LOAD, { manifest: active.manifest, behaviors: petBehaviors(active.manifest.id), appearance: petAppearance(active.manifest.id), animations: petAnimations(active.manifest.id) });
+    if (active) win.webContents.send(CH.PET_LOAD, { manifest: active.manifest, behaviors: petBehaviors(active.manifest.id), appearance: petAppearance(active.manifest.id), animations: petAnimations(active.manifest.id), behaviorTree: petBehaviorTree(active.manifest.id) });
     // 当前宠物（托盘、设置页共用）
     win.webContents.send(CH.PET_ACTIVE, petInfo());
   });

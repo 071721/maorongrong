@@ -283,6 +283,36 @@ class PetPackageManager {
     return { ok: true, entries, bytes, doc: { version: 1, animations: merged } };
   }
 
+  // v0.6.0 Batch 4：读出声明式宠物的行为状态机（behaviors.json）。
+  // 只读不判：格式校验交给 src/shared/behavior-schema.js，主进程不重复实现一套。
+  readBehaviorTree(id) {
+    const rec = this.pets.get(id);
+    if (!rec) return null;
+    const m = rec.manifest || {};
+    if (!m.runtime || m.runtime.adapter !== 'declarative-svg') return null;
+    const entry = (m.behaviors && m.behaviors.entry) || null;
+    if (!entry) return { ok: false, error: '缺少 behaviors.entry' };
+    try {
+      const base = path.resolve(rec.dir);
+      const full = path.resolve(base, entry);
+      if (!(full === base || full.startsWith(base + path.sep))) {
+        return { ok: false, error: '行为文件路径越界：' + entry };
+      }
+      const st = fs.statSync(full);
+      if (!st.isFile()) return { ok: false, error: '行为文件不是普通文件：' + entry };
+      if (st.size > LIMITS.behaviorBytes) {
+        return { ok: false, error: `行为文件超过 ${Math.round(LIMITS.behaviorBytes / 1024)} KB 上限` };
+      }
+      const doc = JSON.parse(fs.readFileSync(full, 'utf8'));
+      if (!doc || typeof doc !== 'object' || !doc.states || typeof doc.states !== 'object') {
+        return { ok: false, error: '行为文件缺少 states 对象' };
+      }
+      return { ok: true, entry, bytes: st.size, doc };
+    } catch (e) {
+      return { ok: false, error: '行为文件读取失败：' + (e && e.message ? e.message : e) };
+    }
+  }
+
   // 切换宠物：只接受已扫描登记过的 id（校验过的 manifest）。
   // persist=false：先不写盘，等渲染层确认装载成功后再 saveInstalled()（P1-1 回滚用）。
   setActive(id, { persist = true } = {}) {
