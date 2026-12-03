@@ -1,14 +1,14 @@
 {
-  "version": "0.5.2",
+  "version": "0.5.3",
   "published": "2026-12-03",
-  "notes": "毛茸茸 v0.5.2 便携版（Windows x64）",
-  "buildSha": "f6694008af55e5df58694d1e41bc6e4e09a2a472f144bde1880c7ce30c6292c1",
+  "notes": "毛茸茸 v0.5.3 便携版（Windows x64）",
+  "buildSha": "b3d76f9fa257af32fd56ace7b4c56f5638a59575d1573f0372d754512c045c05",
   "assets": {
     "win64": {
-      "file": "毛茸茸-v0.5.2-win64.zip",
-      "sha256": "214536e19bf1ca0526d4aec195a6b4aa77ecbe76f2f605bc27cda519cc54f25c",
-      "size": 151980227,
-      "downloadName": "maorongrong-v0.5.2-win64.zip"
+      "file": "毛茸茸-v0.5.3-win64.zip",
+      "sha256": "4ec332d383a3e78c445a0f66ba502144625208d35ef4c4f7fb86e54e36fb68de",
+      "size": 151980991,
+      "downloadName": "maorongrong-v0.5.3-win64.zip"
     }
   }
 }

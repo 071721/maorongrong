@@ -20,6 +20,11 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 2. 当前状态（每次改动请更新这一节）
 
+- **2026-12-03 v0.5.3 发版（卸载登记补丁）**：版本 0.5.2 → **0.5.3**，`description` 改「v0.5.3 卸载登记补丁」；
+  README 顶部与下载节换 v0.5.3 / `maorongrong-v0.5.3-win64.zip`，v0.5.2 降为历史版本；
+  新增 `docs/release-notes-v0.5.3.md`。打包 `py tools/build_portable.py --zip`，
+  `py tools/release_check.py` 22 套 567 项全绿后 `py tools/release_push.py` 发 Release `v0.5.3`。
+
 - **2026-12-03 v0.5.2 补丁：卸载写盘失败不再假报成功**：`uninstall()` 检查 `saveInstalled()` 返回值，
   失败返回 `{ ok:false, removed:true, reason:'登记文件写入失败' }`，设置页用新五语文案 `petUninstallPartial`
   提示「宠物文件已删除，但登记清理失败，下次启动会自动修正」。`loadInstalled()` 增加读侧兜底：
