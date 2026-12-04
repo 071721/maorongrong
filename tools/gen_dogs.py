@@ -737,6 +737,81 @@ def curl_tail(p, col, light=None, w=28):
     return out
 
 
+def scallop_tail(p, col, ctr, hws, n=4, amp=5.0, amp_in=2.0):
+    """短团尾（v0.6.1g 柴犬）：粗带 + 外缘余弦凸起 = 一串半圆毛瓣，末端是圆头。
+    与 curl_tail 的区别：不再是一笔细弧（用户：像猴子），长度收到原来一半。
+    与 plume_tail 的区别：凸起是半圆拱不是三角尖，整体短而卷。
+
+    ctr 是中心线控制点，hws 是沿线各站半宽；沿弧长重采样后再算凸起，凸瓣才均匀。"""
+    pts = _catmull_pts(ctr, 16)
+    seg = [0.0]
+    for i in range(1, len(pts)):
+        seg.append(seg[-1] + math.dist(pts[i-1], pts[i]))
+    total = seg[-1] or 1.0
+    N = 140
+    dense = []
+    for k in range(N + 1):
+        s = total * k / N
+        j = 1
+        while j < len(seg) - 1 and seg[j] < s:
+            j += 1
+        a, b = seg[j-1], seg[j]
+        f = 0.0 if b == a else (s - a) / (b - a)
+        dense.append((pts[j-1][0] + (pts[j][0]-pts[j-1][0])*f,
+                      pts[j-1][1] + (pts[j][1]-pts[j-1][1])*f))
+
+    def hw_of(t):
+        x = t * (len(hws) - 1)
+        i = min(int(x), len(hws) - 2)
+        f = x - i
+        return hws[i]*(1-f) + hws[i+1]*f
+
+    outer, inner = [], []
+    for k, (x, y) in enumerate(dense):
+        t = k / float(len(dense) - 1)
+        a = dense[max(0, k-1)]
+        b = dense[min(len(dense)-1, k+1)]
+        dx, dy = b[0]-a[0], b[1]-a[1]
+        ln = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy/ln, dx/ln
+        ph = 2*math.pi*n*t
+        w = hw_of(t)
+        wo = w + amp * (0.5 + 0.5*math.cos(ph))
+        wi = max(4.0, w - amp_in * (0.5 + 0.5*math.cos(ph + math.pi)))
+        outer.append((x + nx*wo, y + ny*wo))
+        inner.append((x - nx*wi, y - ny*wi))
+    tip, prev = dense[-1], dense[-2]
+    dx, dy = tip[0]-prev[0], tip[1]-prev[1]
+    ln = math.hypot(dx, dy) or 1.0
+    tx, ty = dx/ln, dy/ln
+    nx, ny = -ty, tx
+    wt = hw_of(1.0)
+    cap = [(tip[0] + nx*wt*math.cos(math.pi*j/7.0) + tx*wt*math.sin(math.pi*j/7.0),
+            tip[1] + ny*wt*math.cos(math.pi*j/7.0) + ty*wt*math.sin(math.pi*j/7.0))
+           for j in range(1, 7)]
+    seq = outer + cap + inner[::-1]
+    return [f'          <path id="{p}-tail" fill="{col}" '
+            f'd="M ' + ' L '.join(f'{x:.1f} {y:.1f}' for x, y in seq) + ' Z"/>']
+
+
+def fluff_ball(p, col, cx, cy, r, n=9, amp=4.0, ring=None):
+    """球状毛茸尾（v0.6.1g 贵宾 / 比熊）：一颗棉球，边缘余弦凸起做毛瓣。
+    比熊是白狗，`ring` 先垫一颗稍大的同形球当描边（白球贴白底没有这层就糊掉）。"""
+    def ball(rr, wob):
+        M = 120
+        pts = []
+        for k in range(M):
+            a = 2*math.pi*k/M
+            rad = rr + wob*(0.5 + 0.5*math.cos(n*a))
+            pts.append((cx + math.cos(a)*rad, cy + math.sin(a)*rad*0.98))
+        return 'M ' + ' L '.join(f'{x:.1f} {y:.1f}' for x, y in pts) + ' Z'
+    out = []
+    if ring:
+        out.append(f'          <path d="{ball(r + 4.5, amp)}" fill="{ring}"/>')
+    out.append(f'          <path id="{p}-tail" d="{ball(r, amp)}" fill="{col}"/>')
+    return out
+
+
 def shiba():
     pal = dict(base='#d98a3c', base2='#b96f2b', belly='#fbf1e0', arm='#d78a3d',
                edge='#efc08b', paw='#fbf1e0', toe='#5d4130', eye='#3c2517',
@@ -757,7 +832,11 @@ def shiba():
                                                  tongue=False, smile=True),
                 brow=dict(fill='#f7e2c4', dx=9, dy=7, rx=12, ry=8.5),
                 whiskers=False,
-                tail=lambda p, c: curl_tail(p, c['base'], c.get('belly'), w=34),
+                # v0.6.1g：用户说旧卷尾「像猴子」—— 带状路径怎么调都像手臂，
+                # 改成一团贴臀的毛球卷：外缘 5 个半圆毛瓣，卷芯用奶油色月牙点一下。
+                tail=lambda p, c: fluff_ball(p, c['base'], 486, 440, 45, n=7, amp=7.5)
+                + [f'          <path d="M 462 434 C 488 424 508 438 506 458 C 504 478 482 488 466 480" '
+                   f'fill="none" stroke="{c["belly"]}" stroke-width="5" stroke-linecap="round" opacity=".38"/>'],
                 ears=lambda p, c: ears_triangle(p, c, h=118, w=84, spread=146, root_y=172, tilt=16),
                 face_marks=face, body=reshape_path(DOG_BODY_D, 340, 500, .96, .96),
                 leg_w=32, paw_rx=24, paw_ry=16)
@@ -1053,8 +1132,8 @@ def poodle():
                inner='#e5b38d', muzzle='#eac294', nose='#33271f', whisker='#c2a27c',
                ear='#c2823f')
     def tail(p, c):
-        return [f'          <path id="{p}-tail" d="M 452 492 C 514 500 552 468 548 426" '
-                f'fill="none" stroke="{c["base"]}" stroke-width="24" stroke-linecap="round"/>']
+        # v0.6.1g：用户要「球状毛茸茸」——一根弧线不像贵宾，改成一颗带毛瓣的棉球
+        return fluff_ball(p, c['base'], 494, 458, 41, n=8, amp=5.5, ring=c['base2'])
     def fluff(p, c):
         import random
         rnd = random.Random(3371)
@@ -1066,11 +1145,21 @@ def poodle():
         return out
     def face(p, c):
         # 照片：头顶一大团髻（比颅顶还高），脸是短圆的泰迪脸。
-        return [f'          <g fill="{c["base"]}">',
-                '            <circle cx="340" cy="98" r="42"/>',
-                '            <circle cx="296" cy="112" r="32"/>',
-                '            <circle cx="384" cy="112" r="32"/>',
-                '          </g>']
+        # v0.6.1g：用户要「卷毛更多更蓬松、朝两边扩张」——中心一颗大球 + 左右各三级递减的卷团，
+        # 最外两级压到颊侧外沿，顶上再点三颗小卷做起伏。
+        out = [f'          <g fill="{c["base"]}">',
+               '            <circle cx="340" cy="94" r="46"/>',
+               '            <circle cx="340" cy="58" r="24"/>',
+               '            <circle cx="308" cy="66" r="20"/>',
+               '            <circle cx="372" cy="66" r="20"/>',
+               '            <circle cx="292" cy="104" r="36"/>',
+               '            <circle cx="388" cy="104" r="36"/>',
+               '            <circle cx="258" cy="130" r="28"/>',
+               '            <circle cx="422" cy="130" r="28"/>',
+               '            <circle cx="232" cy="158" r="20"/>',
+               '            <circle cx="448" cy="158" r="20"/>',
+               '          </g>']
+        return out
     return dict(id='poodle', note='泰迪/贵宾：头顶髻＋厚垂耳＋短圆吻，杏色卷毛（体型偏小）',
                 pal=pal, hy=200, rx=97, ry=87, jaw=.70,
                 ey=205, ex=290, erx=16, ery=15, prx=8, pry=10,
@@ -1089,10 +1178,8 @@ def bichon():
                hind='#f4f1ea',
                inner='#e6d2cc', muzzle='#ffffff', nose='#2b2521', whisker='#ddd6c9')
     def tail(p, c):
-        return [f'          <path d="M 450 486 C 516 496 560 462 556 414" fill="none" '
-                f'stroke="{c["base2"]}" stroke-width="28" stroke-linecap="round"/>',
-                f'          <path id="{p}-tail" d="M 450 486 C 516 496 560 462 556 414" '
-                f'fill="none" stroke="{c["base"]}" stroke-width="25" stroke-linecap="round"/>']
+        # v0.6.1g：同贵宾，改球状毛茸尾；白球先垫一层 base2 当自身轮廓
+        return fluff_ball(p, c['base'], 500, 452, 40, n=8, amp=5.5, ring=c['base2'])
     def fluff(p, c):
         import random
         rnd = random.Random(5512)

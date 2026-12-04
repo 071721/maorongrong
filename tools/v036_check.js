@@ -137,9 +137,9 @@ app.whenReady().then(async () => {
     browDots === 2 && Number(browRx) > 11 && Number(browRx) < 15,
     `dots=${browDots} rx=${browRx}`);
 
-  check('C7: 柴犬尾巴是贴背卷尾（stroke 34 粗 + 浅色尾尖，不再是羽状填充）',
-    /id="shiba-tail"[^>]*d="M 452 490[^"]{80,}" fill="none" stroke="#d98a3c" stroke-width="34"/.test(shibaFrag)
-    && /stroke="#fbf1e0" stroke-width="15"/.test(shibaFrag));
+  check('C7: 柴犬尾巴是贴臀短卷球（填充式毛瓣团尾，不再是 stroke 34 的细弧「像猴子」）',
+    /id="shiba-tail"[^>]*d="M [^"]{600,}" fill="#d98a3c"/.test(shibaFrag)
+    && !/id="shiba-tail"[^>]*fill="none"/.test(shibaFrag));
 
   const tailM = shibaFrag.match(/id="shiba-tail"[^>]*d="M ([\d.]+) ([\d.]+)/) || [];
   check('C8: 狗尾根上移不盖后爪（尾路径起点 y<530，旧版 543）',
