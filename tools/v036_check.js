@@ -128,17 +128,18 @@ app.whenReady().then(async () => {
     [['shiba', 'shiba'], ['sphynx', 'sp'], ['bengal', 'bg']].every(([pid, pre]) =>
       new RegExp(`${pre}-armEdgeStroke`).test(grab(pid))));
 
-  // 柴犬豆豆眉：眉组里每边只剩一颗（共 2 颗椭圆），且比眼睛小一圈
+  // 柴犬豆豆眉：v0.6.1 按照片改成奶油色浅眉点，每边一颗、比眼睛小一圈
   const shibaFrag = grab('shiba');
-  const browG = shibaFrag.match(/<g fill="#6b4a33" opacity="\.95">([\s\S]*?)<\/g>/);
+  const browG = shibaFrag.match(/<g fill="#f7e2c4" opacity="\.95">([\s\S]*?)<\/g>/);
   const browDots = browG ? (browG[1].match(/<ellipse /g) || []).length : 0;
   const browRx = browG ? (browG[1].match(/rx="([\d.]+)"/) || [])[1] : '';
-  check('C6: 柴犬豆豆眉每边一颗、比眼睛（rx17）小一圈',
-    browDots === 2 && Number(browRx) > 11 && Number(browRx) < 16,
+  check('C6: 柴犬豆豆眉是奶油色浅点、每边一颗、比眼睛（rx15）小一圈',
+    browDots === 2 && Number(browRx) > 11 && Number(browRx) < 15,
     `dots=${browDots} rx=${browRx}`);
 
-  check('C7: 柴犬尾巴是蓬松羽状填充轮廓（不再是一笔弧线）',
-    /id="shiba-tail" fill="#dc9350" d="M [^"]{300,}"/.test(shibaFrag));
+  check('C7: 柴犬尾巴是贴背卷尾（stroke 34 粗 + 浅色尾尖，不再是羽状填充）',
+    /id="shiba-tail"[^>]*d="M 452 490[^"]{80,}" fill="none" stroke="#d98a3c" stroke-width="34"/.test(shibaFrag)
+    && /stroke="#fbf1e0" stroke-width="15"/.test(shibaFrag));
 
   const tailM = shibaFrag.match(/id="shiba-tail"[^>]*d="M ([\d.]+) ([\d.]+)/) || [];
   check('C8: 狗尾根上移不盖后爪（尾路径起点 y<530，旧版 543）',
@@ -166,6 +167,29 @@ app.whenReady().then(async () => {
     /pattern:mainecoon/.test(setjs2) && /pickMaine/.test(setjs2)
     && !/value="mainecoon"/.test(html2) && /id="maineHint"/.test(html2)
     && /maineHint/.test(setjs2));
+
+  // ============ 静态：v0.6.1 十只狗按照片重画 ============
+  // 造型工具函数在 gen_dogs.py，十只狗必须逐只复用同一套狗专用构件；
+  // 之前十只共用猫的 head_path/muzzle，所以「十只都是换色的猫」。
+  const genSrc = fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8');
+  check('D1: 十只狗头轮廓都走 head_path_dog（上宽下窄 + 宽平下颌）',
+    (genSrc.match(/head_d=head_path_dog/g) || []).length === 10
+    && dogs.every((d) => new RegExp(`id="${d}-head-shape" fill="#[0-9a-f]{6}" d="M [^"]{200,}"`).test(grab(d))));
+
+  check('D2: 十只狗吻部都走 muzzle_dog（吻部投影 .10 + 鼻梁高光 .35）',
+    (genSrc.match(/muzzle_fn=lambda p, c: muzzle_dog/g) || []).length === 10
+    && dogs.every((d) => grab(d).includes('opacity=".10"') && grab(d).includes('opacity=".35"')));
+
+  check('D3: 十只狗都不画猫胡须', dogs.every((d) => !/whisker/i.test(grab(d))));
+
+  check('D4: 金毛不画脖子上的骨头吊牌',
+    !/golden-tag|id="golden-bone"/.test(grab('golden')));
+
+  check('D5: 十只狗都保留 earL / earR 节点', dogs.every((d) =>
+    grab(d).includes(`id="${d}-earL"`) && grab(d).includes(`id="${d}-earR"`)));
+
+  check('D6: 吐舌的四只（golden/samoyed/bordercollie/bichon）都有 tongue 节点',
+    ['golden', 'samoyed', 'bordercollie', 'bichon'].every((d) => grab(d).includes(`id="${d}-tongue"`)));
 
   // ============ v0.3.6d：椭圆阴影（大腿 hint）/ 柯基参考图 / 缅因猫配色 ============
   const gencats = fs.readFileSync(path.join(ROOT, 'tools/gen_cats.py'), 'utf8');

@@ -190,6 +190,8 @@ docs/                 效果图（含纹理卡片外观页）+ architecture/ 架
 ```
 
 `tools/v035_check.js` 是最新一轮回归（十只新狗的包校验、物种归属、画布契约、打字落键、睡觉闭眼，加上设置页物种化检查，共 89 项）。
+v0.6.1 起 `v036_check.js` 的 C6/C7 按新造型改了口径（柴犬奶油浅眉、贴背卷尾），并新增 D1–D6：十只狗都走
+`head_path_dog` / `muzzle_dog`、都不画猫胡须、金毛不挂骨头吊牌、earL/earR 节点齐、吐舌四只有 `tongue` 节点（共 54 项）。
 v0.6.0 的回归按批拆开：`v060_schema_check.js`（schema v3 与迁移）、`v060_svg_sanitizer_check.js`（SVG 清洗）、
 `v060_animation_check.js`（动画格式+引擎）、`v060_behavior_check.js`（行为格式+状态机）、
 `v060_declarative_adapter_check.js`（声明式适配器 + 演示包端到端）、`v060_install_check.js`（安装期体检 + 预览图）。

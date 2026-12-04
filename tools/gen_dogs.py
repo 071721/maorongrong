@@ -229,27 +229,69 @@ def arms_block(p, pal, sh, rest, w, pad, paw_rx, paw_ry, toe_marks=None, edge_op
     return out
 
 
-def ears_point(p, pal, top=26, width=54, spread=118, root_y=168, inner=True):
+def ears_triangle(p, pal, h=64, w=58, spread=150, root_y=160, tilt=0, inner=True):
+    """短宽三角立耳（v0.6.1）：柴犬 / 萨摩耶 / 田园犬 / 德牧 / 哈士奇 按此逐只调参。
+    与 ears_point 的区别：厚重实心三角 + 圆鼻头，不是细长面条。
+    参数都是「最终视觉值」，进头组前除以 HEAD_K 反解。"""
+    hy, k = _EAR_CTX['hy'], _EAR_CTX['k']
+    if k != 1.0:
+        h = h / k; w = w / k
+        root_y = hy + (root_y - hy) / k
+        spread = spread / k
+    out = []
+    for side in ('L', 'R'):
+        sgn = -1 if side == 'L' else 1
+        bx = 340 + sgn*spread/2
+        tipx = bx + sgn*tilt
+        tipy = root_y - h
+        out.append(f'          <g id="{p}-ear{side}">')
+        out.append(f'            <path fill="{pal["base"]}" d="M {bx-sgn*w*.52:.0f} {root_y:.0f} '
+                   f'C {bx-sgn*w*.50:.0f} {root_y-h*.50:.0f} {tipx-sgn*w*.34:.0f} {tipy+h*.24:.0f} '
+                   f'{tipx-sgn*w*.08:.0f} {tipy:.0f} '
+                   f'Q {tipx:.0f} {tipy-h*.05:.0f} {tipx+sgn*w*.10:.0f} {tipy+h*.04:.0f} '
+                   f'C {tipx+sgn*w*.34:.0f} {tipy+h*.26:.0f} {bx+sgn*w*.50:.0f} {root_y-h*.50:.0f} '
+                   f'{bx+sgn*w*.54:.0f} {root_y:.0f} '
+                   f'Q {bx:.0f} {root_y+h*.12:.0f} {bx-sgn*w*.52:.0f} {root_y:.0f} Z"/>')
+        if inner:
+            out.append(f'            <path fill="{pal["inner"]}" opacity=".9" '
+                       f'd="M {bx-sgn*w*.28:.0f} {root_y-h*.04:.0f} '
+                       f'C {bx-sgn*w*.26:.0f} {root_y-h*.48:.0f} {tipx-sgn*w*.18:.0f} {tipy+h*.30:.0f} '
+                       f'{tipx-sgn*w*.04:.0f} {tipy+h*.10:.0f} '
+                       f'Q {tipx:.0f} {tipy+h*.04:.0f} {tipx+sgn*w*.06:.0f} {tipy+h*.12:.0f} '
+                       f'C {tipx+sgn*w*.20:.0f} {tipy+h*.32:.0f} {bx+sgn*w*.26:.0f} {root_y-h*.46:.0f} '
+                       f'{bx+sgn*w*.32:.0f} {root_y-h*.02:.0f} '
+                       f'Q {bx:.0f} {root_y+h*.05:.0f} {bx-sgn*w*.28:.0f} {root_y-h*.04:.0f} Z"/>')
+        out.append('          </g>')
+    return out
+
+
+def ears_point(p, pal, top=26, width=54, spread=118, root_y=168, inner=True,
+               hk=None, ww=None, ew=None, out=None):
     """尖立耳：柴犬 / 哈士奇 / 德牧 / 田园犬 / 萨摩耶。
     画在放大的头组里 —— 这里把最终视觉值反解回组内坐标。
     v0.3.6e：耳距不变（EAR_EW 0.60）、耳高 ×EAR_HK、外端点（耳尖/耳根外角）
-    外扩回 v0.3.6c 的位置（外缘系数 0.42→EAR_OUT）。"""
+    外扩回 v0.3.6c 的位置（外缘系数 0.42→EAR_OUT）。
+    v0.6.1：hk/ww/ew/out 可逐只覆盖（柴犬按照片改短宽三角，不再跟着全局倍率变窄高）。"""
     hy, k = _EAR_CTX['hy'], _EAR_CTX['k']
+    HK = EAR_HK if hk is None else hk
+    WW = EAR_WW if ww is None else ww
+    EW = EAR_EW if ew is None else ew
+    OUT = EAR_OUT if out is None else out
     inner_dy = 20
     if k != 1.0:
-        top = root_y - (root_y - top) * EAR_HK          # 耳高加倍（最终视觉值）
-        inner_dy = (root_y - top) * 0.14                # 内耳尖随耳高等比（原 20/142）
+        top = root_y - (root_y - top) * HK              # 耳高（最终视觉值）
+        inner_dy = (root_y - top) * 0.14                # 内耳尖随耳高等比
         top = hy + (top - hy) / k
         root_y = hy + (root_y - hy) / k
-        width = width * EAR_WW / k
-        spread = spread * EAR_EW / k
+        width = width * WW / k
+        spread = spread * EW / k
     out = []
     for side in ('L', 'R'):
         sgn = -1 if side == 'L' else 1
         x = 340 + sgn*spread/2
-        tip = x + sgn*width*EAR_OUT
+        tip = x + sgn*width*OUT
         base_in = 340 + sgn*(spread/2-width*.62)
-        base_out = 340 + sgn*(spread/2+width*EAR_OUT)
+        base_out = 340 + sgn*(spread/2+width*OUT)
         out.append(f'          <g id="{p}-ear{side}">')
         out.append(f'            <path fill="{pal["base"]}" d="M {base_in:.0f} {root_y:.0f} '
                    f'Q {x-sgn*width*.15:.0f} {root_y-58:.0f} {tip:.0f} {top:.0f} '
@@ -313,7 +355,7 @@ def ears_flop_golden(p, pal):
     return out
 
 
-def ears_round(p, pal, top=96, width=68, spread=116, root_y=166):
+def ears_round(p, pal, top=96, width=68, spread=116, root_y=166, inner=True):
     """圆耳毛团：贵宾 / 比熊"""
     out = []
     for side in ('L', 'R'):
@@ -322,8 +364,9 @@ def ears_round(p, pal, top=96, width=68, spread=116, root_y=166):
         out.append(f'          <g id="{p}-ear{side}">')
         out.append(f'            <ellipse cx="{x:.0f}" cy="{top+34:.0f}" rx="{width*.72:.0f}" '
                    f'ry="{width*.86:.0f}" fill="{pal["base"]}"/>')
-        out.append(f'            <ellipse cx="{x-sgn*6:.0f}" cy="{top+40:.0f}" rx="{width*.46:.0f}" '
-                   f'ry="{width*.58:.0f}" fill="{pal["inner"]}" opacity=".42"/>')
+        if inner:
+            out.append(f'            <ellipse cx="{x-sgn*6:.0f}" cy="{top+40:.0f}" rx="{width*.46:.0f}" '
+                       f'ry="{width*.58:.0f}" fill="{pal["inner"]}" opacity=".42"/>')
         out.append('          </g>')
     return out
 
@@ -362,10 +405,17 @@ def eyes(p, pal, cy=202, cx=288, rx=19, ry=16, pupil_rx=9, pupil_ry=12, glint=Tr
         out.append('          </g>')
     if brow:
         # 豆豆眉（v0.3.6b）：每边只留靠内侧的一颗，放大到比眼睛小一圈
-        out.append(f'          <g fill="{pal["toe"]}" opacity=".95">')
+        # v0.6.1：brow 可传 dict 覆盖颜色/偏移/大小（柴犬按照片是浅色眉点）
+        b = brow if isinstance(brow, dict) else {}
+        col = b.get('fill', pal['toe'])
+        bdx = b.get('dx', 15)
+        bdy = b.get('dy', 0)
+        brx = b.get('rx', 13)
+        bry = b.get('ry', 10.5)
+        out.append(f'          <g fill="{col}" opacity="{b.get("op", ".95")}">')
         for side, x in (('L', cx), ('R', 680-cx)):
-            dx = 15 if side == 'L' else -15
-            out.append(f'            <ellipse cx="{x+dx}" cy="{cy-ry-16}" rx="13" ry="10.5"/>')
+            dx = bdx if side == 'L' else -bdx
+            out.append(f'            <ellipse cx="{x+dx}" cy="{cy-ry-16+bdy}" rx="{brx}" ry="{bry}"/>')
         out.append('          </g>')
     return out
 
@@ -511,8 +561,9 @@ def base_stage(cfg):
     _EAR_CTX['hy'] = float(cfg['hy'])
     _EAR_CTX['k'] = HEAD_K
     bpath = cfg.get('body', DOG_BODY_D)
+    head_d = cfg.get('head_d') or head_path(340, cfg['hy'], cfg['rx'], cfg['ry'])
     clip = (f'      <clipPath id="{p}-bodyClip"><path d="{bpath}"/></clipPath>\n'
-            f'      <clipPath id="{p}-headClip"><path d="{head_path(340, cfg["hy"], cfg["rx"], cfg["ry"])}"/></clipPath>')
+            f'      <clipPath id="{p}-headClip"><path d="{head_d}"/></clipPath>')
     defs = [clip] + fade_defs(p, pal['arm'], pal.get('base2', pal['edge']), y0=cfg.get('fade0', 402), y1=cfg.get('fade1', 442),
                               e0=cfg.get('edge0', 458), e1=cfg.get('edge1', 498))
     defs += cfg.get('defs', [])
@@ -545,16 +596,20 @@ def base_stage(cfg):
     # 整个头按参考图放大：组内坐标不动，视觉上以 (340, hy) 为中心放大 HEAD_K 倍
     out.append(f'        <g id="{p}-head" transform="translate(340 {cfg["hy"]}) scale({HEAD_K}) '
                f'translate(-340 -{cfg["hy"]})">')
-    if not cfg.get('ears_after'):
+    if not cfg.get('ears_after') and not cfg.get('ears_last'):
         out.extend(cfg['ears'](p, pal))
-    out.append(f'          <path id="{p}-head-shape" fill="{pal["base"]}" '
-               f'd="{head_path(340, cfg["hy"], cfg["rx"], cfg["ry"])}"/>')
+    out.append(f'          <path id="{p}-head-shape" fill="{pal["base"]}" d="{head_d}"/>')
     if cfg.get('ears_after'):
         out.extend(cfg['ears'](p, pal))
     if cfg.get('face_marks'):
         out.extend(cfg['face_marks'](p, pal))
-    out.extend(muzzle(p, pal, cfg.get('my', 246), cfg.get('mrx', 46), cfg.get('mry', 34),
-                      cfg.get('nose_w', 22), cfg.get('tongue', False), cfg.get('smile', False)))
+    if cfg.get('ears_last'):
+        out.extend(cfg['ears'](p, pal))
+    if cfg.get('muzzle_fn'):
+        out.extend(cfg['muzzle_fn'](p, pal))
+    else:
+        out.extend(muzzle(p, pal, cfg.get('my', 246), cfg.get('mrx', 46), cfg.get('mry', 34),
+                          cfg.get('nose_w', 22), cfg.get('tongue', False), cfg.get('smile', False)))
     out.extend(eyes(p, pal, cfg.get('ey', 200), cfg.get('ex', 288),
                     cfg.get('erx', 19), cfg.get('ery', 16),
                     cfg.get('prx', 9), cfg.get('pry', 12),
@@ -567,68 +622,165 @@ def base_stage(cfg):
 
 
 # ======================= 十只狗 =======================
+def head_path_dog(cx, cy, rx, ry, jaw=0.62, cheek=1.0, chin=1.02):
+    """狗头轮廓（v0.6.1）：上半是圆颅，两侧颊部外鼓，下颌宽而平——不是猫的尖下巴。
+    jaw = 下颌宽 / 头宽（0.55~0.72）；cheek = 颊部外鼓系数。"""
+    right = [
+        (cx, cy - ry),
+        (cx + rx*.42, cy - ry*1.00),
+        (cx + rx*.80, cy - ry*.80),
+        (cx + rx*.98, cy - ry*.34),
+        (cx + rx*cheek, cy + ry*.10),
+        (cx + rx*cheek*.97, cy + ry*.52),
+        (cx + rx*jaw*1.14, cy + ry*.84),
+        (cx + rx*jaw, cy + ry*chin),
+        (cx + rx*jaw*.48, cy + ry*(chin+.03)),
+        (cx + rx*.14, cy + ry*(chin+.04)),
+    ]
+    left = [(2*cx - x, y) for (x, y) in reversed(right[1:])]
+    pts = right + left
+    return catmull(pts)
+
+
+def muzzle_dog(p, pal, cy=252, rx=46, ry=38, nose_w=20, tongue=False, smile=False, jaw=0.0):
+    """狗的口鼻（v0.6.1）：圆角方形吻部 + 前突鼻头 + 宽嘴线。
+    猫版 muzzle 是一个扁椭圆贴片，正面看只是「白嘴套」；狗的吻要占脸的下三分之一，
+    鼻头压在吻端、嘴线横贯，中间再留一条鼻梁高光。"""
+    out = []
+    # 吻部投影：比吻大一圈的浅阴影，让吻在脸上「凸出来」而不是一块平贴的白斑
+    out.append(f'          <ellipse cx="340" cy="{cy+ry*.10:.0f}" rx="{rx*1.10:.0f}" '
+               f'ry="{ry*1.06:.0f}" fill="{pal["toe"]}" opacity=".10"/>')
+    out.append(f'          <path d="M {340-rx} {cy-ry*.55} '
+               f'C {340-rx} {cy-ry*.95} {340-rx*.60} {cy-ry*1.0} 340 {cy-ry*1.0} '
+               f'C {340+rx*.60} {cy-ry*1.0} {340+rx} {cy-ry*.95} {340+rx} {cy-ry*.55} '
+               f'C {340+rx} {cy+ry*.55} {340+rx*.56} {cy+ry*1.02} 340 {cy+ry*1.02} '
+               f'C {340-rx*.56} {cy+ry*1.02} {340-rx} {cy+ry*.55} {340-rx} {cy-ry*.55} Z" '
+               f'fill="{pal["muzzle"]}"/>')
+    # 鼻梁高光：吻部中间更亮的一条，制造前突
+    out.append(f'          <ellipse cx="340" cy="{cy-ry*.34:.0f}" rx="{rx*.30:.0f}" '
+               f'ry="{ry*.30:.0f}" fill="#ffffff" opacity=".35"/>')
+    # 鼻头（狗鼻头比猫的大、略下垂，带高光）
+    nw = nose_w
+    out.append(f'          <path d="M {340-nw*.62:.0f} {cy-ry*.10:.1f} '
+               f'Q 340 {cy-ry*.34:.1f} {340+nw*.62:.0f} {cy-ry*.10:.1f} '
+               f'Q {340+nw*.70:.0f} {cy+ry*.10:.1f} 340 {cy+ry*.16:.1f} '
+               f'Q {340-nw*.70:.0f} {cy+ry*.10:.1f} {340-nw*.62:.0f} {cy-ry*.10:.1f} Z" '
+               f'fill="{pal["nose"]}"/>')
+    out.append(f'          <ellipse cx="{340-nw*.16:.0f}" cy="{cy-ry*.06:.1f}" rx="{nw*.16:.0f}" '
+               f'ry="{nw*.09:.0f}" fill="#ffffff" opacity=".5"/>')
+    # 人中 + 嘴线：狗是宽 W 形，不是猫的两颗小八字
+    my = cy + ry*.18
+    if smile:
+        out.append(f'          <path d="M 340 {my:.0f} L 340 {my+ry*.12:.0f} '
+                   f'M 340 {my+ry*.12:.0f} Q {340-rx*.42:.0f} {my+ry*.20:.0f} {340-rx*.80:.0f} {my-ry*.06:.0f} '
+                   f'M 340 {my+ry*.12:.0f} Q {340+rx*.42:.0f} {my+ry*.20:.0f} {340+rx*.80:.0f} {my-ry*.06:.0f}" '
+                   f'stroke="{pal["toe"]}" stroke-width="2.8" fill="none" stroke-linecap="round" opacity=".8"/>')
+    else:
+        out.append(f'          <path d="M 340 {my:.0f} L 340 {my+ry*.12:.0f} '
+                   f'M 340 {my+ry*.12:.0f} Q {340-rx*.40:.0f} {my+ry*.18:.0f} {340-rx*.76:.0f} {my-ry*.04:.0f} '
+                   f'M 340 {my+ry*.12:.0f} Q {340+rx*.40:.0f} {my+ry*.18:.0f} {340+rx*.76:.0f} {my-ry*.04:.0f}" '
+                   f'stroke="{pal["toe"]}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".85"/>')
+    if tongue:
+        out.append(f'          <g id="{p}-tongue" transform="translate(340 {my+ry*.24:.0f}) scale(1 .35)" opacity="0">')
+        out.append('            <path d="M -10 0 C -12 12 -10 28 0 28 C 10 28 12 12 10 0 Z" fill="#e8889b"/>')
+        out.append('            <path d="M 0 6 L 0 21" stroke="#d9738a" stroke-width="1.4" '
+                   'stroke-linecap="round" opacity=".6"/>')
+        out.append('          </g>')
+    return out
+
+
+def curl_tail(p, col, light=None, w=28):
+    """卷尾（柴犬）：贴着右侧向上卷成一圈奶油卷。
+    照片里的赤柴坐姿就是这种「向右上盘一圈」的尾，不是羽状尾。"""
+    d = ('M 452 490 C 512 486 560 462 572 418 '
+         'C 582 380 558 346 522 342 '
+         'C 490 339 470 364 478 392 '
+         'C 484 414 508 420 524 406')
+    out = [f'          <path id="{p}-tail" d="{d}" fill="none" stroke="{col}" '
+           f'stroke-width="{w}" stroke-linecap="round"/>']
+    if light:
+        out.append(f'          <path d="M 524 342 C 498 340 482 356 478 376" fill="none" '
+                   f'stroke="{light}" stroke-width="{w*.45:.0f}" stroke-linecap="round" opacity=".9"/>')
+    return out
+
+
 def shiba():
-    pal = dict(base='#dc9350', base2='#bf7434', belly='#fbf4e8', arm='#d9914f',
-               edge='#f0c79a', paw='#fbf4e8', toe='#6b4a33', eye='#6b4a2a',
-               inner='#e8b6a4', muzzle='#fbf4e8', nose='#37312e', whisker='#a58b72')
-    def tail(p, c):
-        return [f'          <path id="{p}-tail" d="M 452 490 C 528 494 566 450 544 402 '
-                f'C 528 366 486 372 480 404 C 476 428 500 436 514 418" fill="none" '
-                f'stroke="{c["base"]}" stroke-width="24" stroke-linecap="round"/>',
-                f'          <path d="M 490 384 C 480 396 482 412 494 418" fill="none" '
-                f'stroke="{c["belly"]}" stroke-width="12" stroke-linecap="round" opacity=".85"/>']
+    pal = dict(base='#d98a3c', base2='#b96f2b', belly='#fbf1e0', arm='#d78a3d',
+               edge='#efc08b', paw='#fbf1e0', toe='#5d4130', eye='#3c2517',
+               inner='#e7b09c', muzzle='#fbf1e0', nose='#332c26', whisker='#a58b72')
     def face(p, c):
+        # 照片：白毛从眼下包住两腮到下颌，鼻梁两侧也是白的；额头保持赤色。
+        # 边界顺着颊部轮廓走，不留直角方块。
         return [f'          <g clip-path="url(#{p}-headClip)" fill="{c["belly"]}">',
-                f'            <path d="M 340 206 C 366 206 386 226 390 254 C 394 278 380 300 340 304 '
-                f'C 300 300 286 278 290 254 C 294 226 314 206 340 206 Z"/>',
+                '            <path d="M 340 216 C 384 216 412 244 418 278 '
+                'C 422 306 398 328 340 330 C 282 328 258 306 262 278 '
+                'C 268 244 296 216 340 216 Z"/>',
                 '          </g>']
-    return dict(id='shiba', note='柴犬（赤柴）：窄高尖耳、豆豆眉、白脸白胸、卷尾',
-                pal=pal, hy=196, rx=100, ry=92, my=254, ey=198, ex=290,
-                erx=17, ery=14, prx=8, pry=11, brow=True, tongue=False, smile=True,
-                tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')), ears=lambda p, c: ears_point(p, c, top=22, width=52, spread=116, root_y=164),
+    return dict(id='shiba', note='柴犬（赤柴）：短宽三角立耳、浅色豆豆眉、白脸白胸、卷尾',
+                pal=pal, hy=196, rx=98, ry=92, jaw=.72,
+                ey=196, ex=292, erx=15, ery=17, prx=10, pry=9,
+                head_d=head_path_dog(340, 196, 98, 92, jaw=.72, cheek=1.02),
+                muzzle_fn=lambda p, c: muzzle_dog(p, c, cy=258, rx=46, ry=36, nose_w=24,
+                                                 tongue=False, smile=True),
+                brow=dict(fill='#f7e2c4', dx=9, dy=7, rx=12, ry=8.5),
+                whiskers=False,
+                tail=lambda p, c: curl_tail(p, c['base'], c.get('belly'), w=34),
+                ears=lambda p, c: ears_triangle(p, c, h=118, w=84, spread=146, root_y=172, tilt=16),
                 face_marks=face, body=reshape_path(DOG_BODY_D, 340, 500, .96, .96),
                 leg_w=40, paw_rx=27, paw_ry=18)
 
 
 def husky():
-    pal = dict(base='#e8e9e7', base2='#9aa3a8', belly='#fbfcfa', arm='#e6e8e6',
-               edge='#b8c0c4', paw='#fbfcfa', toe='#4a5054', eye='#77b9d6',
-               inner='#d3aeb0', muzzle='#fbfcfa', nose='#2c3033', whisker='#b9c0c3')
+    pal = dict(base='#e9eaea', base2='#8d969c', belly='#ffffff', arm='#e6e8e8',
+               edge='#c2c8cc', paw='#ffffff', toe='#3a4046', eye='#6fbcdf',
+               inner='#d8b5b7', muzzle='#ffffff', nose='#24282b', whisker='#b9c0c3')
     def tail(p, c):
         return [f'          <path id="{p}-tail" d="M 450 494 C 520 506 570 476 566 420 '
+                f'C 562 380 534 362 512 376" fill="none" stroke="{c["base2"]}" '
+                'stroke-width="32" stroke-linecap="round"/>',
+                f'          <path id="{p}-tail" d="M 450 494 C 520 506 570 476 566 420 '
                 f'C 562 380 534 362 512 376" fill="none" stroke="{c["base"]}" '
-                'stroke-width="26" stroke-linecap="round"/>',
-                f'          <path d="M 566 420 C 570 388 546 366 518 376" fill="none" '
-                f'stroke="{c["base2"]}" stroke-width="18" stroke-linecap="round" opacity=".85"/>']
+                'stroke-width="22" stroke-linecap="round"/>']
     def shade(p, c):
         return (f'          <rect x="190" y="250" width="300" height="300" fill="{c["base2"]}" '
-                f'opacity=".20" clip-path="url(#{p}-bodyClip)"/>')
+                f'opacity=".18" clip-path="url(#{p}-bodyClip)"/>')
     def face(p, c):
+        # 照片：灰帽压在额顶与两侧，正中一道白条从额心直下到鼻梁；眼周到嘴全白。
         return [f'          <g clip-path="url(#{p}-headClip)">',
-                f'            <path fill="{c["base2"]}" opacity=".9" d="M 236 140 C 260 100 300 88 340 88 '
-                f'C 380 88 420 100 444 140 C 428 122 400 112 340 112 C 280 112 252 122 236 140 Z"/>',
-                f'            <path fill="{c["base2"]}" opacity=".8" d="M 250 158 C 262 132 284 120 300 128 '
-                f'C 312 136 306 172 292 196 C 274 192 258 178 250 158 Z"/>',
-                f'            <path fill="{c["base2"]}" opacity=".8" d="M 430 158 C 418 132 396 120 380 128 '
-                f'C 368 136 374 172 388 196 C 406 192 422 178 430 158 Z"/>',
+                f'            <path fill="{c["base2"]}" d="M 192 206 C 206 142 258 96 340 96 '
+                f'C 422 96 474 142 488 206 C 452 176 400 164 340 164 '
+                f'C 280 164 228 176 192 206 Z"/>',
+                f'            <path fill="{c["belly"]}" d="M 322 96 C 330 92 350 92 358 96 '
+                f'C 354 130 350 156 340 172 C 330 156 326 130 322 96 Z"/>',
                 '          </g>']
     def body_marks(p, c):
-        return [f'          <g clip-path="url(#{p}-bodyClip)" fill="{c["base2"]}" opacity=".5">',
-                '            <ellipse cx="248" cy="382" rx="30" ry="56" transform="rotate(-14 248 382)"/>',
-                '            <ellipse cx="432" cy="382" rx="30" ry="56" transform="rotate(14 432 382)"/>',
+        return [f'          <g clip-path="url(#{p}-bodyClip)" fill="{c["base2"]}" opacity=".85">',
+                '            <path d="M 340 262 C 424 262 486 300 496 372 '
+                'C 502 424 486 480 470 516 L 210 516 C 194 480 178 424 184 372 '
+                'C 194 300 256 262 340 262 Z"/>',
+                f'            <g fill="{c["belly"]}">',
+                '              <path d="M 340 264 C 392 264 418 306 418 366 '
+                'C 418 424 410 480 396 518 L 284 518 C 270 480 262 424 262 366 '
+                'C 262 306 288 264 340 264 Z"/>',
+                '            </g>',
                 '          </g>']
-    return dict(id='husky', note='哈士奇：灰白双色、蓝眼、尖耳、额面具',
-                pal=pal, hy=194, rx=104, ry=96, my=252, ey=198, ex=290,
-                erx=19, ery=16, prx=8, pry=12, tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
-                ears=lambda p, c: ears_point(p, c, top=20, width=54, spread=120, root_y=162),
+    return dict(id='husky', note='哈士奇：灰白双色、冰蓝眼、灰帽白条面具、尖立耳',
+                pal=pal, hy=194, rx=102, ry=94, jaw=.70,
+                ey=196, ex=292, erx=17, ery=16, prx=9, pry=10,
+                head_d=head_path_dog(340, 194, 102, 94, jaw=.70, cheek=1.02),
+                muzzle_fn=lambda p, c: muzzle_dog(p, c, cy=256, rx=48, ry=36, nose_w=26,
+                                                 tongue=False, smile=False),
+                whiskers=False,
+                tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
+                ears=lambda p, c: ears_triangle(p, c, h=76, w=88, spread=152, root_y=128, tilt=14),
                 face_marks=face, shade=shade, body_marks=body_marks,
                 body=reshape_path(DOG_BODY_D, 340, 500, 1.04, 1.0), leg_w=40)
 
 
 def golden():
-    pal = dict(base='#d99a4f', base2='#c07f38', belly='#f2d9b0', arm='#d89951',
-               edge='#f0c795', paw='#e8bd85', toe='#89562c', eye='#6b4a2a',
-               inner='#b9743a', muzzle='#ead0a8', nose='#3b2c22', whisker='#b48f66')
+    pal = dict(base='#d99a4f', base2='#ac7433', belly='#f2d9b0', arm='#d89951',
+               edge='#f0c795', paw='#e8bd85', toe='#89562c', eye='#5b3c22',
+               inner='#8f5a2b', muzzle='#f0d9b4', nose='#3b2c22', whisker='#b48f66')
     def tail(p, c):
         return [f'          <path id="{p}-tail" d="M 452 494 C 520 508 566 474 562 420 '
                 f'C 558 386 536 368 514 378" fill="none" stroke="{c["base"]}" '
@@ -638,9 +790,13 @@ def golden():
             f'            <ellipse cx="{x}" cy="{y}" rx="16" ry="24"/>'
             for x, y in ((214, 370), (206, 424), (220, 480), (466, 370), (474, 424), (460, 480))
         ] + ['          </g>']
-    return dict(id='golden', note='金毛：暖金色蓬松毛、垂耳、微笑吐舌（不画脖子上的牌子）',
-                pal=pal, hy=196, rx=106, ry=94, my=252, ey=200, ex=288,
-                erx=18, ery=15, prx=8, pry=11, tongue=True, smile=True,
+    return dict(id='golden', note='金毛：暖金色长毛、长垂耳、长吻微笑吐舌（不画脖子上的牌子）',
+                pal=pal, hy=196, rx=104, ry=94, jaw=.66,
+                ey=200, ex=290, erx=17, ery=15, prx=9, pry=11,
+                head_d=head_path_dog(340, 196, 104, 94, jaw=.66, cheek=1.05),
+                muzzle_fn=lambda p, c: muzzle_dog(p, c, cy=260, rx=50, ry=44, nose_w=26,
+                                                 tongue=True, smile=True),
+                whiskers=False,
                 tail=lambda p, c: plume_tail(p, c['base'], c['belly']),
                 ears=ears_flop_golden, ears_after=True, fluff=fluff, body=reshape_path(DOG_BODY_D, 340, 500, 1.06, 1.0), leg_w=42)
 
@@ -662,16 +818,22 @@ def samoyed():
                             (470, 372, 20), (478, 424, 22), (464, 482, 20))
         ] + ['          </g>']
     def head_fluff(p, c):
-        return [f'          <g fill="{c["base"]}" opacity=".6">'] + [
-            f'            <ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r}"/>'
-            for x, y, r in ((262, 116, 26), (418, 116, 26), (250, 158, 24), (430, 158, 24),
-                            (340, 92, 32), (296, 100, 24), (384, 100, 24))
+        # 照片：萨摩耶的毛领是一圈从耳根涌到颊侧的厚毛，不是几颗贴在脸上的圆点。
+        return [f'          <g fill="{c["base"]}" opacity=".95">'] + [
+            f'            <ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r2}"/>'
+            for x, y, r, r2 in ((258, 150, 34, 40), (422, 150, 34, 40),
+                                (236, 196, 30, 34), (444, 196, 30, 34),
+                                (340, 96, 44, 30), (288, 104, 30, 24), (392, 104, 30, 24))
         ] + ['          </g>']
-    return dict(id='samoyed', note='萨摩耶：雪白蓬松身体、微笑表情、小立耳',
-                pal=pal, hy=196, rx=108, ry=96, my=254, ey=200, ex=288,
-                erx=17, ery=15, prx=8, pry=11, tongue=True, smile=True,
-                tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')), ears=lambda p, c: ears_point(p, c, top=48, width=46, spread=126, root_y=146),
-                fluff=fluff, face_marks=head_fluff, whiskers=False,
+    return dict(id='samoyed', note='萨摩耶：雪白厚毛领、短三角立耳、短吻笑脸吐舌',
+                pal=pal, hy=196, rx=106, ry=94, jaw=.70,
+                ey=200, ex=288, erx=16, ery=15, prx=9, pry=10,
+                head_d=head_path_dog(340, 196, 106, 94, jaw=.70, cheek=1.04),
+                muzzle_fn=lambda p, c: muzzle_dog(p, c, cy=256, rx=46, ry=38, nose_w=25,
+                                                 tongue=True, smile=True),
+                tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
+                ears=lambda p, c: ears_triangle(p, c, h=70, w=82, spread=152, root_y=130, tilt=10),
+                ears_last=True, fluff=fluff, face_marks=head_fluff, whiskers=False,
                 body=reshape_path(DOG_BODY_D, 340, 500, 1.1, 1.02), leg_w=44)
 
 
@@ -686,10 +848,11 @@ def border_collie():
                 f'          <path d="M 552 392 C 566 380 568 366 562 358" fill="none" '
                 f'stroke="{c["belly"]}" stroke-width="10" stroke-linecap="round" opacity=".9"/>']
     def face(p, c):
+        # 照片：白色鼻梁条从额心直下到吻，两侧黑；下颌一圈白。
         return [f'          <g clip-path="url(#{p}-headClip)">',
-                f'            <path fill="{c["belly"]}" d="M 333 92 C 338 88 342 88 347 92 '
-                f'C 354 130 360 178 366 222 C 370 252 358 286 340 292 '
-                f'C 322 286 310 252 314 222 C 320 178 326 130 333 92 Z"/>',
+                f'            <path fill="{c["belly"]}" d="M 331 90 C 338 86 344 86 351 90 '
+                f'C 356 126 362 172 368 214 C 372 246 358 282 340 288 '
+                f'C 322 282 308 246 312 214 C 318 172 324 126 331 90 Z"/>',
                 '          </g>']
     def body_marks(p, c):
         return [f'          <g clip-path="url(#{p}-bodyClip)" fill="{c["belly"]}">',
@@ -697,18 +860,24 @@ def border_collie():
                 'C 368 540 352 546 340 546 C 328 546 312 540 304 520 '
                 'C 292 482 284 420 284 360 C 284 306 304 268 340 268 Z"/>',
                 '          </g>']
-    return dict(id='bordercollie', note='边牧：黑白配色、聪明机灵、活泼吐舌',
-                pal=pal, hy=194, rx=102, ry=94, my=250, ey=198, ex=290,
-                erx=18, ery=15, prx=8, pry=11, tongue=True, smile=True,
-                tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')), ears=lambda p, c: ears_semi(p, c, top=40, width=64, spread=120, root_y=160),
+    return dict(id='bordercollie', note='边牧：黑白配色、白鼻梁连白围脖、一立一半折耳、活泼吐舌',
+                pal=pal, hy=194, rx=100, ry=93, jaw=.66,
+                ey=196, ex=290, erx=17, ery=15, prx=9, pry=11,
+                head_d=head_path_dog(340, 194, 100, 93, jaw=.66, cheek=1.03),
+                muzzle_fn=lambda p, c: muzzle_dog(p, c, cy=260, rx=44, ry=40, nose_w=25,
+                                                 tongue=True, smile=True),
+                whiskers=False,
+                tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
+                ears=lambda p, c: ears_triangle(p, c, h=88, w=76, spread=142, root_y=128, tilt=20),
                 face_marks=face, body_marks=body_marks,
                 body=reshape_path(DOG_BODY_D, 340, 500, .98, 1.04), leg_w=38)
 
 
 def australian():
-    pal = dict(base='#9a9c99', base2='#555b5d', belly='#f4f0e7', arm='#a0a29f',
-               edge='#c8c6c0', paw='#f4f0e7', toe='#4a4038', eye='#c08a3e',
-               inner='#c99a88', muzzle='#f4f0e7', nose='#2e2b27', whisker='#dcd6c8')
+    pal = dict(base='#9fa3a1', base2='#5d6467', belly='#f7f3ea', arm='#a3a6a4',
+               edge='#cfcdc7', paw='#f7f3ea', toe='#4a4038', eye='#b9832f',
+               inner='#c99a88', muzzle='#f7f3ea', nose='#2e2b27', whisker='#dcd6c8',
+               copper='#c07038', ear='#a35c2b')
     def tail(p, c):
         return [f'          <path id="{p}-tail" d="M 450 492 C 520 506 570 470 566 414 '
                 f'C 562 380 536 362 514 374" fill="none" stroke="{c["base"]}" '
@@ -739,37 +908,53 @@ def australian():
         out.append('          </g>')
         return out
     def face(p, c):
+        # 照片：灰底脸 + 两腮橙黄斑（不是整块头顶）+ 中央白鼻梁；耳朵也是橙黄的。
         return [f'          <g clip-path="url(#{p}-headClip)">',
-                f'            <path fill="{c["base2"]}" opacity=".5" d="M 240 130 C 280 96 400 96 440 130 '
-                f'C 410 112 370 108 340 108 C 310 108 270 112 240 130 Z"/>',
-                f'            <path fill="{c["belly"]}" d="M 333 92 C 338 88 342 88 347 92 '
-                f'C 354 130 360 178 366 222 C 370 252 358 286 340 292 '
-                f'C 322 286 310 252 314 222 C 320 178 326 130 333 92 Z"/>',
+                f'            <g fill="{c["copper"]}" opacity=".9">',
+                '              <ellipse cx="254" cy="222" rx="28" ry="56"/>',
+                '              <ellipse cx="426" cy="222" rx="28" ry="56"/>',
+                '            </g>',
+                f'            <path fill="{c["belly"]}" d="M 330 88 C 338 84 344 84 352 88 '
+                f'C 357 126 363 172 369 214 C 373 246 358 282 340 288 '
+                f'C 322 282 307 246 311 214 C 317 172 323 126 330 88 Z"/>',
+                f'            <path fill="{c["base2"]}" opacity=".35" d="M 240 118 '
+                f'C 278 100 402 100 440 118 C 408 106 370 102 340 102 '
+                f'C 310 102 272 106 240 118 Z"/>',
                 '          </g>']
-    return dict(id='australian', note='澳牧：陨石色花纹、蓬松毛发、琥珀眼',
-                pal=pal, hy=196, rx=106, ry=96, my=252, ey=200, ex=288,
-                erx=18, ery=15, prx=8, pry=11, tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
-                ears=lambda p, c: ears_flop(p, c, top=92, width=66, spread=118, root_y=158),
+    return dict(id='australian', note='澳牧：陨石灰底橙黄斑、白鼻梁白胸、琥珀眼、半垂耳',
+                pal=pal, hy=196, rx=104, ry=94, jaw=.70,
+                ey=198, ex=290, erx=17, ery=15, prx=9, pry=11,
+                head_d=head_path_dog(340, 196, 104, 94, jaw=.70, cheek=1.04),
+                muzzle_fn=lambda p, c: muzzle_dog(p, c, cy=258, rx=44, ry=38, nose_w=25,
+                                                 tongue=False, smile=False),
+                whiskers=False,
+                tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
+                ears=lambda p, c: ears_flop(p, c, top=100, width=78, spread=138, root_y=178, out_y=262),
                 ears_after=True, fluff=fluff, face_marks=face, body_marks=body_marks,
                 body=reshape_path(DOG_BODY_D, 340, 500, 1.04, 1.02), leg_w=42)
 
 
 def german():
     pal = dict(base='#c08a4a', base2='#3a322c', belly='#e3c69a', arm='#c08a4a',
-               edge='#8a7358', paw='#d8b98c', toe='#332b24', eye='#6b4a2a',
+               edge='#8a7358', paw='#d8b98c', toe='#332b24', eye='#a8712f',
                inner='#a87258', muzzle='#c9a273', nose='#211c18', whisker='#a89070')
     def tail(p, c):
         return [f'          <path id="{p}-tail" d="M 452 494 C 518 508 566 474 562 424 '
                 f'C 558 392 536 376 516 386" fill="none" stroke="{c["base2"]}" '
                 'stroke-width="22" stroke-linecap="round"/>']
     def face(p, c):
+        # 照片：黑面罩＝额顶一条横带 + 两眼周围的黑圈 + 中间一段黑鼻梁，
+        # 眉上是浅褐色豆点，两腮保持褐色；不是整颗头套一个黑头套。
         return [f'          <g clip-path="url(#{p}-headClip)">',
-                f'            <path fill="{c["base2"]}" d="M 340 96 C 380 96 416 116 436 150 '
-                f'C 420 140 394 134 370 134 C 366 160 360 184 340 200 '
-                f'C 320 184 314 160 310 134 C 286 134 260 140 244 150 '
-                f'C 264 116 300 96 340 96 Z"/>',
-                f'            <path fill="{c["base2"]}" opacity=".85" d="M 306 206 C 318 200 328 200 340 204 '
-                f'C 352 200 362 200 374 206 L 380 258 C 360 272 320 272 300 258 Z"/>',
+                f'            <path fill="{c["base2"]}" d="M 340 94 C 386 94 414 116 424 152 '
+                f'C 400 136 372 130 340 130 C 308 130 280 136 256 152 '
+                f'C 266 116 294 94 340 94 Z"/>',
+                f'            <g fill="{c["base2"]}" opacity=".96">',
+                '              <ellipse cx="292" cy="196" rx="30" ry="25"/>',
+                '              <ellipse cx="388" cy="196" rx="30" ry="25"/>',
+                '              <path d="M 318 158 C 330 152 350 152 362 158 L 372 226 '
+                'C 356 240 324 240 308 226 Z"/>',
+                '            </g>',
                 '          </g>']
     def body_marks(p, c):
         # 黑褐背：一整块从肩到腰的黑马鞍，只在体侧铺开；胸口白毛留空，
@@ -785,10 +970,16 @@ def german():
                 f'C 368 540 352 546 340 546 C 328 546 312 540 304 520 '
                 f'C 292 482 284 420 284 360 C 284 306 304 268 340 268 Z" '
                 f'fill="{c["belly"]}" opacity=".96"/>']
-    return dict(id='germanshepherd', note='德牧：尖立耳、长吻、黑褐背部、轮廓鲜明',
-                pal=pal, hy=190, rx=96, ry=94, my=258, mrx=40, mry=32, ey=196, ex=292,
-                erx=17, ery=14, prx=8, pry=11, tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
-                ears=lambda p, c: ears_point(p, c, top=14, width=56, spread=124, root_y=154),
+    return dict(id='germanshepherd', note='德牧：高立耳、长吻、黑面罩延到鼻梁、黑褐马鞍背',
+                pal=pal, hy=192, rx=96, ry=94, jaw=.66,
+                ey=196, ex=292, erx=16, ery=14, prx=8, pry=11,
+                head_d=head_path_dog(340, 192, 96, 94, jaw=.66, cheek=1.0),
+                muzzle_fn=lambda p, c: muzzle_dog(p, c, cy=266, rx=42, ry=46, nose_w=28,
+                                                 tongue=False, smile=False),
+                whiskers=False,
+                tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
+                ears=lambda p, c: ears_triangle(p, c, h=100, w=70, spread=140, root_y=126, tilt=6),
+                brow=dict(fill='#e6c08a', dx=4, dy=-2, rx=13, ry=7, op='.9'),
                 face_marks=face, body_marks=body_marks,
                 body=reshape_path(DOG_BODY_D, 340, 500, 1.0, 1.1), leg_w=40)
 
@@ -802,21 +993,29 @@ def rural():
                 f'C 562 386 540 370 518 380" fill="none" stroke="{c["base"]}" '
                 'stroke-width="22" stroke-linecap="round"/>']
     def face(p, c):
-        return [f'          <g clip-path="url(#{p}-headClip)" fill="{c["belly"]}" opacity=".92">',
-                '            <path d="M 340 218 C 366 218 384 238 388 264 C 392 288 376 306 340 308 '
-                'C 304 306 288 288 292 264 C 296 238 314 218 340 218 Z"/>',
+        # 照片：大黄狗，脸宽、腮部略带浅色，嘴边一圈浅毛包住下唇。
+        return [f'          <g clip-path="url(#{p}-headClip)" fill="{c["belly"]}" opacity=".85">',
+                '            <path d="M 340 226 C 372 226 392 248 396 274 '
+                'C 400 300 380 316 340 318 C 300 316 280 300 284 274 '
+                'C 288 248 308 226 340 226 Z"/>',
                 '          </g>']
-    return dict(id='rural', note='中华田园犬（土狗）：大黄狗、宽脸、竖耳、张嘴微笑',
-                pal=pal, hy=196, rx=104, ry=94, my=254, ey=200, ex=290,
-                erx=18, ery=15, prx=8, pry=11, smile=True, tongue=True,
-                tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')), ears=lambda p, c: ears_point(p, c, top=24, width=56, spread=122, root_y=160),
+    return dict(id='rural', note='中华田园犬（土狗）：大黄狗、宽脸、短三角竖耳、张嘴大笑',
+                pal=pal, hy=196, rx=104, ry=92, jaw=.74,
+                ey=198, ex=290, erx=17, ery=15, prx=9, pry=11,
+                head_d=head_path_dog(340, 196, 104, 92, jaw=.74, cheek=1.05),
+                muzzle_fn=lambda p, c: muzzle_dog(p, c, cy=260, rx=48, ry=38, nose_w=26,
+                                                 tongue=True, smile=True),
+                whiskers=False,
+                tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
+                ears=lambda p, c: ears_triangle(p, c, h=90, w=84, spread=158, root_y=132, tilt=12),
                 face_marks=face, body=reshape_path(DOG_BODY_D, 340, 500, 1.0, 1.0), leg_w=40)
 
 
 def poodle():
     pal = dict(base='#d99b5c', base2='#bd7e42', belly='#e9b67c', arm='#d99b5c',
                edge='#f0c99c', paw='#e8b87e', toe='#8b5e35', eye='#3a2a1e',
-               inner='#e5b38d', muzzle='#eac294', nose='#33271f', whisker='#c2a27c')
+               inner='#e5b38d', muzzle='#eac294', nose='#33271f', whisker='#c2a27c',
+               ear='#c2823f')
     def tail(p, c):
         return [f'          <path id="{p}-tail" d="M 452 492 C 514 500 552 468 548 426" '
                 f'fill="none" stroke="{c["base"]}" stroke-width="24" stroke-linecap="round"/>']
@@ -830,16 +1029,21 @@ def poodle():
         out.append('          </g>')
         return out
     def face(p, c):
-        return [f'          <g fill="{c["base"]}" opacity=".65">'] + [
-            f'            <circle cx="{x}" cy="{y}" r="{r}"/>'
-            for x, y, r in ((258, 138, 28), (422, 138, 28), (250, 186, 22), (430, 186, 22),
-                            (340, 100, 34), (292, 112, 24), (388, 112, 24))
-        ] + ['          </g>']
-    return dict(id='poodle', note='贵宾犬：圆润毛团轮廓表达卷毛、杏色',
-                pal=pal, hy=198, rx=104, ry=94, my=252, ey=204, ex=290,
-                erx=19, ery=17, prx=9, pry=12, tongue=True, smile=True,
-                tail=tail, ears=lambda p, c: ears_round(p, c, top=98, width=70, spread=124, root_y=162),
-                fluff=fluff, face_marks=face, whiskers=False,
+        # 照片：头顶一大团髻（比颅顶还高），脸是短圆的泰迪脸。
+        return [f'          <g fill="{c["base"]}">',
+                '            <circle cx="340" cy="98" r="42"/>',
+                '            <circle cx="296" cy="112" r="32"/>',
+                '            <circle cx="384" cy="112" r="32"/>',
+                '          </g>']
+    return dict(id='poodle', note='泰迪/贵宾：头顶髻＋厚垂耳＋短圆吻，杏色卷毛',
+                pal=pal, hy=200, rx=102, ry=92, jaw=.70,
+                ey=206, ex=290, erx=17, ery=16, prx=9, pry=11,
+                head_d=head_path_dog(340, 200, 102, 92, jaw=.70, cheek=1.02),
+                muzzle_fn=lambda p, c: muzzle_dog(p, c, cy=266, rx=42, ry=34, nose_w=24,
+                                                 tongue=True, smile=True),
+                whiskers=False,
+                tail=tail, ears=lambda p, c: ears_flop(p, c, top=146, width=80, spread=144, root_y=196, out_y=278),
+                ears_after=True, fluff=fluff, face_marks=face,
                 body=reshape_path(DOG_BODY_D, 340, 500, 1.02, .98), leg_w=46, paw_rx=30, paw_ry=20)
 
 
@@ -862,17 +1066,21 @@ def bichon():
         out.append('          </g>')
         return out
     def face(p, c):
-        return [f'          <g fill="{c["base"]}" opacity=".72">'] + [
-            f'            <circle cx="{x}" cy="{y}" r="{r}"/>'
-            for x, y, r in ((256, 132, 34), (424, 132, 34), (246, 186, 26), (434, 186, 26),
-                            (340, 92, 40), (288, 104, 28), (392, 104, 28),
-                            (304, 250, 22), (376, 250, 22))
-        ] + ['          </g>']
-    return dict(id='bichon', note='比熊犬：全身棉花糖一样的白色轮廓、微笑吐舌',
-                pal=pal, hy=196, rx=110, ry=98, my=254, ey=202, ex=288,
-                erx=19, ery=17, prx=9, pry=12, tongue=True, smile=True,
-                tail=tail, ears=lambda p, c: ears_round(p, c, top=100, width=72, spread=126, root_y=162),
-                fluff=fluff, face_marks=face, whiskers=False,
+        # 照片：整颗头就是一团白棉球，耳融进头轮廓里，只看得出两团更圆的耳位。
+        return [f'          <g fill="{c["base"]}">',
+                '            <circle cx="340" cy="188" r="104"/>',
+                '            <circle cx="258" cy="164" r="50"/>',
+                '            <circle cx="422" cy="164" r="50"/>',
+                '          </g>']
+    return dict(id='bichon', note='比熊犬：整颗头一团白棉球、短吻、吐舌',
+                pal=pal, hy=198, rx=104, ry=94, jaw=.72,
+                ey=206, ex=290, erx=17, ery=16, prx=9, pry=11,
+                head_d=head_path_dog(340, 198, 104, 94, jaw=.72, cheek=1.02),
+                muzzle_fn=lambda p, c: muzzle_dog(p, c, cy=264, rx=42, ry=34, nose_w=24,
+                                                 tongue=True, smile=True),
+                whiskers=False,
+                tail=tail, ears=lambda p, c: ears_round(p, c, top=136, width=72, spread=148, root_y=186, inner=False),
+                ears_last=True, fluff=fluff, face_marks=face,
                 body=reshape_path(DOG_BODY_D, 340, 500, 1.08, 1.0), leg_w=48, paw_rx=30, paw_ry=20)
 
 
