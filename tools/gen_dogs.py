@@ -125,25 +125,44 @@ def arm_outline(s, p, half_w, bend=0.0, n=14, top=.34, top_k=.04):
     return 'M ' + ' L '.join(f'{x:.1f} {y:.1f}' for x, y in pts) + ' Z'
 
 
-def fade_defs(p, arm, edge, y0=400, y1=440, e0=456, e1=496):
+
+def mix(c1, c2, t):
+    """v0.6.1c：两色线性混合（t=0 取 c1，t=1 取 c2），用于把前腿色往身体底色拉近。"""
+    a = [int(c1[i:i+2], 16) for i in (1, 3, 5)]
+    b = [int(c2[i:i+2], 16) for i in (1, 3, 5)]
+    return '#' + ''.join(f'{round(x + (y - x) * t):02x}' for x, y in zip(a, b))
+
+def fade_defs(p, arm, edge, y0=400, y1=440, e0=456, e1=496, shade='#000000'):
     """手臂改黑猫式（v0.3.6b）：实体是一根中心线 stroke，不再用渐变填充轮廓 ——
     armBodyStroke 让手臂顶端渐隐（上不封顶，肩上没有圆头边界），
     armEdgeStroke 是外圈描边，中段最实、上下两端渐隐（顶端不封口）。
     v0.6.1：用户反馈「前臂和身体的衔接太明显」——把两条渐变的过渡段整体上移、
-    描边在中段才开始实，肩线那道弧不再越过胸口。"""
+    描边在中段才开始实，肩线那道弧不再越过胸口。
+    v0.6.1c：仍有接缝。改法是从根上去掉「柱状臂」的边界感 ——
+    armBodyStroke 的淡入区拉长到肩点上方（y336→468，.30 之前全透明），
+    手臂上半段几乎看不见，只有肘以下才实；armEdgeStroke 只在腕部一小段
+    才拉起来（.45 之前全 0），上臂侧边不再有一条竖直描边。"""
     out = [f'      <linearGradient id="{p}-armBodyStroke" gradientUnits="userSpaceOnUse" '
-           f'x1="0" y1="368" x2="0" y2="472">',
+           f'x1="0" y1="336" x2="0" y2="468">',
            f'        <stop offset="0" stop-color="{arm}" stop-opacity="0"/>',
-           f'        <stop offset=".45" stop-color="{arm}" stop-opacity=".35"/>',
+           f'        <stop offset=".30" stop-color="{arm}" stop-opacity="0"/>',
+           f'        <stop offset=".66" stop-color="{arm}" stop-opacity=".85"/>',
            f'        <stop offset="1" stop-color="{arm}" stop-opacity="1"/>',
            '      </linearGradient>',
            f'      <linearGradient id="{p}-armEdgeStroke" gradientUnits="userSpaceOnUse" '
            f'x1="0" y1="398" x2="0" y2="584">',
            f'        <stop offset="0" stop-color="{edge}" stop-opacity="0"/>',
-           f'        <stop offset=".34" stop-color="{edge}" stop-opacity="0"/>',
-           f'        <stop offset=".52" stop-color="{edge}" stop-opacity=".9"/>',
-           f'        <stop offset=".86" stop-color="{edge}" stop-opacity=".9"/>',
+           f'        <stop offset=".52" stop-color="{edge}" stop-opacity="0"/>',
+           f'        <stop offset=".66" stop-color="{edge}" stop-opacity=".55"/>',
+           f'        <stop offset=".86" stop-color="{edge}" stop-opacity=".6"/>',
            f'        <stop offset="1" stop-color="{edge}" stop-opacity="0"/>',
+           '      </linearGradient>',
+           f'      <linearGradient id="{p}-armShade" gradientUnits="userSpaceOnUse" '
+           'x1="0" y1="340" x2="0" y2="556">',
+           f'        <stop offset="0" stop-color="{shade}" stop-opacity="0"/>',
+           f'        <stop offset=".32" stop-color="{shade}" stop-opacity=".22"/>',
+           f'        <stop offset=".70" stop-color="{shade}" stop-opacity=".24"/>',
+           f'        <stop offset="1" stop-color="{shade}" stop-opacity=".06"/>',
            '      </linearGradient>']
     return out
 
@@ -574,8 +593,11 @@ def base_stage(cfg):
     head_d = cfg.get('head_d') or head_path(340, cfg['hy'], cfg['rx'], cfg['ry'])
     clip = (f'      <clipPath id="{p}-bodyClip"><path d="{bpath}"/></clipPath>\n'
             f'      <clipPath id="{p}-headClip"><path d="{head_d}"/></clipPath>')
-    defs = [clip] + fade_defs(p, pal['arm'], pal.get('base2', pal['edge']), y0=cfg.get('fade0', 402), y1=cfg.get('fade1', 442),
-                              e0=cfg.get('edge0', 458), e1=cfg.get('edge1', 498))
+    # v0.6.1c：手臂本体的色相改用身体底色 —— 前腿只靠腕部的 edge 弧和爪读出来，
+    # 不再是一条与身体有色差的亮带（那正是用户说的「衔接明显」）。
+    defs = [clip] + fade_defs(p, mix(pal['belly'], pal['base'], .30), pal.get('base2', pal['edge']), y0=cfg.get('fade0', 402), y1=cfg.get('fade1', 442),
+                              e0=cfg.get('edge0', 458), e1=cfg.get('edge1', 498),
+                              shade=pal.get('base2', pal['edge']))
     defs += cfg.get('defs', [])
     out = stage_open(p, cfg['note'], defs=defs, root_extra=cfg.get('root_extra', ''),
                      stretch=DOG_STRETCH)
@@ -921,10 +943,12 @@ def australian():
         return out
     def face(p, c):
         # 照片：灰底脸 + 两腮橙黄斑（不是整块头顶）+ 中央白鼻梁；耳朵也是橙黄的。
+        # v0.6.1c：橙斑缩小并下移到脸颊外侧，只留一抹橙（原 rx28/ry56@cy222 太满，
+        # 和深灰耳并置被读成「四只耳朵」）。
         return [f'          <g clip-path="url(#{p}-headClip)">',
-                f'            <g fill="{c["copper"]}" opacity=".9">',
-                '              <ellipse cx="254" cy="222" rx="28" ry="56"/>',
-                '              <ellipse cx="426" cy="222" rx="28" ry="56"/>',
+                f'            <g fill="{c["copper"]}" opacity=".8">',
+                '              <ellipse cx="252" cy="256" rx="14" ry="19"/>',
+                '              <ellipse cx="428" cy="256" rx="14" ry="19"/>',
                 '            </g>',
                 f'            <path fill="{c["belly"]}" d="M 330 88 C 338 84 344 84 352 88 '
                 f'C 357 126 363 172 369 214 C 373 246 358 282 340 288 '
