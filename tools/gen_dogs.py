@@ -806,7 +806,7 @@ def husky():
                                                  tongue=False, smile=False),
                 whiskers=False,
                 tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
-                ears=lambda p, c: ears_triangle(p, c, h=76, w=88, spread=152, root_y=128, tilt=14),
+                ears=lambda p, c: ears_triangle(p, c, h=118, w=88, spread=152, root_y=128, tilt=14),
                 face_marks=face, shade=shade, body_marks=body_marks,
                 body=reshape_path(DOG_BODY_D, 340, 500, 1.04, 1.0), leg_w=32)
 
@@ -1014,7 +1014,7 @@ def german():
                                                  tongue=False, smile=False),
                 whiskers=False,
                 tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
-                ears=lambda p, c: ears_triangle(p, c, h=100, w=70, spread=140, root_y=126, tilt=6),
+                ears=lambda p, c: ears_triangle(p, c, h=126, w=70, spread=140, root_y=126, tilt=6),
                 brow=dict(fill='#e6c08a', dx=4, dy=-2, rx=13, ry=7, op='.9'),
                 face_marks=face, body_marks=body_marks,
                 body=reshape_path(DOG_BODY_D, 340, 500, 1.0, 1.1), leg_w=32)
