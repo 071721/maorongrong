@@ -1,7 +1,7 @@
 {
   "name": "desktop-cat",
-  "version": "0.6.1",
-  "description": "毛茸茸 · 桌面宠物运行平台（v0.6.1 十只狗重画 + 声明式宠物包）",
+  "version": "0.6.3",
+  "description": "毛茸茸 · 桌面宠物运行平台（v0.6.3 十只狗甩毛接身体摆动 + 耳尾分犬种参数）",
   "main": "main.js",
   "scripts": {
     "start": "electron ."

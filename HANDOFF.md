@@ -20,6 +20,9 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 2. 当前状态（每次改动请更新这一节）
 
+- **2026-12-04 v0.6.3 发版（甩毛接身体摆动 + 耳尾分犬种，已发布）**：版本 0.6.1 → **0.6.3**（`package.json` 的 version 与 **description 里的版本号**、`package-lock.json` 两处、`latest.json` 同步），新增 `docs/release-notes-v0.6.3.md`，README 顶部置顶段与「下载」节换 v0.6.3（原 v0.6.1 段降为历史版本）。打包 `毛茸茸-v0.6.3-win64.zip`（**152,030,733 B** / sha256 `711f1885…a478`；解压 315 MB），复制成 ASCII 名 `dist\maorongrong-v0.6.3-win64.zip` 后跑 `release_check.py`：**回归 579 项全绿、sha256 校验一致、latest.json 草稿自动写入**；`release_push.py all` 发 Release **v0.6.3（非草稿）**，资产 `maorongrong-v0.6.3-win64.zip` 上传 201、digest 与本地一致。
+  **本次踩到两个坑**：① `release_check.py` 的 `v050_sync_check` 会校验 **`package.json` 的 `description` 里带的版本号**（那条字符串写着 `（v0.6.1 …）`），只改 version 不改 description 会直接「发布前自检失败，终止发版」——第一次打包就因为这个白打了一次（包已生成、检查却停在这一条）；② `latest.json` 的 Contents API PUT 仍返回 404（老坑照旧），**必须随 git 推到 main 之后**再跑 `release_push.py latest`，否则远端 latest.json 还停在 0.6.1、更新检查会失效。
+  另外本机 `github.com` 被 DNS 污染（解析到 `57.155.223.240`），git push 走真实 IP + Host 头才能通，详见 §12；API（api.github.com / uploads.github.com）不受影响，发版脚本可以正常跑。
 - **2026-12-04 v0.6.3 十只狗甩毛接身体摆动（独立摆动组，只改行为，未发版）**：v0.6.2 只叠了 headRot/earL/earR/tailRot，身体没动。本轮把 bodyRot/bodyDx 接进 rig 自己的倾角体系——`rigTheta()` 变成 `lean*0.04 - sleepAmt*1.6 + shakeBodyRot`，rig 平移 x 变成 `lean + shakeBodyDx`，`rigPoint()` 与 `toRigPoint()` 同步（反变换先减 `lean + shakeBodyDx` 再反旋），所以身体摆起来爪子仍钉在键帽上。采样顺序前移到 `updatePawTargets()` 之前，用本帧的身体角；不这么改 10Hz 下爪子会慢一帧。
   另修一处连带问题：`pawNow` 原本按「屏幕坐标」做 k≈0.11/帧（约 145ms 时间常数）的慢插值，身体摆动时 rig 局部位置其实没变、只是屏幕位置在变，慢插值会把前腿拉成橡皮筋——甩毛期间（`bodySway` 判定）直接取目标、刚性跟随，不摆时恢复插值。
   十只狗按体量/体态给 `bodyDeg/bodyDx`：柴犬 5.8°/8px（屁股扭得最欢）、德牧 5.6/8、田园 5.6/8、金毛 5.4/8、边牧 5.2/7、哈士奇 5.0/7、澳牧 5.0/7、比熊 4.8/7、贵宾 4.6/6、萨摩耶 4.4/6（毛大量沉）。验收：`v036_check.js` **54/54**、28 套 **579 全绿**、十只逐帧 active→idle 正常归位、全部帧透明边缘零裁切（`getbbox` 都不触边）、柴犬/贵宾四态（idle/typing/happy/sleep）打字落键正常。交付图 `十只狗-v123-甩毛全身摆-a.png`/`-b.png`。**逐条见 `docs/修复清单-改动说明.md` §三十一**。
