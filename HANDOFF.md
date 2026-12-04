@@ -658,6 +658,11 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
   **现成脚本**：`py tools\release_push.py all`（= latest → release → asset → verify 四步，
   自动读凭据、按 latest.json 的 version 取 tag/资产名；`latest` / `verify` 可单跑）。
   发版正文若想写长说明，放 `docs\release-notes-v{version}.md`，脚本会优先用它。
+  **两个坑（v0.6.1 实测）**：① 资产名要 ASCII——`build_portable.py --zip` 产出的是中文名
+  `dist\毛茸茸-v{ver}-win64.zip`，而脚本取 `dist\maorongrong-v{ver}-win64.zip`，发版前必须复制一份，
+  否则 `asset` 步 `FileNotFoundError`（此时 Release 已建好，重跑 `asset` 即可）。② `all` 步里的
+  `latest` 用 Contents API PUT，偶发 404（v0.6.1 遇到），但 latest.json 已随 git 提交上了 main，
+  用 `verify` 看远端 raw 即可，不必重试 PUT。
 - 不要提交 node_modules、dist 旧包、参考软件/（已 gitignore；里面有 cookies*.txt，属敏感文件）
 - 根目录 png 是交付留档（并列图/黑底四态/设置页花色卡）；_迭代中间图/、_甩毛帧/ 是调试中间产物，
   已 gitignore，可整目录清掉但先确认（用户要求删除一律走回收站）
