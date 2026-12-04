@@ -158,7 +158,7 @@ EAR_HK = 1.33         # 立耳高度倍率（v0.3.6f：2.0 降三分之一 → 1
 _EAR_CTX = {'hy': 196.0, 'k': 1.0}
 
 
-def stage_open(p, note, defs=None, root_extra='', stretch=1.0):
+def stage_open(p, note, defs=None, root_extra='', stretch=1.0, outline=None):
     out = []
     out.append(f'  <!-- {note} -->')
     out.append(f'  <div id="pet-{p}" class="pet-stage" style="display:none">')
@@ -167,13 +167,27 @@ def stage_open(p, note, defs=None, root_extra='', stretch=1.0):
     out.append(f'      <g id="{p}-keyboard"></g>')
     out.append(f'      <g id="{p}-mouse"></g>')
     out.append('    </g>')
+    # v0.6.1e：白狗在白底上看不清主体边界。用形态学膨胀在「合成后的 alpha」上外扩一圈实色，
+    # 再叠原图 —— 内部团块交叠不会留线（逐个描边做不到），缩到实际桌面尺寸也不糊（投影会糊）。
+    rim_attr = ''
+    if outline:
+        defs = list(defs or []) + [
+            f'      <filter id="{p}-rim" x="-12%" y="-12%" width="124%" height="124%" '
+            'color-interpolation-filters="sRGB">',
+            '        <feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/>',
+            '        <feFlood flood-color="%s" result="c"/>' % outline,
+            '        <feComposite in="c" in2="d" operator="in" result="rim"/>',
+            '        <feMerge><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge>',
+            '      </filter>',
+        ]
+        rim_attr = f' filter="url(#{p}-rim)"'
     if defs:
         out.append('    <defs>')
         out.extend(defs)
         out.append('    </defs>')
     tr = root_extra or 'scale(0.55)'
     out.append(f'    <g id="{p}-root" transform="{tr}">')
-    out.append(f'      <g id="{p}-rig">')
+    out.append(f'      <g id="{p}-rig"{rim_attr}>')
     if stretch != 1.0:
         # 爪子锚在 y=552 不动，头和背往上拉长
         out.append(f'      <g transform="translate(0 552) scale(1 {stretch}) translate(0 -552)">')
@@ -213,8 +227,14 @@ def arms_block(p, pal, sh, rest, w, pad, paw_rx, paw_ry, toe_marks=None, edge_op
         out.append(f'            <path id="{p}-arm{side}-edge" fill="none" '
                    f'stroke="url(#{p}-armEdgeStroke)" stroke-width="{w+7:.0f}" '
                    f'stroke-linecap="round" d="{d}"/>')
+        # v0.6.1e：白狗前腿与身体同色，白底上读不出腿。先铺一条实色细线当腿的左右轮廓，
+        # 再把中间的渐变收窄 2.6 —— 外宽不变，两侧各露 1.3 的灰边。
+        le = pal.get('legEdge')
+        if le:
+            out.append(f'            <path fill="none" stroke="{le}" stroke-width="{w:.0f}" '
+                       f'stroke-linecap="round" d="{d}"/>')
         out.append(f'            <path id="{p}-arm{side}-body" fill="none" '
-                   f'stroke="url(#{p}-armBodyStroke)" stroke-width="{w:.0f}" '
+                   f'stroke="url(#{p}-armBodyStroke)" stroke-width="{w-3.0 if le else w:.1f}" '
                    f'stroke-linecap="round" d="{d}"/>')
         out.append(f'            <g id="{p}-paw{side}-g">')
         if toe_marks:
@@ -226,7 +246,9 @@ def arms_block(p, pal, sh, rest, w, pad, paw_rx, paw_ry, toe_marks=None, edge_op
                        f'M {r[0]+9} {r[1]-6} L {r[0]+9} {r[1]-11}" stroke="{pal["toe"]}" '
                        'stroke-width="2.2" stroke-linecap="round" fill="none"/>')
         out.append(f'              <ellipse id="{p}-paw{side}" cx="{r[0]}" cy="{r[1]}" '
-                   f'rx="{paw_rx}" ry="{paw_ry}" fill="{pal["paw"]}"/>')
+                   f'rx="{paw_rx}" ry="{paw_ry}" fill="{pal["paw"]}"'
+                   + (f' stroke="{pal["pawEdge"]}" stroke-width="1.8"' if pal.get('pawEdge') else '')
+                   + '/>')
         out.append('            </g>')
         out.append('          </g>')
     out.append('        </g>')
@@ -578,7 +600,7 @@ def base_stage(cfg):
                               e0=cfg.get('edge0', 458), e1=cfg.get('edge1', 498))
     defs += cfg.get('defs', [])
     out = stage_open(p, cfg['note'], defs=defs, root_extra=cfg.get('root_extra', ''),
-                     stretch=DOG_STRETCH)
+                     stretch=DOG_STRETCH, outline=cfg.get('outline'))
 
     # 尾巴（ breed 提供 tbuilder）
     out.append(f'        <g id="{p}-tailg">')
@@ -815,7 +837,7 @@ def golden():
 
 def samoyed():
     pal = dict(base='#fbfaf6', base2='#e9e6de', belly='#ffffff', arm='#faf9f5',
-               edge='#e4ded4', paw='#ffffff', toe='#8f8578', eye='#332c26',
+               edge='#cdc6b8', paw='#ffffff', pawEdge='#c8c1b3', legEdge='#d9d3c6', toe='#8f8578', eye='#332c26',
                inner='#e8cfca', muzzle='#ffffff', nose='#2c2724', whisker='#d6cdc0')
     def tail(p, c):
         return [f'          <path d="M 450 486 C 524 496 572 458 566 404 C 562 368 538 350 516 360" '
@@ -846,7 +868,8 @@ def samoyed():
                 tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
                 ears=lambda p, c: ears_triangle(p, c, h=70, w=82, spread=152, root_y=130, tilt=10),
                 ears_last=True, fluff=fluff, face_marks=head_fluff, whiskers=False,
-                body=reshape_path(DOG_BODY_D, 340, 500, 1.1, 1.02), leg_w=35)
+                body=reshape_path(DOG_BODY_D, 340, 500, 1.1, 1.02), leg_w=35,
+                outline='#a8a094')
 
 
 def border_collie():
@@ -1062,7 +1085,7 @@ def poodle():
 
 def bichon():
     pal = dict(base='#fcfbf8', base2='#ece9e2', belly='#ffffff', arm='#fbfaf7',
-               edge='#e2ddd3', paw='#ffffff', toe='#8d8376', eye='#2b2622',
+               edge='#cdc6b8', paw='#ffffff', pawEdge='#c8c1b3', legEdge='#d9d3c6', toe='#8d8376', eye='#2b2622',
                hind='#f4f1ea',
                inner='#e6d2cc', muzzle='#ffffff', nose='#2b2521', whisker='#ddd6c9')
     def tail(p, c):
@@ -1103,7 +1126,8 @@ def bichon():
                 whiskers=False,
                 tail=tail, ears=lambda p, c: ears_round(p, c, top=132, width=72, spread=152, root_y=186, inner=False),
                 ears_last=True, fluff=fluff, face_marks=face,
-                body=reshape_path(DOG_BODY_D, 340, 500, 1.06, .90), leg_w=36, paw_rx=25, paw_ry=17, hind_dx=10)
+                body=reshape_path(DOG_BODY_D, 340, 500, 1.06, .90), leg_w=36, paw_rx=25, paw_ry=17, hind_dx=10,
+                outline='#a8a094')
 
 
 BREEDS = [shiba, husky, golden, samoyed, border_collie, australian,
