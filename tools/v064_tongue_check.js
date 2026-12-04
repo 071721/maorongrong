@@ -1,14 +1,15 @@
 // EPIPE 防护（与其它回归脚本一致）：管道被关掉时不要顶出 JS 错误弹窗
 process.stdout.on('error', () => {});
 process.stderr.on('error', () => {});
-/* v0.6.3 稳定性修复 Batch 1：狗狗吐舌接共通状态机
+/* v0.6.4 稳定性修复 Batch 1（Batch 1.1 补边界保护）：狗狗吐舌接共通状态机
    用法: electron tools/v064_tongue_check.js
    ---- 判定口径 ----
    全部读真实 DOM 的属性（opacity / transform），不看源码里有没有某个变量：
      · 狗舌头节点在 {p}-head 组里，坐标就是头局部，基准 transform 出自生成器
      · 共通层 dogBehavior 给 tongueOut(0..1) / tongueBob(±1.6px)
      · 期望：伸出量跟开心值走 → y = 基准y + tOut*2 + bob，scaleY = 0.35 + tOut*0.65
-   猫只做「与改前一致」的旁证，不参与修复。 */
+   猫只做「与改前一致」的旁证，不参与修复。
+   E 段（Batch 1.1）：舌头基准解析的边界保护 —— 损坏/缺失一律走兜底，绝不输出 NaN。 */
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs');
 const path = require('path');
@@ -110,9 +111,10 @@ app.whenReady().then(async () => {
       e && ('dx ' + (e.x - b.x).toFixed(2) + ' dy ' + (e.y - b.y).toFixed(2)));
 
     // 喘动：连续采样看 y 有没有起伏（bobAmp 1.6 * tOut）
+    // Batch 1.1：窗口 500ms → 720ms，覆盖两个以上 bobMs=320 周期，避免采样相位撞车误判
     const ys = [];
-    for (let i = 0; i < 10; i++) {
-      await wait(50);
+    for (let i = 0; i < 12; i++) {
+      await wait(60);
       const s = await tongue(id);
       const pr = parseTf(s && s.tf);
       if (pr) ys.push(pr.y);
@@ -264,6 +266,79 @@ app.whenReady().then(async () => {
       && parseFloat(noTf.p1.op) > 0.5 && !!noTf.e1 && Math.abs(noTf.e1.x - 340) < 0.01
       && noTf.e1.y >= 270 && noTf.e1.y <= 276 && noTf.p2.op === '0' && noTf.p2.tf === noTf.p0.tf,
     JSON.stringify(noTf));
+
+  // E7：部分损坏 —— 前缀合法、尾巴多东西或数字不合法时，必须一律兜底，不能误判成正常路径
+  const PARTIAL = [
+    ['尾部多余内容', 'translate(340 278) scale(1 .35) extra'],
+    ['两个 scale', 'translate(340 278) scale(1 .35) scale(2 2)'],
+    ['scaleY 非数字', 'translate(340 278) scale(1 1.2.3)'],
+    ['缺 scaleY', 'translate(340 278) scale(1)'],
+    ['逗号写法', 'translate(340,278) scale(1,.35)'],
+    ['x 是 NaN', 'translate(NaN 278) scale(1 .35)'],
+    ['scaleX 为 0', 'translate(340 278) scale(0 .35)'],
+    ['scaleX 为负', 'translate(340 278) scale(-1 .35)'],
+    ['混入 skew', 'translate(340 278) skewX(10)'],
+    ['顺序颠倒', 'scale(1 .35) translate(340 278)']
+  ];
+  const part = await js(`(() => {
+    const T = window.MRRFelineTongue;
+    return ${JSON.stringify(PARTIAL)}.map(([label, s]) => {
+      const b = T.base(s, 270);
+      return { label, tf: b.tf, x: b.x, y: b.y, sx: b.sx, sy: b.sy, fallback: b.fallback,
+        ok: [b.x, b.y, b.sx, b.sy].every((v) => typeof v === 'number' && Number.isFinite(v))
+          && !/NaN|undefined|null/.test(String(b.tf)) };
+    });
+  })()`);
+  const partBad = (part || []).filter((r) => !r.ok || r.fallback !== true);
+  check('E7: 部分损坏的 transform 一律走兜底（尾部多余 / 数字非法 / 缺项 / 0 或负缩放 / 顺序颠倒）',
+    !!part && part.length === PARTIAL.length && partBad.length === 0
+      && part.every((r) => r.y === 270 && r.tf === 'translate(340 270) scale(1 0.35)'),
+    partBad.length ? JSON.stringify(partBad) : JSON.stringify((part || []).map((r) => r.fallback)));
+
+  // E8：只读保护 —— 常量与导出对象被改写/删除时不得生效
+  const ro = await js(`(() => {
+    const T = window.MRRFelineTongue, S = T.SAFE;
+    const out = { frozenT: Object.isFrozen(T), frozenS: Object.isFrozen(S), baseIsFn: typeof T.base === 'function' };
+    try { S.y = 999; } catch (e) { out.safeWriteY = e.name; }
+    try { S.x = 0; } catch (e) { out.safeWriteX = e.name; }
+    try { T.base = null; } catch (e) { out.baseWrite = e.name; }
+    try { delete T.base; } catch (e) { out.baseDelete = e.name; }
+    out.yAfter = S.y; out.xAfter = S.x;
+    out.baseAfter = typeof T.base; out.sameSafe = T.SAFE === S;
+    return out;
+  })()`);
+  check('E8: 安全常量与全局导出只读（冻结后改写 / 删除均不生效）',
+    !!ro && ro.frozenT === true && ro.frozenS === true && ro.baseIsFn === true
+      && ro.yAfter === 276 && ro.xAfter === 340 && ro.baseAfter === 'function' && ro.sameSafe === true,
+    JSON.stringify(ro));
+
+  // E9：连续回退 + 原地重复挂载的稳定性（同一个损坏节点上反复开心/收回，再重挂一次）
+  await clearState();
+  await js(`(() => { document.getElementById('golden-tongue')
+    .setAttribute('transform', 'translate(340 278) scale(1 .35) extra'); return 1; })()`);
+  await mount('golden');
+  const SYN = 'translate(340 270) scale(1 0.35)';   // 金毛 def.tongueY = 270 时的安全基准串
+  const cycle = async () => {
+    const p0 = await tongue('golden');
+    await js(`window.__goldenPose.happy(true)`);
+    await wait(900);
+    const p1 = await tongue('golden');
+    await js(`window.__goldenPose.happy(false)`);
+    await wait(1600);
+    const p2 = await tongue('golden');
+    return { p0, p1, p2 };
+  };
+  const c1 = await cycle();
+  const c2 = await cycle();
+  await mount('golden');            // 重复挂载：旧实例 cleanup 先复位，新实例再重新捕获基准
+  const c3 = await cycle();
+  const cycOk = (c) => !!c.p0 && c.p0.op === '0' && c.p0.tf === SYN
+    && !!c.p1 && parseFloat(c.p1.op) > 0.5 && !/NaN|undefined|null/.test(String(c.p1.tf))
+    && !!c.p2 && c.p2.op === '0' && c.p2.tf === SYN;
+  check('E9: 连续两轮回退 + 原地重复挂载后仍稳定复位于合法基准串（无 NaN 残留）',
+    cycOk(c1) && cycOk(c2) && cycOk(c3), JSON.stringify({ c1, c2, c3 }));
+  await js(`(() => { document.getElementById('golden-tongue')
+    .setAttribute('transform', ${JSON.stringify(BASE_TF.golden)}); return 1; })()`);
 
   const failed = results.filter((r) => !r.ok);
   console.log(`\n共 ${results.length} 项，通过 ${results.length - failed.length}，失败 ${failed.length}` +

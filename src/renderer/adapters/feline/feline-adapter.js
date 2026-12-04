@@ -23,23 +23,27 @@
   const GROOM_PAW = { L: { x: 334, y: 296 }, R: { x: 346, y: 296 } };  // 抬起的爪子落到下巴下面的胸口前
   // v0.6.4 边界保护：舌头基准的最终兜底值。六只狗的实际嘴线在 272~278 之间，取中值 276；
   // 只有「节点 transform 解析不出来」且「def.tongueY 也不是有限数字」时才会走到这里，
-  // 目的是任何情况下都不往下游输出 NaN / undefined 坐标。
-  const TONGUE_SAFE = { x: 340, y: 276, sy: 0.35 };
+  // 目的是任何情况下都不往下游输出 NaN / undefined 坐标。冻结，防止运行期被改写。
+  const TONGUE_SAFE = Object.freeze({ x: 340, y: 276, sy: 0.35 });
   const isFiniteNumber = (v) => typeof v === 'number' && Number.isFinite(v);
-  // 解析舌头基准（x / y / scaleY）。顺序：节点自带 transform（唯一真源）→ 品种嘴线 def.tongueY → TONGUE_SAFE。
+  // 严格口径：整串只能是一个完整的 translate + scale（首尾允许空白），数字必须是合法 SVG 数值，
+  // 尾部多余内容、逗号写法、缺项、NaN 一律算损坏 —— 走兜底，绝不能被误判成正常路径。
+  const TONGUE_TF = /^\s*translate\(\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s+([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*\)\s*scale\(\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s+([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*\)\s*$/;
+  // 解析舌头基准（x / y / scaleX / scaleY）。顺序：节点自带 transform（唯一真源）→ 品种嘴线 def.tongueY → TONGUE_SAFE。
   // 兜底时 tf 按选中的安全值重新拼一个合法串：原串损坏/缺失时直接回写，节点会掉到原点附近。
   const tongueBaseOf = (tf, defY) => {
-    const m = /translate\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\)\s*scale\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\)/.exec(tf || '');
+    const m = TONGUE_TF.exec(tf || '');
     if (m) {
-      const x = +m[1], y = +m[2], sy = +m[4];
-      if (isFiniteNumber(x) && isFiniteNumber(y) && isFiniteNumber(sy)) {
-        return { tf, x, y, sy, fallback: false };   // 正常路径：原串原样保留，收回时字符串级复位
+      const x = +m[1], y = +m[2], sx = +m[3], sy = +m[4];
+      // sx / sy 必须为正：0 或负数会让舌头被压没/翻面，同样按损坏处理
+      if (isFiniteNumber(x) && isFiniteNumber(y) && sx > 0 && sy > 0) {
+        return { tf, x, y, sx, sy, fallback: false };   // 正常路径：原串原样保留，收回时字符串级复位
       }
     }
     const y = isFiniteNumber(defY) ? defY : TONGUE_SAFE.y;
     return {
       tf: `translate(${TONGUE_SAFE.x} ${y}) scale(1 ${TONGUE_SAFE.sy})`,
-      x: TONGUE_SAFE.x, y, sy: TONGUE_SAFE.sy, fallback: true
+      x: TONGUE_SAFE.x, y, sx: 1, sy: TONGUE_SAFE.sy, fallback: true
     };
   };
   const DEFS = {
@@ -1013,7 +1017,8 @@
   window.MRRAdapters = window.MRRAdapters || {};
   // v0.6.4 边界保护：把舌头基准解析出口挂出来（纯函数，不参与渲染路径），
   // 供 v064_tongue_check.js 直接验「异常 transform / 缺失 tongueY」两种兜底，不必改 DEFS。
-  window.MRRFelineTongue = { base: tongueBaseOf, SAFE: TONGUE_SAFE };
+  // 冻结导出：测试与外部都只能读，改不动（TONGUE_SAFE 本身也已在定义处冻结）。
+  window.MRRFelineTongue = Object.freeze({ base: tongueBaseOf, SAFE: TONGUE_SAFE });
   Object.keys(DEFS).forEach((id) => {
     window.MRRAdapters[id] = makeFelineAdapter(DEFS[id]);
   });
