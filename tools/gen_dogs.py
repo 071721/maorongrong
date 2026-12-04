@@ -1179,7 +1179,7 @@ def bichon():
                inner='#e6d2cc', muzzle='#ffffff', nose='#2b2521', whisker='#ddd6c9')
     def tail(p, c):
         # v0.6.1g：同贵宾，改球状毛茸尾；白球先垫一层 base2 当自身轮廓
-        return fluff_ball(p, c['base'], 500, 452, 40, n=8, amp=5.5, ring=c['base2'])
+        return fluff_ball(p, c['base'], 514, 450, 40, n=8, amp=5.5, ring=c['base2'])
     def fluff(p, c):
         import random
         rnd = random.Random(5512)
