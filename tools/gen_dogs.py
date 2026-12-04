@@ -128,16 +128,20 @@ def arm_outline(s, p, half_w, bend=0.0, n=14, top=.34, top_k=.04):
 def fade_defs(p, arm, edge, y0=400, y1=440, e0=456, e1=496):
     """手臂改黑猫式（v0.3.6b）：实体是一根中心线 stroke，不再用渐变填充轮廓 ——
     armBodyStroke 让手臂顶端渐隐（上不封顶，肩上没有圆头边界），
-    armEdgeStroke 是外圈描边，中段最实、上下两端渐隐（顶端不封口）。"""
+    armEdgeStroke 是外圈描边，中段最实、上下两端渐隐（顶端不封口）。
+    v0.6.1：用户反馈「前臂和身体的衔接太明显」——把两条渐变的过渡段整体上移、
+    描边在中段才开始实，肩线那道弧不再越过胸口。"""
     out = [f'      <linearGradient id="{p}-armBodyStroke" gradientUnits="userSpaceOnUse" '
-           f'x1="0" y1="398" x2="0" y2="458">',
+           f'x1="0" y1="368" x2="0" y2="472">',
            f'        <stop offset="0" stop-color="{arm}" stop-opacity="0"/>',
+           f'        <stop offset=".45" stop-color="{arm}" stop-opacity=".35"/>',
            f'        <stop offset="1" stop-color="{arm}" stop-opacity="1"/>',
            '      </linearGradient>',
            f'      <linearGradient id="{p}-armEdgeStroke" gradientUnits="userSpaceOnUse" '
            f'x1="0" y1="398" x2="0" y2="584">',
            f'        <stop offset="0" stop-color="{edge}" stop-opacity="0"/>',
-           f'        <stop offset=".16" stop-color="{edge}" stop-opacity=".9"/>',
+           f'        <stop offset=".34" stop-color="{edge}" stop-opacity="0"/>',
+           f'        <stop offset=".52" stop-color="{edge}" stop-opacity=".9"/>',
            f'        <stop offset=".86" stop-color="{edge}" stop-opacity=".9"/>',
            f'        <stop offset="1" stop-color="{edge}" stop-opacity="0"/>',
            '      </linearGradient>']
@@ -392,15 +396,18 @@ def ears_semi(p, pal, top=52, width=62, spread=118, root_y=166):
     return out
 
 
-def eyes(p, pal, cy=202, cx=288, rx=19, ry=16, pupil_rx=9, pupil_ry=12, glint=True, brow=None):
+def eyes(p, pal, cy=202, cx=288, rx=19, ry=16, pupil_rx=9, pupil_ry=12, glint=True, brow=None,
+         pupil_dx=0.0, pupil_dy=0.0):
     out = []
     for side, x in (('L', cx), ('R', 680-cx)):
+        sgn = -1 if side == 'L' else 1
+        px, py = x + sgn*pupil_dx, cy + pupil_dy
         out.append(f'          <g id="{p}-eye{side}">')
         out.append(f'            <ellipse cx="{x}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{pal["eye"]}"/>')
-        out.append(f'            <g id="{p}-pupil{side}"><ellipse cx="{x}" cy="{cy}" rx="{pupil_rx}" '
-                   f'ry="{pupil_ry}" fill="#161411"/></g>')
+        out.append(f'            <g id="{p}-pupil{side}"><ellipse cx="{px:.0f}" cy="{py:.0f}" '
+                   f'rx="{pupil_rx}" ry="{pupil_ry}" fill="#161411"/></g>')
         if glint:
-            out.append(f'            <g id="{p}-glint{side}"><circle cx="{x-6}" cy="{cy-6}" r="4" '
+            out.append(f'            <g id="{p}-glint{side}"><circle cx="{px-6:.0f}" cy="{py-6:.0f}" r="4" '
                        'fill="#ffffff" opacity=".9"/></g>')
         out.append('          </g>')
     if brow:
@@ -460,13 +467,16 @@ def chest(p, pal, d=None):
     return [f'          <path d="{d}" fill="{pal["belly"]}" opacity=".96"/>']
 
 
-def back_paws(p, pal):
-    """v0.3.6：后爪——像黑猫那样在身体两侧露出一对小椭圆，先于身体绘制。"""
+def back_paws(p, pal, dx=0):
+    """v0.3.6：后爪——像黑猫那样在身体两侧露出一对小椭圆，先于身体绘制。
+    v0.6.1b：dx 把后爪往中间收（体型收窄的小只狗，后爪不能再探出身体轮廓）。"""
     col = pal.get('hind', pal['edge'])
     return [
         f'          <g id="{p}-hindPaws" fill="{col}">',
-        f'            <ellipse cx="226" cy="514" rx="38" ry="24" transform="rotate(-58 226 514)"/>',
-        f'            <ellipse cx="454" cy="514" rx="38" ry="24" transform="rotate(58 454 514)"/>',
+        f'            <ellipse cx="{226+dx}" cy="514" rx="38" ry="24" '
+        f'transform="rotate(-58 {226+dx} 514)"/>',
+        f'            <ellipse cx="{454-dx}" cy="514" rx="38" ry="24" '
+        f'transform="rotate(58 {454-dx} 514)"/>',
         '          </g>',
     ]
 
@@ -577,7 +587,7 @@ def base_stage(cfg):
 
     out.append(f'        <g id="{p}-bodyg">')
     out.extend(cfg.get('fluff', lambda p, pal: [])(p, pal))
-    out.extend(back_paws(p, pal))
+    out.extend(back_paws(p, pal, cfg.get('hind_dx', 0)))
     out.append(f'          <path id="{p}-body" fill="{pal["base"]}" d="{bpath}"/>')
     if cfg.get('shade'):
         out.append(cfg['shade'](p, pal))
@@ -613,7 +623,8 @@ def base_stage(cfg):
     out.extend(eyes(p, pal, cfg.get('ey', 200), cfg.get('ex', 288),
                     cfg.get('erx', 19), cfg.get('ery', 16),
                     cfg.get('prx', 9), cfg.get('pry', 12),
-                    brow=cfg.get('brow', False)))
+                    brow=cfg.get('brow', False),
+                    pupil_dx=cfg.get('pupil_dx', 0.0), pupil_dy=cfg.get('pupil_dy', 0.0)))
     if cfg.get('whiskers', True):
         out.extend(whiskers(p, pal, cfg.get('wy', 250)))
     out.append('        </g>')
@@ -750,8 +761,8 @@ def husky():
                 f'            <path fill="{c["base2"]}" d="M 192 206 C 206 142 258 96 340 96 '
                 f'C 422 96 474 142 488 206 C 452 176 400 164 340 164 '
                 f'C 280 164 228 176 192 206 Z"/>',
-                f'            <path fill="{c["belly"]}" d="M 322 96 C 330 92 350 92 358 96 '
-                f'C 354 130 350 156 340 172 C 330 156 326 130 322 96 Z"/>',
+                f'            <path fill="{c["belly"]}" d="M 331 96 C 335 92 345 92 349 96 '
+                f'C 347 130 344 154 340 168 C 336 154 333 130 331 96 Z"/>',
                 '          </g>']
     def body_marks(p, c):
         return [f'          <g clip-path="url(#{p}-bodyClip)" fill="{c["base2"]}" opacity=".85">',
@@ -766,8 +777,9 @@ def husky():
                 '          </g>']
     return dict(id='husky', note='哈士奇：灰白双色、冰蓝眼、灰帽白条面具、尖立耳',
                 pal=pal, hy=194, rx=102, ry=94, jaw=.70,
-                ey=196, ex=292, erx=17, ery=16, prx=9, pry=10,
+                ey=196, ex=292, erx=20, ery=18, prx=8, pry=9,
                 head_d=head_path_dog(340, 194, 102, 94, jaw=.70, cheek=1.02),
+                pupil_dx=4, pupil_dy=3,
                 muzzle_fn=lambda p, c: muzzle_dog(p, c, cy=256, rx=48, ry=36, nose_w=26,
                                                  tongue=False, smile=False),
                 whiskers=False,
@@ -868,7 +880,7 @@ def border_collie():
                                                  tongue=True, smile=True),
                 whiskers=False,
                 tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
-                ears=lambda p, c: ears_triangle(p, c, h=88, w=76, spread=142, root_y=128, tilt=20),
+                ears=lambda p, c: ears_semi(p, c, top=52, width=62, spread=132, root_y=166),
                 face_marks=face, body_marks=body_marks,
                 body=reshape_path(DOG_BODY_D, 340, 500, .98, 1.04), leg_w=38)
 
@@ -877,7 +889,7 @@ def australian():
     pal = dict(base='#9fa3a1', base2='#5d6467', belly='#f7f3ea', arm='#a3a6a4',
                edge='#cfcdc7', paw='#f7f3ea', toe='#4a4038', eye='#b9832f',
                inner='#c99a88', muzzle='#f7f3ea', nose='#2e2b27', whisker='#dcd6c8',
-               copper='#c07038', ear='#a35c2b')
+               copper='#c07038', ear='#596065')
     def tail(p, c):
         return [f'          <path id="{p}-tail" d="M 450 492 C 520 506 570 470 566 414 '
                 f'C 562 380 536 362 514 374" fill="none" stroke="{c["base"]}" '
@@ -1024,7 +1036,7 @@ def poodle():
         rnd = random.Random(3371)
         out = [f'          <g fill="{c["base"]}" opacity=".6">']
         for _ in range(30):
-            x = rnd.uniform(210, 470); y = rnd.uniform(300, 540)
+            x = rnd.uniform(244, 436); y = rnd.uniform(322, 522)
             out.append(f'            <circle cx="{x:.0f}" cy="{y:.0f}" r="{rnd.uniform(10,19):.0f}"/>')
         out.append('          </g>')
         return out
@@ -1035,21 +1047,22 @@ def poodle():
                 '            <circle cx="296" cy="112" r="32"/>',
                 '            <circle cx="384" cy="112" r="32"/>',
                 '          </g>']
-    return dict(id='poodle', note='泰迪/贵宾：头顶髻＋厚垂耳＋短圆吻，杏色卷毛',
-                pal=pal, hy=200, rx=102, ry=92, jaw=.70,
-                ey=206, ex=290, erx=17, ery=16, prx=9, pry=11,
-                head_d=head_path_dog(340, 200, 102, 92, jaw=.70, cheek=1.02),
-                muzzle_fn=lambda p, c: muzzle_dog(p, c, cy=266, rx=42, ry=34, nose_w=24,
+    return dict(id='poodle', note='泰迪/贵宾：头顶髻＋厚垂耳＋短圆吻，杏色卷毛（体型偏小）',
+                pal=pal, hy=200, rx=97, ry=87, jaw=.70,
+                ey=205, ex=290, erx=16, ery=15, prx=8, pry=10,
+                head_d=head_path_dog(340, 200, 97, 87, jaw=.70, cheek=1.02),
+                muzzle_fn=lambda p, c: muzzle_dog(p, c, cy=261, rx=40, ry=32, nose_w=23,
                                                  tongue=True, smile=True),
                 whiskers=False,
-                tail=tail, ears=lambda p, c: ears_flop(p, c, top=146, width=80, spread=144, root_y=196, out_y=278),
+                tail=tail, ears=lambda p, c: ears_flop(p, c, top=142, width=84, spread=186, root_y=192, out_y=272),
                 ears_after=True, fluff=fluff, face_marks=face,
-                body=reshape_path(DOG_BODY_D, 340, 500, 1.02, .98), leg_w=46, paw_rx=30, paw_ry=20)
+                body=reshape_path(DOG_BODY_D, 340, 500, .95, .90), leg_w=43, paw_rx=27, paw_ry=18, hind_dx=16)
 
 
 def bichon():
     pal = dict(base='#fcfbf8', base2='#ece9e2', belly='#ffffff', arm='#fbfaf7',
                edge='#e2ddd3', paw='#ffffff', toe='#8d8376', eye='#2b2622',
+               hind='#f4f1ea',
                inner='#e6d2cc', muzzle='#ffffff', nose='#2b2521', whisker='#ddd6c9')
     def tail(p, c):
         return [f'          <path d="M 450 486 C 516 496 560 462 556 414" fill="none" '
@@ -1061,27 +1074,35 @@ def bichon():
         rnd = random.Random(5512)
         out = [f'          <g fill="{c["base"]}" opacity=".7">']
         for _ in range(38):
-            x = rnd.uniform(208, 472); y = rnd.uniform(300, 544)
+            x = rnd.uniform(236, 444); y = rnd.uniform(318, 530)
             out.append(f'            <circle cx="{x:.0f}" cy="{y:.0f}" r="{rnd.uniform(11,20):.0f}"/>')
         out.append('          </g>')
         return out
     def face(p, c):
         # 照片：整颗头就是一团白棉球，耳融进头轮廓里，只看得出两团更圆的耳位。
-        return [f'          <g fill="{c["base"]}">',
-                '            <circle cx="340" cy="188" r="104"/>',
-                '            <circle cx="258" cy="164" r="50"/>',
-                '            <circle cx="422" cy="164" r="50"/>',
+        # v0.6.1b：用户要「棉球头更大更蓬松」——外圈加 12 团起伏当毛边，再压一颗大圆。
+        import math
+        out = [f'          <g fill="{c["base"]}">']
+        for i in range(12):
+            a = math.pi*2*i/12
+            rr = 27 if i % 2 == 0 else 21
+            out.append(f'            <circle cx="{340+math.cos(a)*96:.0f}" '
+                       f'cy="{190+math.sin(a)*90:.0f}" r="{rr}"/>')
+        out += ['            <circle cx="340" cy="190" r="108"/>',
+                '            <circle cx="252" cy="158" r="52"/>',
+                '            <circle cx="428" cy="158" r="52"/>',
                 '          </g>']
-    return dict(id='bichon', note='比熊犬：整颗头一团白棉球、短吻、吐舌',
-                pal=pal, hy=198, rx=104, ry=94, jaw=.72,
+        return out
+    return dict(id='bichon', note='比熊犬：整颗头一大团白棉球、短吻、吐舌（体型偏小）',
+                pal=pal, hy=196, rx=110, ry=100, jaw=.72,
                 ey=206, ex=290, erx=17, ery=16, prx=9, pry=11,
-                head_d=head_path_dog(340, 198, 104, 94, jaw=.72, cheek=1.02),
-                muzzle_fn=lambda p, c: muzzle_dog(p, c, cy=264, rx=42, ry=34, nose_w=24,
+                head_d=head_path_dog(340, 196, 110, 100, jaw=.72, cheek=1.02),
+                muzzle_fn=lambda p, c: muzzle_dog(p, c, cy=262, rx=44, ry=34, nose_w=24,
                                                  tongue=True, smile=True),
                 whiskers=False,
-                tail=tail, ears=lambda p, c: ears_round(p, c, top=136, width=72, spread=148, root_y=186, inner=False),
+                tail=tail, ears=lambda p, c: ears_round(p, c, top=132, width=72, spread=152, root_y=186, inner=False),
                 ears_last=True, fluff=fluff, face_marks=face,
-                body=reshape_path(DOG_BODY_D, 340, 500, 1.08, 1.0), leg_w=48, paw_rx=30, paw_ry=20)
+                body=reshape_path(DOG_BODY_D, 340, 500, 1.06, .90), leg_w=45, paw_rx=28, paw_ry=19, hind_dx=10)
 
 
 BREEDS = [shiba, husky, golden, samoyed, border_collie, australian,
