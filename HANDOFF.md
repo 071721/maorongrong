@@ -20,6 +20,9 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 2. 当前状态（每次改动请更新这一节）
 
+- **2026-12-04 v0.6.3 十只狗甩毛接身体摆动（独立摆动组，只改行为，未发版）**：v0.6.2 只叠了 headRot/earL/earR/tailRot，身体没动。本轮把 bodyRot/bodyDx 接进 rig 自己的倾角体系——`rigTheta()` 变成 `lean*0.04 - sleepAmt*1.6 + shakeBodyRot`，rig 平移 x 变成 `lean + shakeBodyDx`，`rigPoint()` 与 `toRigPoint()` 同步（反变换先减 `lean + shakeBodyDx` 再反旋），所以身体摆起来爪子仍钉在键帽上。采样顺序前移到 `updatePawTargets()` 之前，用本帧的身体角；不这么改 10Hz 下爪子会慢一帧。
+  另修一处连带问题：`pawNow` 原本按「屏幕坐标」做 k≈0.11/帧（约 145ms 时间常数）的慢插值，身体摆动时 rig 局部位置其实没变、只是屏幕位置在变，慢插值会把前腿拉成橡皮筋——甩毛期间（`bodySway` 判定）直接取目标、刚性跟随，不摆时恢复插值。
+  十只狗按体量/体态给 `bodyDeg/bodyDx`：柴犬 5.8°/8px（屁股扭得最欢）、德牧 5.6/8、田园 5.6/8、金毛 5.4/8、边牧 5.2/7、哈士奇 5.0/7、澳牧 5.0/7、比熊 4.8/7、贵宾 4.6/6、萨摩耶 4.4/6（毛大量沉）。验收：`v036_check.js` **54/54**、28 套 **579 全绿**、十只逐帧 active→idle 正常归位、全部帧透明边缘零裁切（`getbbox` 都不触边）、柴犬/贵宾四态（idle/typing/happy/sleep）打字落键正常。交付图 `十只狗-v123-甩毛全身摆-a.png`/`-b.png`。**逐条见 `docs/修复清单-改动说明.md` §三十一**。
 - **2026-12-04 v0.6.2 十只狗甩毛接耳尾动画（只改行为，未发版）**：甩毛状态机
   `src/renderer/adapters/dog-common.js` 一直存在（`update()` 输出 bodyRot/bodyDx/headRot/headDx/
   earL/earR/tailRot/tongueOut 增量，自带随机调度、打字/摸头/睡眠打断 + 300ms 平滑归零、`sin(πp)^1.5`

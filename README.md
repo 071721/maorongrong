@@ -176,7 +176,7 @@ src/renderer/adapters/
   cat/cat-adapter.js        官方猫咪（全部原有动画逻辑）
   corgi/corgi-adapter.js    狗狗 / 柯基：宽胸短腿的犬形骨架，打字时腿只做小幅摆动
   feline/feline-adapter.js  通用宠物工厂：四只新猫 + 十只新狗共用一套骨骼与交互；
-                            十只狗的甩毛接同一状态机、耳尾参数逐犬种单独给（猫不参与）
+                            十只狗的甩毛接同一状态机（身体摆动 + 耳尾，参数逐犬种给，猫不参与）
   declarative/              第三方声明式宠物：svg-sanitizer / svg-scene /
                             animation-engine / behavior-engine / declarative-svg-adapter
 src/renderer/services/
