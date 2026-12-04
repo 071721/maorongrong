@@ -20,6 +20,27 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 2. 当前状态（每次改动请更新这一节）
 
+- **2026-12-04 v0.6.2 十只狗甩毛接耳尾动画（只改行为，未发版）**：甩毛状态机
+  `src/renderer/adapters/dog-common.js` 一直存在（`update()` 输出 bodyRot/bodyDx/headRot/headDx/
+  earL/earR/tailRot/tongueOut 增量，自带随机调度、打字/摸头/睡眠打断 + 300ms 平滑归零、`sin(πp)^1.5`
+  包络保证两端精确归零），但**此前只有柯基 adapter 接入**，十只狗共用的
+  `src/renderer/adapters/feline/feline-adapter.js` 里 `pose.shake()` 还只是「抖耳 18° + 随机歪头 12°」。
+  本轮把 `MRRDogCommon` 接进 feline：新增 `ZERO_SHAKE` 常量、`const dogBehavior = def.shake ?
+  MRRDogCommon.create(...) : null`（`onTrigger` 复用 `earTwitch = 10`，`destroy` 挂进 `this._cleanup`），
+  每帧在 `updatePawTargets()` 之后采样 `shake`，只把 **headRot / earL / earR / tailRot** 四项增量叠到
+  原有表达式上（左耳 `+shake.earL`、右耳 `-shake.earR`，与柯基同号，两耳同向甩），尾巴
+  `rotate(wag + shake.tailRot)`；`pose.shake()` 改为先 `wakeUp()` 再 `dogBehavior.trigger(now)`，
+  并新增 `shakeState()` 供抓帧脚本读状态。**`bodyRot`/`bodyDx` 显式置 0 不叠加**——feline 的 `{p}-rig`
+  同时承担 lean 与睡觉倾角，爪子落点由 `rigPoint()`/`toRigPoint()` 按 `rigTheta()` 反算，叠身体摆动
+  会让爪子和键帽错位；因此每只狗参数里把 `bodyDeg:0, bodyDx:0` 写明，不留悬空默认值。
+  十只狗按耳形与尾形给差异参数（`earDeg/earLag` 走耳形软硬，`tailDeg` 走尾巴形态）：立耳幅度大回弹快
+  （柴 10.0、哈 11.5、萨 8.5、德 13.0、田 10.5），垂耳滞后最长幅度收小（金 6.5/1.45、澳 8.0/1.30、
+  贵 7.5/1.55），半折边牧居中 8.5/1.15，比熊圆耳团藏毛里 5.0/1.20 只作姿态；尾巴按形态收放
+  （球尾柴 4.0 / 贵 4.5 / 比 3.5 防穿模，长羽尾金毛 11.0，长尾边牧 9.0，短尾澳牧 5.0）。猫（无 `def.shake`）
+  走 `ZERO_SHAKE`，行为零变化。新增 `tools/shake_strip.js <adapter>` 抓甩毛连续帧（`_甩毛帧/<id>-shake-
+  {base,00..09,after}.png`，760×1140 为 2× DPR，裁切坐标要乘 2），十只全部 active→idle 正常、after
+  归位无残留；交付对比图 `十只狗-v122-甩毛耳尾-a.png`/`-b.png`。验收：`node --check` OK、
+  `v036_check.js` **54/54**、28 套 **579 项全绿**。**逐条见 `docs/修复清单-改动说明.md` §三十**。
 - **2026-12-04 v0.6.1 发版（十只狗重画 + 声明式宠物包，已发布）**：发版前按用户要求做动作绑定核验，
   核验中修掉一个真问题——比熊 happy 态球尾被身体吞掉（`{p}-tailg` 在 `bodyg` 之前，happy 抬头时身体
   盖住球），球心 (500,452) → (514,450)。核验结论：`tailRot` 只有柯基 adapter 消费，十只狗尾巴不参与

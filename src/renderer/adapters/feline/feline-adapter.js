@@ -104,6 +104,8 @@
     // ---- 十只狗：共用骨架，骨骼参数随外形微调 ----
     shiba: {
       id: 'shiba', container: 'pet-shiba', p: 'shiba',
+      // v0.6.2 甩毛品种参数：耳形软硬走 earDeg/earLag，尾巴形态走 tailDeg；身体摆动本轮显式不叠（rig 承担爪子反算）
+      shake: { durMs: 950, hz: 10.8, headDeg: 2.2, headLag: 0.62, earDeg: 10.0, earLag: 0.85, tailDeg: 4.0, bodyDeg: 0, bodyDx: 0 },
       eye: { L: { cx: 290, cy: 198 }, R: { cx: 390, cy: 198 } },
       headC: { x: 340, y: 196 },
       ears: { L: { x: 282, y: 164 }, R: { x: 398, y: 164 } },
@@ -114,6 +116,8 @@
     },
     husky: {
       id: 'husky', container: 'pet-husky', p: 'husky',
+      // v0.6.2 甩毛品种参数：耳形软硬走 earDeg/earLag，尾巴形态走 tailDeg；身体摆动本轮显式不叠（rig 承担爪子反算）
+      shake: { durMs: 1050, hz: 10.4, headDeg: 2.0, headLag: 0.66, earDeg: 11.5, earLag: 0.90, tailDeg: 8.5, bodyDeg: 0, bodyDx: 0 },
       eye: { L: { cx: 290, cy: 198 }, R: { cx: 390, cy: 198 } },
       headC: { x: 340, y: 194 },
       ears: { L: { x: 280, y: 162 }, R: { x: 400, y: 162 } },
@@ -124,6 +128,8 @@
     },
     golden: {
       id: 'golden', container: 'pet-golden', p: 'golden',
+      // v0.6.2 甩毛品种参数：耳形软硬走 earDeg/earLag，尾巴形态走 tailDeg；身体摆动本轮显式不叠（rig 承担爪子反算）
+      shake: { durMs: 1080, hz: 9.8, headDeg: 2.6, headLag: 0.56, earDeg: 6.5, earLag: 1.45, tailDeg: 11.0, bodyDeg: 0, bodyDx: 0 },
       eye: { L: { cx: 288, cy: 200 }, R: { cx: 392, cy: 200 } },
       headC: { x: 340, y: 196 },
       ears: { L: { x: 284, y: 160 }, R: { x: 396, y: 160 } },
@@ -134,6 +140,8 @@
     },
     samoyed: {
       id: 'samoyed', container: 'pet-samoyed', p: 'samoyed',
+      // v0.6.2 甩毛品种参数：耳形软硬走 earDeg/earLag，尾巴形态走 tailDeg；身体摆动本轮显式不叠（rig 承担爪子反算）
+      shake: { durMs: 920, hz: 11.4, headDeg: 1.8, headLag: 0.70, earDeg: 8.5, earLag: 0.75, tailDeg: 6.0, bodyDeg: 0, bodyDx: 0 },
       eye: { L: { cx: 288, cy: 200 }, R: { cx: 392, cy: 200 } },
       headC: { x: 340, y: 196 },
       ears: { L: { x: 277, y: 146 }, R: { x: 403, y: 146 } },
@@ -144,6 +152,8 @@
     },
     bordercollie: {
       id: 'bordercollie', container: 'pet-bordercollie', p: 'bordercollie',
+      // v0.6.2 甩毛品种参数：耳形软硬走 earDeg/earLag，尾巴形态走 tailDeg；身体摆动本轮显式不叠（rig 承担爪子反算）
+      shake: { durMs: 1000, hz: 10.6, headDeg: 2.2, headLag: 0.60, earDeg: 8.5, earLag: 1.15, tailDeg: 9.0, bodyDeg: 0, bodyDx: 0 },
       eye: { L: { cx: 290, cy: 198 }, R: { cx: 390, cy: 198 } },
       headC: { x: 340, y: 194 },
       ears: { L: { x: 280, y: 160 }, R: { x: 400, y: 160 } },
@@ -154,6 +164,8 @@
     },
     australian: {
       id: 'australian', container: 'pet-australian', p: 'australian',
+      // v0.6.2 甩毛品种参数：耳形软硬走 earDeg/earLag，尾巴形态走 tailDeg；身体摆动本轮显式不叠（rig 承担爪子反算）
+      shake: { durMs: 1000, hz: 10.4, headDeg: 2.4, headLag: 0.58, earDeg: 8.0, earLag: 1.30, tailDeg: 5.0, bodyDeg: 0, bodyDx: 0 },
       eye: { L: { cx: 288, cy: 200 }, R: { cx: 392, cy: 200 } },
       headC: { x: 340, y: 196 },
       ears: { L: { x: 281, y: 158 }, R: { x: 399, y: 158 } },
@@ -164,6 +176,8 @@
     },
     germanshepherd: {
       id: 'germanshepherd', container: 'pet-germanshepherd', p: 'germanshepherd',
+      // v0.6.2 甩毛品种参数：耳形软硬走 earDeg/earLag，尾巴形态走 tailDeg；身体摆动本轮显式不叠（rig 承担爪子反算）
+      shake: { durMs: 1060, hz: 10.2, headDeg: 2.0, headLag: 0.62, earDeg: 13.0, earLag: 0.80, tailDeg: 8.0, bodyDeg: 0, bodyDx: 0 },
       eye: { L: { cx: 292, cy: 196 }, R: { cx: 388, cy: 196 } },
       headC: { x: 340, y: 190 },
       ears: { L: { x: 278, y: 154 }, R: { x: 402, y: 154 } },
@@ -174,6 +188,8 @@
     },
     rural: {
       id: 'rural', container: 'pet-rural', p: 'rural',
+      // v0.6.2 甩毛品种参数：耳形软硬走 earDeg/earLag，尾巴形态走 tailDeg；身体摆动本轮显式不叠（rig 承担爪子反算）
+      shake: { durMs: 980, hz: 10.6, headDeg: 2.4, headLag: 0.60, earDeg: 10.5, earLag: 0.85, tailDeg: 7.0, bodyDeg: 0, bodyDx: 0 },
       eye: { L: { cx: 290, cy: 200 }, R: { cx: 390, cy: 200 } },
       headC: { x: 340, y: 196 },
       ears: { L: { x: 279, y: 160 }, R: { x: 401, y: 160 } },
@@ -184,6 +200,8 @@
     },
     poodle: {
       id: 'poodle', container: 'pet-poodle', p: 'poodle',
+      // v0.6.2 甩毛品种参数：耳形软硬走 earDeg/earLag，尾巴形态走 tailDeg；身体摆动本轮显式不叠（rig 承担爪子反算）
+      shake: { durMs: 940, hz: 11.0, headDeg: 2.6, headLag: 0.55, earDeg: 7.5, earLag: 1.55, tailDeg: 4.5, bodyDeg: 0, bodyDx: 0 },
       eye: { L: { cx: 290, cy: 204 }, R: { cx: 390, cy: 204 } },
       headC: { x: 340, y: 198 },
       ears: { L: { x: 278, y: 162 }, R: { x: 402, y: 162 } },
@@ -194,6 +212,8 @@
     },
     bichon: {
       id: 'bichon', container: 'pet-bichon', p: 'bichon',
+      // v0.6.2 甩毛品种参数：耳形软硬走 earDeg/earLag，尾巴形态走 tailDeg；身体摆动本轮显式不叠（rig 承担爪子反算）
+      shake: { durMs: 900, hz: 11.2, headDeg: 1.6, headLag: 0.66, earDeg: 5.0, earLag: 1.20, tailDeg: 3.5, bodyDeg: 0, bodyDx: 0 },
       eye: { L: { cx: 288, cy: 202 }, R: { cx: 392, cy: 202 } },
       headC: { x: 340, y: 196 },
       ears: { L: { x: 277, y: 162 }, R: { x: 403, y: 162 } },
@@ -205,6 +225,8 @@
   };
 
   const RIG_PIVOT = { x: 340, y: 520 };
+  // 没有甩毛（猫）时的零增量，避免每帧分支取空值
+  const ZERO_SHAKE = { headRot: 0, earL: 0, earR: 0, tailRot: 0 };
 
   function makeFelineAdapter(def) {
     const P = def.p;
@@ -311,6 +333,14 @@
         let petAmt = 0, petSide = 0;
         let headHoverSince = 0, headSeenAt = 0, headV = null;
         let earTwitch = 0, tailWag = 0, tailPhase = 0, headTiltTarget = 0, headTilt = 0;
+        // v0.6.2 甩毛（shake）：状态机/波形/时序全共用 dog-common.js，
+        // 十只狗只按自己的 def.shake 注入幅度与滞后（猫没有 def.shake，不启用）。
+        // 消费 headRot / earL / earR / tailRot 四项增量；bodyRot/bodyDx 置 0 不叠加——
+        // rig 承担 lean 与睡觉倾角，爪子落点按 rigTheta 反算，叠身体摆动会把爪子和键帽错开。
+        const dogBehavior = def.shake
+          ? window.MRRDogCommon.create({ shake: def.shake, onTrigger: () => { earTwitch = 10; } })
+          : null;
+        if (dogBehavior) this._cleanup.push(() => dogBehavior.destroy());
         // v0.5 C 级：confirm —— 抬头盯你 2.6 秒（外部控制面 / 测试用）
         let confirmUntil = 0, confirmAmt = 0;
         let headYaw = 0, headYawTarget = 0;
@@ -530,6 +560,14 @@
 
           updatePawTargets();
 
+          // 甩毛增量（共通状态机；打字/摸头/睡觉会让位打断，收尾走 300ms 归零）
+          const shake = dogBehavior
+            ? dogBehavior.update(dt, now, {
+                sleeping, happy, petAmt,
+                typing: held.L.size > 0 || held.R.size > 0
+              })
+            : ZERO_SHAKE;
+
           // 整只猫的倾角
           const px = RIG_PIVOT.x, py = RIG_PIVOT.y;
           const rig = $('rig');
@@ -552,7 +590,7 @@
           const dxz = petAmt * (petSide * 4) + headYaw * 10
             + (def.groom ? groomAmt * (groomSide === 'L' ? -4 : 4) : 0);
           const rot = (headTilt + headYaw * 10 - sleepAmt * 12 + groomTilt - lick * 3
-            - confirmAmt * 4.5).toFixed(2);
+            - confirmAmt * 4.5 + shake.headRot).toFixed(2);
           const cx = def.headC.x, cy = def.headC.y;
           const headEl = $('head');
           if (headEl) {
@@ -577,13 +615,13 @@
           if (eL) {
             eL.setAttribute('transform',
               `translate(${def.ears.L.x} ${def.ears.L.y}) `
-              + `rotate(${(-earTwitch - headYaw * 4 - perk + sleepAmt * 10).toFixed(2)}) `
+              + `rotate(${(-earTwitch - headYaw * 4 - perk + sleepAmt * 10 + shake.earL).toFixed(2)}) `
               + `scale(1 ${sL}) translate(${-def.ears.L.x} ${-def.ears.L.y})`);
           }
           if (eR) {
             eR.setAttribute('transform',
               `translate(${def.ears.R.x} ${def.ears.R.y}) `
-              + `rotate(${(earTwitch - headYaw * 4 + perk - sleepAmt * 10).toFixed(2)}) `
+              + `rotate(${(earTwitch - headYaw * 4 + perk - sleepAmt * 10 - shake.earR).toFixed(2)}) `
               + `scale(1 ${sR}) translate(${-def.ears.R.x} ${-def.ears.R.y})`);
           }
 
@@ -639,7 +677,7 @@
           const tailEl = $('tailg');
           if (tailEl) {
             tailEl.setAttribute('transform',
-              `rotate(${wag.toFixed(2)} ${TAIL.pivot.x} ${TAIL.pivot.y})`);
+              `rotate(${(wag + shake.tailRot).toFixed(2)} ${TAIL.pivot.x} ${TAIL.pivot.y})`);
           }
 
           // 舌头：舔毛时搭在抬起的爪背上（黑猫同款）；睡觉强制收回
@@ -869,13 +907,12 @@
           sleep: goSleep, wake: wakeUp,
           happy: (on) => { hoverPet = !!on; syncPet(); },
           groom: () => { nextGroomAt = 0; lastActivity = performance.now() - 20000; startGroom(); },   // 强制舔一次（验证用）
-          // 狗的通用性格演示：抖耳 + 歪头甩一下（猫卡片不会显示这个按钮）
+          // 甩毛触发（猫卡片不会显示这个按钮；猫无 dogBehavior，静默忽略）
           shake: () => {
             if (body.classList.contains('sleeping')) wakeUp();
-            earTwitch = 18;
-            headTiltTarget = (Math.random() > 0.5 ? 1 : -1) * 12;
-            later(() => { headTiltTarget = 0; }, 900);
+            if (dogBehavior) dogBehavior.trigger(performance.now());
           },
+          shakeState: () => (dogBehavior ? dogBehavior.state : 'off'),
           groomState: () => ({ amt: groomAmt, side: groomSide, until: groomUntil }),
           // v0.5 C 级：confirm 抬头盯人（外部控制面 / 测试用）
           confirm: () => { confirmUntil = performance.now() + 2600; earTwitch = 8; },
