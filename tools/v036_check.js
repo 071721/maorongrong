@@ -151,8 +151,8 @@ app.whenReady().then(async () => {
     && /EAR_OUT = 0\.55/.test(fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8'))
     && /EAR_HK = 1\.33/.test(fs.readFileSync(path.join(ROOT, 'tools/gen_dogs.py'), 'utf8')));
 
-  check('C10: 前臂描边改细（shiba edge stroke-width 47 = 40+7，不再是 55 光晕）',
-    /id="shiba-armL-edge"[^>]*stroke-width="47"/.test(shibaFrag));
+  check('C10: 前臂描边改细（shiba edge stroke-width 39 = 32+7，细腿后不再是 55 光晕）',
+    /id="shiba-armL-edge"[^>]*stroke-width="39"/.test(shibaFrag));
 
   check('C11: 柯基手臂有深褐描边 + 身体收窄 + 头下移 55',
     /id="cg-armL-body"[^>]*stroke="url\(#cg-armOutline\)"/.test(grab('corgi'))

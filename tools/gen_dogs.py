@@ -599,8 +599,8 @@ def base_stage(cfg):
 
     out.extend(arms_block(p, pal, cfg.get('sh', {'L': (274, 414), 'R': (406, 414)}),
                           cfg.get('rest', {'L': (284, 552), 'R': (396, 552)}),
-                          cfg.get('leg_w', 38), cfg.get('pad', 4.5),
-                          cfg.get('paw_rx', 27), cfg.get('paw_ry', 18),
+                          cfg.get('leg_w', 30), cfg.get('pad', 4.5),
+                          cfg.get('paw_rx', 24), cfg.get('paw_ry', 16),
                           toe_marks=cfg.get('toe_marks'), edge_op='0'))
 
     # 整个头按参考图放大：组内坐标不动，视觉上以 (340, hy) 为中心放大 HEAD_K 倍
@@ -738,7 +738,7 @@ def shiba():
                 tail=lambda p, c: curl_tail(p, c['base'], c.get('belly'), w=34),
                 ears=lambda p, c: ears_triangle(p, c, h=118, w=84, spread=146, root_y=172, tilt=16),
                 face_marks=face, body=reshape_path(DOG_BODY_D, 340, 500, .96, .96),
-                leg_w=40, paw_rx=27, paw_ry=18)
+                leg_w=32, paw_rx=24, paw_ry=16)
 
 
 def husky():
@@ -786,7 +786,7 @@ def husky():
                 tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
                 ears=lambda p, c: ears_triangle(p, c, h=76, w=88, spread=152, root_y=128, tilt=14),
                 face_marks=face, shade=shade, body_marks=body_marks,
-                body=reshape_path(DOG_BODY_D, 340, 500, 1.04, 1.0), leg_w=40)
+                body=reshape_path(DOG_BODY_D, 340, 500, 1.04, 1.0), leg_w=32)
 
 
 def golden():
@@ -810,7 +810,7 @@ def golden():
                                                  tongue=True, smile=True),
                 whiskers=False,
                 tail=lambda p, c: plume_tail(p, c['base'], c['belly']),
-                ears=ears_flop_golden, ears_after=True, fluff=fluff, body=reshape_path(DOG_BODY_D, 340, 500, 1.06, 1.0), leg_w=42)
+                ears=ears_flop_golden, ears_after=True, fluff=fluff, body=reshape_path(DOG_BODY_D, 340, 500, 1.06, 1.0), leg_w=34)
 
 
 def samoyed():
@@ -846,7 +846,7 @@ def samoyed():
                 tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
                 ears=lambda p, c: ears_triangle(p, c, h=70, w=82, spread=152, root_y=130, tilt=10),
                 ears_last=True, fluff=fluff, face_marks=head_fluff, whiskers=False,
-                body=reshape_path(DOG_BODY_D, 340, 500, 1.1, 1.02), leg_w=44)
+                body=reshape_path(DOG_BODY_D, 340, 500, 1.1, 1.02), leg_w=35)
 
 
 def border_collie():
@@ -882,7 +882,7 @@ def border_collie():
                 tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
                 ears=lambda p, c: ears_semi(p, c, top=52, width=62, spread=132, root_y=166),
                 face_marks=face, body_marks=body_marks,
-                body=reshape_path(DOG_BODY_D, 340, 500, .98, 1.04), leg_w=38)
+                body=reshape_path(DOG_BODY_D, 340, 500, .98, 1.04), leg_w=30)
 
 
 def australian():
@@ -944,7 +944,7 @@ def australian():
                 tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
                 ears=lambda p, c: ears_flop(p, c, top=100, width=78, spread=138, root_y=178, out_y=262),
                 ears_after=True, fluff=fluff, face_marks=face, body_marks=body_marks,
-                body=reshape_path(DOG_BODY_D, 340, 500, 1.04, 1.02), leg_w=42)
+                body=reshape_path(DOG_BODY_D, 340, 500, 1.04, 1.02), leg_w=34)
 
 
 def german():
@@ -994,7 +994,7 @@ def german():
                 ears=lambda p, c: ears_triangle(p, c, h=100, w=70, spread=140, root_y=126, tilt=6),
                 brow=dict(fill='#e6c08a', dx=4, dy=-2, rx=13, ry=7, op='.9'),
                 face_marks=face, body_marks=body_marks,
-                body=reshape_path(DOG_BODY_D, 340, 500, 1.0, 1.1), leg_w=40)
+                body=reshape_path(DOG_BODY_D, 340, 500, 1.0, 1.1), leg_w=32)
 
 
 def rural():
@@ -1021,7 +1021,7 @@ def rural():
                 whiskers=False,
                 tail=lambda p, c: plume_tail(p, c['base'], c.get('belly')),
                 ears=lambda p, c: ears_triangle(p, c, h=90, w=84, spread=158, root_y=132, tilt=12),
-                face_marks=face, body=reshape_path(DOG_BODY_D, 340, 500, 1.0, 1.0), leg_w=40)
+                face_marks=face, body=reshape_path(DOG_BODY_D, 340, 500, 1.0, 1.0), leg_w=32)
 
 
 def poodle():
@@ -1057,7 +1057,7 @@ def poodle():
                 whiskers=False,
                 tail=tail, ears=lambda p, c: ears_flop(p, c, top=142, width=84, spread=186, root_y=192, out_y=272),
                 ears_after=True, fluff=fluff, face_marks=face,
-                body=reshape_path(DOG_BODY_D, 340, 500, .95, .90), leg_w=43, paw_rx=27, paw_ry=18, hind_dx=16)
+                body=reshape_path(DOG_BODY_D, 340, 500, .95, .90), leg_w=34, paw_rx=24, paw_ry=16, hind_dx=16)
 
 
 def bichon():
@@ -1103,7 +1103,7 @@ def bichon():
                 whiskers=False,
                 tail=tail, ears=lambda p, c: ears_round(p, c, top=132, width=72, spread=152, root_y=186, inner=False),
                 ears_last=True, fluff=fluff, face_marks=face,
-                body=reshape_path(DOG_BODY_D, 340, 500, 1.06, .90), leg_w=45, paw_rx=28, paw_ry=19, hind_dx=10)
+                body=reshape_path(DOG_BODY_D, 340, 500, 1.06, .90), leg_w=36, paw_rx=25, paw_ry=17, hind_dx=10)
 
 
 BREEDS = [shiba, husky, golden, samoyed, border_collie, australian,
