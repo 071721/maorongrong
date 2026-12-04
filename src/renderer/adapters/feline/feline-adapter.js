@@ -21,6 +21,27 @@
   // 四只猫的骨骼参数（local 坐标 = viewBox / 0.55）
   // v0.4：四只猫开启 groom（舔毛，黑猫同款思路）；狗不开。
   const GROOM_PAW = { L: { x: 334, y: 296 }, R: { x: 346, y: 296 } };  // 抬起的爪子落到下巴下面的胸口前
+  // v0.6.4 边界保护：舌头基准的最终兜底值。六只狗的实际嘴线在 272~278 之间，取中值 276；
+  // 只有「节点 transform 解析不出来」且「def.tongueY 也不是有限数字」时才会走到这里，
+  // 目的是任何情况下都不往下游输出 NaN / undefined 坐标。
+  const TONGUE_SAFE = { x: 340, y: 276, sy: 0.35 };
+  const isFiniteNumber = (v) => typeof v === 'number' && Number.isFinite(v);
+  // 解析舌头基准（x / y / scaleY）。顺序：节点自带 transform（唯一真源）→ 品种嘴线 def.tongueY → TONGUE_SAFE。
+  // 兜底时 tf 按选中的安全值重新拼一个合法串：原串损坏/缺失时直接回写，节点会掉到原点附近。
+  const tongueBaseOf = (tf, defY) => {
+    const m = /translate\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\)\s*scale\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\)/.exec(tf || '');
+    if (m) {
+      const x = +m[1], y = +m[2], sy = +m[4];
+      if (isFiniteNumber(x) && isFiniteNumber(y) && isFiniteNumber(sy)) {
+        return { tf, x, y, sy, fallback: false };   // 正常路径：原串原样保留，收回时字符串级复位
+      }
+    }
+    const y = isFiniteNumber(defY) ? defY : TONGUE_SAFE.y;
+    return {
+      tf: `translate(${TONGUE_SAFE.x} ${y}) scale(1 ${TONGUE_SAFE.sy})`,
+      x: TONGUE_SAFE.x, y, sy: TONGUE_SAFE.sy, fallback: true
+    };
+  };
   const DEFS = {
     sphynx: {
       id: 'sphynx',
@@ -346,13 +367,8 @@
         // v0.6.4 吐舌：狗舌头节点在 {p}-head 组里，坐标就是「头局部」（和柯基同一套口径），
         // 嘴线位置各犬种不同，由生成器写在节点自带的 transform 上。这里原样记下基准，
         // 收回时字符串级复位——不拿 def.tongueY 硬套（它和实际嘴线有 2~9px 偏差，会伸得悬空）。
-        const tongueBase = (() => {
-          const el = $('tongue');
-          const tf = (el && el.getAttribute('transform')) || '';
-          const m = /translate\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\)\s*scale\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\)/.exec(tf);
-          if (m) return { tf, x: +m[1], y: +m[2], sy: +m[4] };
-          return { tf, x: 340, y: def.tongueY, sy: 0.35 };   // 节点写法异常时的兜底：退回品种嘴线
-        })();
+        const tongueEl0 = $('tongue');
+        const tongueBase = tongueBaseOf(tongueEl0 && tongueEl0.getAttribute('transform'), def.tongueY);
         if (dogBehavior) this._cleanup.push(() => {
           // 切宠物 / 销毁时把舌头复位：别把「伸着舌头」的状态留在 DOM 里（v0.6.4）
           const el = $('tongue');
@@ -995,6 +1011,9 @@
   }
 
   window.MRRAdapters = window.MRRAdapters || {};
+  // v0.6.4 边界保护：把舌头基准解析出口挂出来（纯函数，不参与渲染路径），
+  // 供 v064_tongue_check.js 直接验「异常 transform / 缺失 tongueY」两种兜底，不必改 DEFS。
+  window.MRRFelineTongue = { base: tongueBaseOf, SAFE: TONGUE_SAFE };
   Object.keys(DEFS).forEach((id) => {
     window.MRRAdapters[id] = makeFelineAdapter(DEFS[id]);
   });

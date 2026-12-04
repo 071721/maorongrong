@@ -185,6 +185,86 @@ app.whenReady().then(async () => {
   check('D2: 主黑猫舌头维持改前状态（已知范围外问题，本次未改动）',
     mainCatPeak === 0, `peak=${mainCatPeak}`);
 
+  // ---------- E. 边界保护：舌头基准解析失败时不能产出 NaN / undefined ----------
+  const TB = await js(`(() => {
+    const T = window.MRRFelineTongue;
+    if (!T) return null;
+    const fin = (o) => !!o && [o.x, o.y, o.sy].every((v) => typeof v === 'number' && Number.isFinite(v))
+      && !/NaN|undefined|null/.test(String(o.tf));
+    const cases = {
+      normal:  T.base('translate(340 278) scale(1 .35)', 270),
+      garbage: T.base('translate(NaN NaN) scale(0.95 NaN)', 270),
+      noScale: T.base('translate(340 276)', 270),
+      empty:   T.base('', 274),
+      nulltf:  T.base(null, 272),
+      noDefY:  T.base('translate(NaN NaN) scale(0.95 NaN)', undefined),
+      nanDefY: T.base('', NaN),
+      strDefY: T.base('', 'abc'),
+      infDefY: T.base('', Infinity),
+      bare:    T.base(undefined, undefined)
+    };
+    const out = {};
+    Object.keys(cases).forEach((k) => { out[k] = { tf: cases[k].tf, x: cases[k].x, y: cases[k].y, sy: cases[k].sy, fallback: cases[k].fallback, ok: fin(cases[k]) }; });
+    out.safe = T.SAFE;
+    return out;
+  })()`);
+
+  check('E1: 舌头基准解析出口可用，安全兜底值为 x=340 / y=276 / scaleY=0.35',
+    !!TB && !!TB.safe && TB.safe.x === 340 && TB.safe.y === 276 && TB.safe.sy === 0.35,
+    TB && JSON.stringify(TB.safe));
+
+  check('E2: 正常 transform 原样采用（不触发兜底，收回时仍能字符串级复位）',
+    !!TB && TB.normal.ok && TB.normal.fallback === false
+      && TB.normal.tf === 'translate(340 278) scale(1 .35)'
+      && TB.normal.x === 340 && TB.normal.y === 278 && TB.normal.sy === 0.35,
+    TB && JSON.stringify(TB.normal));
+
+  check('E3: transform 异常但有品种嘴线时，退回 def.tongueY 且坐标全为有限数字',
+    !!TB && ['garbage', 'noScale', 'empty', 'nulltf'].every((k) => TB[k].ok && TB[k].fallback === true)
+      && TB.garbage.y === 270 && TB.noScale.y === 270 && TB.empty.y === 274 && TB.nulltf.y === 272
+      && [TB.garbage, TB.noScale, TB.empty, TB.nulltf].every((o) => o.x === 340 && o.sy === 0.35),
+    TB && JSON.stringify({ garbage: TB.garbage, nulltf: TB.nulltf }));
+
+  check('E4: transform 与 tongueY 都不可用时，落到安全兜底 y=276（无 NaN / undefined）',
+    !!TB && ['noDefY', 'nanDefY', 'strDefY', 'infDefY', 'bare'].every((k) => TB[k].ok && TB[k].fallback === true
+      && TB[k].y === 276 && TB[k].tf === 'translate(340 276) scale(1 0.35)'),
+    TB && JSON.stringify({ noDefY: TB.noDefY, strDefY: TB.strDefY, bare: TB.bare }));
+
+  // 真实 DOM：把节点 transform 改坏 / 删掉，再挂载，走完整渲染路径看有没有 NaN 漏到属性上
+  const brokenDom = async (id, tf) => {
+    await clearState();
+    await js(`(() => { const t = document.getElementById('${id}-tongue');
+      ${tf === null ? "t.removeAttribute('transform');" : `t.setAttribute('transform', ${JSON.stringify(tf)});`}
+      return 1; })()`);
+    await mount(id);
+    const p0 = await tongue(id);
+    await js(`window.__${id}Pose.happy(true)`);
+    await wait(900);
+    const p1 = await tongue(id);
+    const e1 = parseTf(p1 && p1.tf);
+    await js(`window.__${id}Pose.happy(false)`);
+    await wait(1600);
+    const p2 = await tongue(id);
+    // 复原，避免污染后续（本段在最后，仍是干净收尾）
+    await js(`(() => { document.getElementById('${id}-tongue').setAttribute('transform', ${JSON.stringify(BASE_TF[id])}); return 1; })()`);
+    const clean = (s) => !!s && !/NaN|undefined|null/.test(String(s));
+    return { p0, p1, p2, e1, clean: clean(p0 && p0.tf) && clean(p1 && p1.tf) && clean(p2 && p2.tf) };
+  };
+
+  const badTf = await brokenDom('golden', 'translate(NaN NaN) scale(0.95 NaN)');
+  check('E5: 节点 transform 破损时真实挂载不产生 NaN（伸出正常、收回回到合法基准串）',
+    badTf.clean && badTf.p0.op === '0' && badTf.p0.tf === 'translate(340 270) scale(1 0.35)'
+      && parseFloat(badTf.p1.op) > 0.5 && !!badTf.e1 && Math.abs(badTf.e1.x - 340) < 0.01
+      && badTf.e1.y >= 268 && badTf.e1.y <= 274 && badTf.p2.op === '0' && badTf.p2.tf === badTf.p0.tf,
+    JSON.stringify(badTf));
+
+  const noTf = await brokenDom('bichon', null);
+  check('E6: 节点完全没有 transform 时真实挂载不产生 NaN（退回品种嘴线并给回合法串）',
+    noTf.clean && noTf.p0.op === '0' && noTf.p0.tf === 'translate(340 272) scale(1 0.35)'
+      && parseFloat(noTf.p1.op) > 0.5 && !!noTf.e1 && Math.abs(noTf.e1.x - 340) < 0.01
+      && noTf.e1.y >= 270 && noTf.e1.y <= 276 && noTf.p2.op === '0' && noTf.p2.tf === noTf.p0.tf,
+    JSON.stringify(noTf));
+
   const failed = results.filter((r) => !r.ok);
   console.log(`\n共 ${results.length} 项，通过 ${results.length - failed.length}，失败 ${failed.length}` +
     (failed.length ? '：' + failed.map((f) => f.name).join(' / ') : ''));
