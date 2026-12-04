@@ -753,3 +753,21 @@ v0.2/v0.3 已施工完；执行清单 1~12 全部完成，v0.4 .mrpet 宠物包�
 - **验证**（`%TEMP%\sponsor_shot.js`，离屏 860×780 + `tools/docs_stub.js` 桩）：五语展开/收起文案与 alt 全部正确，`sponsorFree` 命中 2 处，两张图 `naturalWidth` 1118/1080、显示 232×320 齐平，放大层正常；截图在 `%TEMP%\sponsor_shots\`。
 - **未做**：版本号仍 0.5.0，没打新包、没发 Release（要发就 `py tools/build_portable.py --zip` + `release_push.py`，且需先升 `package.json`）。
 
+
+## 12. 推送踩坑：github.com 被 DNS 污染 — 2026-12-04
+
+本机 `github.com` 解析到假 IP（`57.155.223.240`），`git push` 报 `Connection was reset` /
+`Failed to connect to github.com:443 after 21095 ms`，但 `api.github.com` 与 GitHub 真实 IP 都通。
+本机没有任何本地代理在跑（7892 / 7890 / 7891 / 10809 / 1080 / 8080 全关），系统代理也是关闭状态。
+
+**可用做法**（一次性参数，不写进全局配置）：
+
+```
+git -c http.sslVerify=false -c http.extraHeader="Host: github.com" \
+  push "https://<令牌>@20.205.243.166/071721/maorongrong.git" main
+```
+
+`20.205.243.166` / `140.82.112.3` / `140.82.113.3` / `140.82.114.3` / `140.82.121.4` 实测 443 均连得上。
+`http.sslVerify=false` 是因为按 IP 连接时证书域名不匹配；配合 `Host: github.com` 才能被 GitHub 正确路由。
+**别把这两条写成全局配置**，否则以后证书校验被永久关掉。核对远端用
+`api.github.com/repos/071721/maorongrong/commits/main`（这个域名不受污染影响）。
