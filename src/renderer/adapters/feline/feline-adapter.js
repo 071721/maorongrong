@@ -343,7 +343,22 @@
         const dogBehavior = def.shake
           ? window.MRRDogCommon.create({ shake: def.shake, onTrigger: () => { earTwitch = 10; } })
           : null;
-        if (dogBehavior) this._cleanup.push(() => dogBehavior.destroy());
+        // v0.6.4 吐舌：狗舌头节点在 {p}-head 组里，坐标就是「头局部」（和柯基同一套口径），
+        // 嘴线位置各犬种不同，由生成器写在节点自带的 transform 上。这里原样记下基准，
+        // 收回时字符串级复位——不拿 def.tongueY 硬套（它和实际嘴线有 2~9px 偏差，会伸得悬空）。
+        const tongueBase = (() => {
+          const el = $('tongue');
+          const tf = (el && el.getAttribute('transform')) || '';
+          const m = /translate\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\)\s*scale\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\)/.exec(tf);
+          if (m) return { tf, x: +m[1], y: +m[2], sy: +m[4] };
+          return { tf, x: 340, y: def.tongueY, sy: 0.35 };   // 节点写法异常时的兜底：退回品种嘴线
+        })();
+        if (dogBehavior) this._cleanup.push(() => {
+          // 切宠物 / 销毁时把舌头复位：别把「伸着舌头」的状态留在 DOM 里（v0.6.4）
+          const el = $('tongue');
+          if (el) { el.setAttribute('opacity', '0'); el.setAttribute('transform', tongueBase.tf); }
+          dogBehavior.destroy();
+        });
         // v0.5 C 级：confirm —— 抬头盯你 2.6 秒（外部控制面 / 测试用）
         let confirmUntil = 0, confirmAmt = 0;
         let headYaw = 0, headYawTarget = 0;
@@ -696,26 +711,46 @@
               `rotate(${(wag + shake.tailRot).toFixed(2)} ${TAIL.pivot.x} ${TAIL.pivot.y})`);
           }
 
-          // 舌头：舔毛时搭在抬起的爪背上（黑猫同款）；睡觉强制收回
+          // 舌头：猫舔毛时搭在抬起的爪背上（黑猫同款）；睡觉强制收回
+          // v0.6.4：狗改走 dog-common 的 tongueOut/tongueBob（开心伸出+喘动、睡着归零），
+          // 猫那一支一行不动，仍在 else 里。
           const tongue = $('tongue');
           if (tongue) {
-            const lk = (def.groom && !sleeping) ? lick : 0;
-            if (lk < 0.02) {
-              tongue.setAttribute('opacity', '0');
+            if (dogBehavior) {
+              // 狗：头局部坐标，和柯基一套算法（translate y 前移 2px、scaleY 0.35→1、喘动叠在 y 上）。
+              // 不能再套 headPoint —— 头组每帧自己会被写 translate/rotate（静态还有 1.28 缩放），
+              // 用画面坐标会把舌头二次变换放大、甩到嘴外面去。
+              const tOut = Math.max(0, Math.min(1, shake.tongueOut || 0));
+              const bob = shake.tongueBob || 0;
+              if (tOut < 0.02) {
+                tongue.setAttribute('opacity', '0');
+                tongue.setAttribute('transform', tongueBase.tf);   // 精确回到原始基准，零残留
+              } else {
+                tongue.setAttribute('opacity', (tOut * 0.9).toFixed(3));
+                tongue.setAttribute('transform',
+                  `translate(${tongueBase.x.toFixed(1)} `
+                  + `${(tongueBase.y + tOut * 2 + bob).toFixed(1)}) `
+                  + `scale(1 ${(tongueBase.sy + tOut * (1 - tongueBase.sy)).toFixed(3)})`);
+              }
             } else {
-              // 舌头从「嘴」伸出来（每条品种的 def.tongueY 就是嘴线），根部跟着头动
-              const gp = rigPoint(GROOM_PAW[groomSide]);
-              const mp = headPoint({ x: 340, y: def.tongueY });
-              const px2 = mp.x + (gp.x - mp.x) * 0.35;
-              // 舌头 path 从 y=0 到 y=30，共 30px；低峰也保留七成长度，
-              // 保证「从嘴里伸出来」一直看得见，舔到 1 时刚好够到爪背。
-              const reach = Math.max(18, gp.y + 4 - mp.y);
-              const full = Math.max(0.80, Math.min(1.20, reach / 30));
-              const sy = full * (0.90 + 0.10 * Math.min(1, lk));
-              tongue.setAttribute('opacity', Math.min(1, lk * 3.2).toFixed(3));
-              tongue.setAttribute('transform',
-                `translate(${px2.toFixed(1)} ${(mp.y - 3).toFixed(1)}) `
-                + `scale(${(0.92 + lk * 0.1).toFixed(3)} ${sy.toFixed(3)})`);
+              const lk = (def.groom && !sleeping) ? lick : 0;
+              if (lk < 0.02) {
+                tongue.setAttribute('opacity', '0');
+              } else {
+                // 舌头从「嘴」伸出来（每条品种的 def.tongueY 就是嘴线），根部跟着头动
+                const gp = rigPoint(GROOM_PAW[groomSide]);
+                const mp = headPoint({ x: 340, y: def.tongueY });
+                const px2 = mp.x + (gp.x - mp.x) * 0.35;
+                // 舌头 path 从 y=0 到 y=30，共 30px；低峰也保留七成长度，
+                // 保证「从嘴里伸出来」一直看得见，舔到 1 时刚好够到爪背。
+                const reach = Math.max(18, gp.y + 4 - mp.y);
+                const full = Math.max(0.80, Math.min(1.20, reach / 30));
+                const sy = full * (0.90 + 0.10 * Math.min(1, lk));
+                tongue.setAttribute('opacity', Math.min(1, lk * 3.2).toFixed(3));
+                tongue.setAttribute('transform',
+                  `translate(${px2.toFixed(1)} ${(mp.y - 3).toFixed(1)}) `
+                  + `scale(${(0.92 + lk * 0.1).toFixed(3)} ${sy.toFixed(3)})`);
+              }
             }
           }
 

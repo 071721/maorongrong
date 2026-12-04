@@ -70,6 +70,8 @@ REGRESSIONS = [
   "v060_declarative_adapter_check.js",
   # v0.6.0 Batch 6：示例包 + 安装期资源体检 + 预览图
   "v060_install_check.js",
+  # v0.6.4 稳定性修复 Batch 1：狗狗吐舌接共通状态机（舌位/幅度/收回/打断/切宠不残留）
+  "v064_tongue_check.js",
 ]
 EXE = "毛茸茸.exe"
 APP_PREFIX = "resources/app/"
