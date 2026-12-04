@@ -834,8 +834,8 @@ def shiba():
                 whiskers=False,
                 # v0.6.1g：用户说旧卷尾「像猴子」—— 带状路径怎么调都像手臂，
                 # 改成一团贴臀的毛球卷：外缘 5 个半圆毛瓣，卷芯用奶油色月牙点一下。
-                tail=lambda p, c: fluff_ball(p, c['base'], 486, 440, 45, n=7, amp=7.5)
-                + [f'          <path d="M 462 434 C 488 424 508 438 506 458 C 504 478 482 488 466 480" '
+                tail=lambda p, c: fluff_ball(p, c['base'], 500, 418, 52, n=8, amp=8.0)
+                + [f'          <path d="M 474 424 C 476 398 508 390 519 412 C 529 432 512 452 492 446" '
                    f'fill="none" stroke="{c["belly"]}" stroke-width="5" stroke-linecap="round" opacity=".38"/>'],
                 ears=lambda p, c: ears_triangle(p, c, h=118, w=84, spread=146, root_y=172, tilt=16),
                 face_marks=face, body=reshape_path(DOG_BODY_D, 340, 500, .96, .96),

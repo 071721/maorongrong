@@ -203,7 +203,7 @@ v0.6.1e 给纯白的比熊、萨摩耶补一圈灰描边：对 `{p}-rig` 合成�
 v0.6.1f 把德牧、哈士奇的耳朵拉高（`ears_triangle` 的 `h`：德牧 100→126、哈士奇 76→118，耳宽与耳根不动），
 对照图 `十只狗-v105-白底并列.png`。
 v0.6.1g 贵宾头髻加团并向两侧外扩；贵宾、比熊尾巴改 `fluff_ball()` 球状毛瓣尾；柴犬卷尾从细弧
-改成同款团尾（r45/7 瓣 + 奶油卷芯）。对照图 `十只狗-v116-白底并列.png`。
+改成同款团尾（r52/8 瓣 + 奶油卷芯，位于臀右上方）。对照图 `十只狗-v119-白底并列.png`。
 v0.6.0 的回归按批拆开：`v060_schema_check.js`（schema v3 与迁移）、`v060_svg_sanitizer_check.js`（SVG 清洗）、
 `v060_animation_check.js`（动画格式+引擎）、`v060_behavior_check.js`（行为格式+状态机）、
 `v060_declarative_adapter_check.js`（声明式适配器 + 演示包端到端）、`v060_install_check.js`（安装期体检 + 预览图）。
