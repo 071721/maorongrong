@@ -251,7 +251,8 @@
 
   const RIG_PIVOT = { x: 340, y: 520 };
   // 没有甩毛（猫）时的零增量，避免每帧分支取空值
-  const ZERO_SHAKE = { bodyRot: 0, bodyDx: 0, headRot: 0, earL: 0, earR: 0, tailRot: 0 };
+  // v0.6.4 Batch 2：补 headDx（狗会用，猫恒为 0；缺了会让 dxz 变 NaN）
+  const ZERO_SHAKE = { bodyRot: 0, bodyDx: 0, headRot: 0, headDx: 0, earL: 0, earR: 0, tailRot: 0 };
 
   function makeFelineAdapter(def) {
     const P = def.p;
@@ -629,8 +630,11 @@
           const groomTilt = def.groom ? groomAmt * (groomSide === 'L' ? -9 : 9) : 0;
           const groomDip = def.groom ? groomAmt * 14 + lick * 4 : 0;
           const dz = sleepAmt * 12 - petAmt * 2 + groomDip - confirmAmt * 10;
+          // v0.6.4 Batch 2：补上 shake.headDx——头和身体同向甩但慢半拍（0.8×bodyDx，headLag 相位），
+          // 与柯基同一口径。headDx 是首位 translate 的 x 增量，不进 rotate，所以和 headYaw/petAmt 不重复计。
           const dxz = petAmt * (petSide * 4) + headYaw * 10
-            + (def.groom ? groomAmt * (groomSide === 'L' ? -4 : 4) : 0);
+            + (def.groom ? groomAmt * (groomSide === 'L' ? -4 : 4) : 0)
+            + shake.headDx;
           const rot = (headTilt + headYaw * 10 - sleepAmt * 12 + groomTilt - lick * 3
             - confirmAmt * 4.5 + shake.headRot).toFixed(2);
           const cx = def.headC.x, cy = def.headC.y;

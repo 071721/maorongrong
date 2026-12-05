@@ -1,0 +1,74 @@
+e8528265e42890bd16eabe7bd9cb073c5d847c97
+Sat Dec 5 09:24:36 2026 +0800
+
+fix(v0.6.4-B1.1.1)：舌头基准四值有限性校验（超长数字不再溢出成 Infinity）+ window 导出口不可写/不可重配置
+
+diff --git a/src/renderer/adapters/feline/feline-adapter.js b/src/renderer/adapters/feline/feline-adapter.js
+index 1796d63..43a2f01 100644
+--- a/src/renderer/adapters/feline/feline-adapter.js
++++ b/src/renderer/adapters/feline/feline-adapter.js
+@@ -35,8 +35,8 @@
+     const m = TONGUE_TF.exec(tf || '');
+     if (m) {
+       const x = +m[1], y = +m[2], sx = +m[3], sy = +m[4];
+-      // sx / sy 必须为正：0 或负数会让舌头被压没/翻面，同样按损坏处理
+-      if (isFiniteNumber(x) && isFiniteNumber(y) && sx > 0 && sy > 0) {
++      // 四个数必须都是有限值（超长数字 +m 会溢出成 Infinity），且 sx / sy 必须为正（0 或负会把舌头压没/翻面）
++      if ([x, y, sx, sy].every(isFiniteNumber) && sx > 0 && sy > 0) {
+         return { tf, x, y, sx, sy, fallback: false };   // 正常路径：原串原样保留，收回时字符串级复位
+       }
+     }
+@@ -1018,7 +1018,12 @@
+   // v0.6.4 边界保护：把舌头基准解析出口挂出来（纯函数，不参与渲染路径），
+   // 供 v064_tongue_check.js 直接验「异常 transform / 缺失 tongueY」两种兜底，不必改 DEFS。
+   // 冻结导出：测试与外部都只能读，改不动（TONGUE_SAFE 本身也已在定义处冻结）。
+-  window.MRRFelineTongue = Object.freeze({ base: tongueBaseOf, SAFE: TONGUE_SAFE });
++  // Batch 1.1.1：连 window 属性本身也锁死——只 Object.freeze 对象的话，
++  // window.MRRFelineTongue = null 仍能把整个出口换掉。故用不可写/不可重配置的定义。
++  Object.defineProperty(window, 'MRRFelineTongue', {
++    value: Object.freeze({ base: tongueBaseOf, SAFE: TONGUE_SAFE }),
++    writable: false, configurable: false, enumerable: true
++  });
+   Object.keys(DEFS).forEach((id) => {
+     window.MRRAdapters[id] = makeFelineAdapter(DEFS[id]);
+   });
+diff --git a/tools/v064_tongue_check.js b/tools/v064_tongue_check.js
+index f3ce46a..fbf508f 100644
+--- a/tools/v064_tongue_check.js
++++ b/tools/v064_tongue_check.js
+@@ -277,6 +277,8 @@ app.whenReady().then(async () => {
+     ['x 是 NaN', 'translate(NaN 278) scale(1 .35)'],
+     ['scaleX 为 0', 'translate(340 278) scale(0 .35)'],
+     ['scaleX 为负', 'translate(340 278) scale(-1 .35)'],
++    ['scaleX 溢出', 'translate(340 278) scale(' + '9'.repeat(400) + ' .35)'],
++    ['scaleY 溢出', 'translate(340 278) scale(1 ' + '9'.repeat(400) + ')'],
+     ['混入 skew', 'translate(340 278) skewX(10)'],
+     ['顺序颠倒', 'scale(1 .35) translate(340 278)']
+   ];
+@@ -312,6 +314,26 @@ app.whenReady().then(async () => {
+       && ro.yAfter === 276 && ro.xAfter === 340 && ro.baseAfter === 'function' && ro.sameSafe === true,
+     JSON.stringify(ro));
+ 
++  // E8.1：window 属性本身也不可替换（否则 window.MRRFelineTongue = null 就绕过了对象冻结）
++  const roG = await js(`(() => {
++    const before = window.MRRFelineTongue;
++    const d = Object.getOwnPropertyDescriptor(window, 'MRRFelineTongue') || {};
++    const out = { writable: d.writable, configurable: d.configurable, enumerable: d.enumerable, isAccessor: !!(d.get || d.set) };
++    try { window.MRRFelineTongue = null; } catch (e) { out.assignErr = e.name; }
++    out.afterAssign = window.MRRFelineTongue === before;
++    try { Object.defineProperty(window, 'MRRFelineTongue', { value: null }); } catch (e) { out.redefErr = e.name; }
++    out.afterRedef = window.MRRFelineTongue === before;
++    try { delete window.MRRFelineTongue; } catch (e) { out.delErr = e.name; }
++    out.afterDelete = window.MRRFelineTongue === before;
++    out.stillUsable = typeof window.MRRFelineTongue.base === 'function' && window.MRRFelineTongue.SAFE.y === 276;
++    return out;
++  })()`);
++  check('E8.1: window.MRRFelineTongue 属性不可写/不可重配置，整体替换、重定义、删除均不生效',
++    !!roG && roG.writable === false && roG.configurable === false && roG.isAccessor === false
++      && roG.afterAssign === true && roG.afterRedef === true && roG.afterDelete === true
++      && roG.stillUsable === true,
++    JSON.stringify(roG));
++
+   // E9：连续回退 + 原地重复挂载的稳定性（同一个损坏节点上反复开心/收回，再重挂一次）
+   await clearState();
+   await js(`(() => { document.getElementById('golden-tongue')
