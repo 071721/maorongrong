@@ -35,8 +35,8 @@
     const m = TONGUE_TF.exec(tf || '');
     if (m) {
       const x = +m[1], y = +m[2], sx = +m[3], sy = +m[4];
-      // sx / sy 必须为正：0 或负数会让舌头被压没/翻面，同样按损坏处理
-      if (isFiniteNumber(x) && isFiniteNumber(y) && sx > 0 && sy > 0) {
+      // 四个数必须都是有限值（超长数字 +m 会溢出成 Infinity），且 sx / sy 必须为正（0 或负会把舌头压没/翻面）
+      if ([x, y, sx, sy].every(isFiniteNumber) && sx > 0 && sy > 0) {
         return { tf, x, y, sx, sy, fallback: false };   // 正常路径：原串原样保留，收回时字符串级复位
       }
     }
@@ -1018,7 +1018,12 @@
   // v0.6.4 边界保护：把舌头基准解析出口挂出来（纯函数，不参与渲染路径），
   // 供 v064_tongue_check.js 直接验「异常 transform / 缺失 tongueY」两种兜底，不必改 DEFS。
   // 冻结导出：测试与外部都只能读，改不动（TONGUE_SAFE 本身也已在定义处冻结）。
-  window.MRRFelineTongue = Object.freeze({ base: tongueBaseOf, SAFE: TONGUE_SAFE });
+  // Batch 1.1.1：连 window 属性本身也锁死——只 Object.freeze 对象的话，
+  // window.MRRFelineTongue = null 仍能把整个出口换掉。故用不可写/不可重配置的定义。
+  Object.defineProperty(window, 'MRRFelineTongue', {
+    value: Object.freeze({ base: tongueBaseOf, SAFE: TONGUE_SAFE }),
+    writable: false, configurable: false, enumerable: true
+  });
   Object.keys(DEFS).forEach((id) => {
     window.MRRAdapters[id] = makeFelineAdapter(DEFS[id]);
   });

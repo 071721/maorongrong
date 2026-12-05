@@ -277,6 +277,8 @@ app.whenReady().then(async () => {
     ['x 是 NaN', 'translate(NaN 278) scale(1 .35)'],
     ['scaleX 为 0', 'translate(340 278) scale(0 .35)'],
     ['scaleX 为负', 'translate(340 278) scale(-1 .35)'],
+    ['scaleX 溢出', 'translate(340 278) scale(' + '9'.repeat(400) + ' .35)'],
+    ['scaleY 溢出', 'translate(340 278) scale(1 ' + '9'.repeat(400) + ')'],
     ['混入 skew', 'translate(340 278) skewX(10)'],
     ['顺序颠倒', 'scale(1 .35) translate(340 278)']
   ];
@@ -311,6 +313,26 @@ app.whenReady().then(async () => {
     !!ro && ro.frozenT === true && ro.frozenS === true && ro.baseIsFn === true
       && ro.yAfter === 276 && ro.xAfter === 340 && ro.baseAfter === 'function' && ro.sameSafe === true,
     JSON.stringify(ro));
+
+  // E8.1：window 属性本身也不可替换（否则 window.MRRFelineTongue = null 就绕过了对象冻结）
+  const roG = await js(`(() => {
+    const before = window.MRRFelineTongue;
+    const d = Object.getOwnPropertyDescriptor(window, 'MRRFelineTongue') || {};
+    const out = { writable: d.writable, configurable: d.configurable, enumerable: d.enumerable, isAccessor: !!(d.get || d.set) };
+    try { window.MRRFelineTongue = null; } catch (e) { out.assignErr = e.name; }
+    out.afterAssign = window.MRRFelineTongue === before;
+    try { Object.defineProperty(window, 'MRRFelineTongue', { value: null }); } catch (e) { out.redefErr = e.name; }
+    out.afterRedef = window.MRRFelineTongue === before;
+    try { delete window.MRRFelineTongue; } catch (e) { out.delErr = e.name; }
+    out.afterDelete = window.MRRFelineTongue === before;
+    out.stillUsable = typeof window.MRRFelineTongue.base === 'function' && window.MRRFelineTongue.SAFE.y === 276;
+    return out;
+  })()`);
+  check('E8.1: window.MRRFelineTongue 属性不可写/不可重配置，整体替换、重定义、删除均不生效',
+    !!roG && roG.writable === false && roG.configurable === false && roG.isAccessor === false
+      && roG.afterAssign === true && roG.afterRedef === true && roG.afterDelete === true
+      && roG.stillUsable === true,
+    JSON.stringify(roG));
 
   // E9：连续回退 + 原地重复挂载的稳定性（同一个损坏节点上反复开心/收回，再重挂一次）
   await clearState();
