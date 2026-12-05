@@ -1,5 +1,5 @@
 # 毛茸茸 · 交接说明（HANDOFF）
-> 维护：WorkBuddy｜ 最后更新：2026-12-04
+> 维护：WorkBuddy｜ 最后更新：2026-12-06
 > 新会话/新工具接手，先按顺序读：本文件 → README.md → docs/小只功能对照与可借鉴清单.md（在做）→ 长期发展清单.md（愿景）→ tools 里的 check 脚本
 
 ## 1. 这是什么
@@ -20,6 +20,10 @@ Electron 桌面宠物「毛茸茸」：透明无边框置顶窗口，猫/狗/键
 
 ## 2. 当前状态（每次改动请更新这一节）
 
+- **2026-12-05 v0.6.4 稳定性修复 Batch 3（只加测试，未发版）**：v0.6.3 的身体甩毛此前没有回归覆盖，本轮补 `tools/v066_body_shake_check.js`（**164 项**），`src/` 一行未动。A 十只狗逐通道量真实 SVG 摆幅（bodyRot/bodyDx/headRot/headDx/earL/earR/tailRot，要求左右耳反相），带 60fps 采样闸门（dt 12~22ms、n≥20）；B 用「手臂 d 的终点 = rig 局部坐标」验证 `rigPoint/toRigPoint` 互逆（局部不动 + 屏幕随身体摆，两端同时成立），连甩两轮查浮点累积；C 以键帽 `polygon.top` 屏幕中心为基准，验证甩毛中打字打断后爪子仍钉在键帽上、松键回静止落点、另一只爪局部坐标不漂；D 六类打断/恢复；E 7 个甩毛通道归零且保留睡眠倾角与摸头抬升。红基线（临时去掉 `toRigPoint` 与 rig 的 `shakeBodyDx`，跑完即还原、哈希校验一致）：**34 项转红**（A2×10、B1×3、B3×3、C3×9、C5×9）。全量回归 **881 项全绿**（717+164）。提交 `2c4238e`（套件+注册）、`1f3921c`（审阅 diff）。**逐条见 `docs/修复清单-改动说明.md` §三十四**。
+  **三条测试侧坑（既有行为，不是缺陷）**：① `dog-common` 的 `nextAt` 从绝对 0 起算，新挂载宠物第一帧就自发甩一次，夹具必须先等 `idle` 再 `trigger`；② `pressCode` 按下 2s 有兜底自动松键，落进下一轮窗口会把爪子拉回静止位（假漂移 0.4px），夹具等过 2s；③ 真实鼠标移动会带 `lean` 而键帽不跟，C 组取「次小值」代表（红基线里次小值 1.0~4.0，远高于 0.25 阈值，不会掩盖回归）。
+- **2026-12-05 v0.6.4 稳定性修复 Batch 2（头部横移接入，未发版）**：`dog-common.sample()` 本来就产出 `headDx = osc(headP,hz)·e·bodyDx·0.8`，柯基 `dxH` 也早就在用，**通用狗 `dxz` 漏了这一项**（头在 rig 之下已随身体平移，缺的只是相对身体的滞后）。两处最小改动：`ZERO_SHAKE` 补 `headDx: 0`、`dxz` 末尾 `+ shake.headDx`（带注释）。新增 `tools/v065_head_dx_check.js`（**82 项**）并注册。补丁 1（`313ae3f`）按复核意见落两条：**把采样间隔纳入判定**（每狗 H0：dt 12~22ms 且 n≥20，H2/H3 以 `sampleOk` 为前置，其余阈值 3~14 / >0.5 / ≤7.5 一个没动）、**H9 名称与实际挂载对象对齐**（改为「无甩毛配置的猫咪（挂载 sphynx）」）。实测：正常 82/82；`setFrameRate` 降到 25 → H0/H2/H3 按预期转红（corr 0.848 也不放行）；真实旧版本 `e852826` 红基线 **62/82**（只挂十只狗 H2/H3）。**逐条见 `docs/修复清单-改动说明.md` §三十三**。
+- **2026-12-04~05 v0.6.4 稳定性修复 Batch 1（六只狗吐舌接共通状态机，未发版）**：金毛/萨摩耶/边牧/田园犬/贵宾/比熊的 `tongueOut/tongueBob` 接进 `feline-adapter.js` 的舌头渲染分支 —— 捕获 `tongueBase`、字符串级复位，狗分支 `opacity=tOut*0.9`、`translate(x, y+tOut*2+bob) scale(1, 0.35+tOut*0.65)`、销毁时 `_cleanup` 复位。新增 `tools/v064_tongue_check.js`（**56 项**）并注册。两轮复核加固（1.1 / 1.1.1）：整串严格数值匹配 + 校验 `scaleX`、`TONGUE_SAFE` 兜底常量与导出 `Object.freeze`、`[x,y,sx,sy].every(isFiniteNumber) && sx>0 && sy>0`、400 个 9 的溢出用例、`defineProperty` 让 `window.MRRFelineTongue` 不可写不可重配置。**逐条见 `docs/修复清单-改动说明.md` §三十二**。
 - **2026-12-04 v0.6.3 发版（甩毛接身体摆动 + 耳尾分犬种，已发布）**：版本 0.6.1 → **0.6.3**（`package.json` 的 version 与 **description 里的版本号**、`package-lock.json` 两处、`latest.json` 同步），新增 `docs/release-notes-v0.6.3.md`，README 顶部置顶段与「下载」节换 v0.6.3（原 v0.6.1 段降为历史版本）。打包 `毛茸茸-v0.6.3-win64.zip`（**152,030,733 B** / sha256 `711f1885…a478`；解压 315 MB），复制成 ASCII 名 `dist\maorongrong-v0.6.3-win64.zip` 后跑 `release_check.py`：**回归 579 项全绿、sha256 校验一致、latest.json 草稿自动写入**；`release_push.py all` 发 Release **v0.6.3（非草稿）**，资产 `maorongrong-v0.6.3-win64.zip` 上传 201、digest 与本地一致。
   **本次踩到两个坑**：① `release_check.py` 的 `v050_sync_check` 会校验 **`package.json` 的 `description` 里带的版本号**（那条字符串写着 `（v0.6.1 …）`），只改 version 不改 description 会直接「发布前自检失败，终止发版」——第一次打包就因为这个白打了一次（包已生成、检查却停在这一条）；② `latest.json` 的 Contents API PUT 仍返回 404（老坑照旧），**必须随 git 推到 main 之后**再跑 `release_push.py latest`，否则远端 latest.json 还停在 0.6.1、更新检查会失效。
   另外本机 `github.com` 被 DNS 污染（解析到 `57.155.223.240`），git push 走真实 IP + Host 头才能通，详见 §12；API（api.github.com / uploads.github.com）不受影响，发版脚本可以正常跑。
