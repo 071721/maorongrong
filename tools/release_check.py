@@ -76,6 +76,9 @@ REGRESSIONS = [
   "v065_head_dx_check.js",
   # v0.6.4 稳定性修复 Batch 3：v0.6.3 身体甩毛回归（十通道接入/正反变换/爪子钉键帽/打断恢复/归零）
   "v066_body_shake_check.js",
+  # v0.6.4 CAT 舌头：四只花纹猫补 tongueY（舔毛 transform 不再 NaN、亮起/隐藏/连两轮可重复）
+  # （CAT-T1 复核结论是「无缺陷」，防误改断言加在 v064 的 D2~D4，不单列批次）
+  "v067_cat_tongue_y_check.js",
 ]
 EXE = "毛茸茸.exe"
 APP_PREFIX = "resources/app/"

@@ -52,6 +52,8 @@
       container: 'pet-sphynx',
       p: 'sp',
       groom: true,
+      // v0.6.4 CAT-T2：缺 tongueY 会让舔毛分支算不出嘴线（translate NaN），补 250 = 舌头节点基准 y
+      tongueY: 250,
       eye: { L: { cx: 288, cy: 188 }, R: { cx: 392, cy: 188 } },
       headC: { x: 340, y: 210 },
       ears: { L: { x: 274, y: 162 }, R: { x: 406, y: 162 } },
@@ -72,6 +74,8 @@
       container: 'pet-bengal',
       p: 'bg',
       groom: true,
+      // v0.6.4 CAT-T2：同上（花纹猫舌头节点基准 340,250）
+      tongueY: 250,
       eye: { L: { cx: 288, cy: 190 }, R: { cx: 392, cy: 190 } },
       headC: { x: 340, y: 210 },
       ears: { L: { x: 274, y: 158 }, R: { x: 406, y: 158 } },
@@ -92,6 +96,8 @@
       container: 'pet-ragdoll',
       p: 'rd',
       groom: true,
+      // v0.6.4 CAT-T2：同上（花纹猫舌头节点基准 340,250）
+      tongueY: 250,
       eye: { L: { cx: 288, cy: 188 }, R: { cx: 392, cy: 188 } },
       headC: { x: 340, y: 212 },
       ears: { L: { x: 268, y: 160 }, R: { x: 412, y: 160 } },
@@ -111,6 +117,8 @@
       container: 'pet-abyssinian',
       p: 'ab',
       groom: true,
+      // v0.6.4 CAT-T2：同上（花纹猫舌头节点基准 340,250）
+      tongueY: 250,
       eye: { L: { cx: 290, cy: 186 }, R: { cx: 390, cy: 186 } },
       headC: { x: 340, y: 208 },
       ears: { L: { x: 258, y: 152 }, R: { x: 422, y: 152 } },
