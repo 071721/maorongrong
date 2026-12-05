@@ -1,0 +1,63 @@
+commit 313ae3f2f2db1fd0f97417367b6f2794de341de4
+Author: 袁炜 <1149187286@qq.com>
+Date:   Sat Dec 5 10:55:56 2026 +0800
+
+    v0.6.4 Batch 2 补丁 1：把采样条件纳入判定 + H9 描述对齐实际对象
+    
+    - tools/v065_head_dx_check.js：
+      · 新增 H0[每只狗] 采样条件检查：dt 12~22ms 且样本 ≥20（目标 60fps）。
+      · H2/H3 增加 sampleOk 前置条件——帧数够但没跑在目标帧率上的数据不再按通过计算，
+        由 H0 报"测试环境异常"。掉帧时仍只重采一次，原有阈值（3~14 / >0.5 / ≤7.5）未动。
+      · H9 名称改为"无甩毛配置的猫咪（挂载 sphynx）"，与 mount('sphynx') 一致。
+    - 验证：82/82；把 setFrameRate 降到 25 时 H0/H2/H3 按预期变红（corr 仍 0.848 也不放行）；
+      旧版本（e852826）红基线 62/82，仅十只狗 H2/H3 挂。
+    - 全量回归：总断言 717，失败套件 0。
+
+diff --git a/tools/v065_head_dx_check.js b/tools/v065_head_dx_check.js
+index 088d591..f0b3247 100644
+--- a/tools/v065_head_dx_check.js
++++ b/tools/v065_head_dx_check.js
+@@ -8,6 +8,8 @@ process.stderr.on('error', () => {});
+    {p}-rig 的第一个 translate 是身体 x。采样放在页面内 requestAnimationFrame（约 16.7ms），
+    避免跨进程 IPC 抖动和 10Hz 波形下的采样混叠。
+      · 甩毛中：头 x 应自己摆动（0.8×bodyDx 的幅度），且与身体同向（零滞后相关高）
++     · 采样条件：窗口必须真的跑在目标 60fps 上（dt 12~22ms、样本 ≥20）。不达标先重采一次，
++       仍不达标记 H0 失败，且 H2/H3 不按通过计算——避免把混叠数据当成有效结论
+      · 甩毛后：头 x 精确回到 0.00，不留残差
+      · 摸头/睡眠期间触发甩毛：头 x 必须保持 0（共通层拦掉）
+      · 猫没有 def.shake，ZERO_SHAKE.headDx 必须是 0，绝不能被带出位移 */
+@@ -128,16 +130,22 @@ app.whenReady().then(async () => {
+       !!base && Math.abs(base.x) < 0.01, base && ('x=' + base.x));
+ 
+     let { st, after } = await measure(id);
+-    if (st.n < 20) {                     // 偶发掉帧（窗口被系统降频）时重采一次，不改阈值
++    // 采样间隔也要达标：只有帧数够、但实际没跑在 60fps 上的数据不能拿来算相关性。
++    // 该窗口掉帧就重采一次；仍不达标由 H0 报"测试环境异常"，不算通过。
++    const dtOk = (s) => s.dt >= 12 && s.dt <= 22 && s.n >= 20;
++    if (!dtOk(st)) {
+       await wait(400);
+       ({ st, after } = await measure(id));
+     }
++    const sampleOk = dtOk(st);
+ 
++    check(`H0[${CN[id]}] 采样条件达标（目标 60fps：dt 12~22ms、≥20 帧）`,
++      sampleOk, `n=${st.n} dt=${st.dt.toFixed(1)}ms`);
+     check(`H2[${CN[id]}] 甩毛中头部有横向摆动（幅值 3~14px，采样 ≥20 帧）`,
+-      st.n >= 20 && st.span >= 3.0 && st.span <= 14.0,
++      sampleOk && st.span >= 3.0 && st.span <= 14.0,
+       `n=${st.n} span=${st.span.toFixed(2)} dt=${st.dt.toFixed(1)}ms`);
+     check(`H3[${CN[id]}] 头部与身体同向运动（零滞后相关 > 0.5）`,
+-      st.corr0 > 0.5, 'corr=' + st.corr0.toFixed(3));
++      sampleOk && st.corr0 > 0.5, 'corr=' + st.corr0.toFixed(3) + ` n=${st.n} dt=${st.dt.toFixed(1)}ms`);
+     check(`H4[${CN[id]}] 头部位移幅度受控（单边 ≤ 7.5px，0.8×bodyDx 量级）`,
+       st.peak <= 7.5, 'peak=' + st.peak.toFixed(2));
+     check(`H5[${CN[id]}] 甩毛结束头部精确回到 0`,
+@@ -199,7 +207,7 @@ app.whenReady().then(async () => {
+     const v = await headX('sp');
+     if (typeof v === 'number') catPeak = Math.max(catPeak, Math.abs(v));
+   }
+-  check('H9: 花纹猫无甩毛配置，头部水平位移恒为 0（ZERO_SHAKE 无 headDx 残留）',
++  check('H9: 无甩毛配置的猫咪（挂载 sphynx），头部水平位移恒为 0（ZERO_SHAKE 无 headDx 残留）',
+     Math.abs(catBase) < 0.01 && catPeak < 0.05, `base=${catBase} peak=${catPeak}`);
+ 
+   const failed = results.filter((r) => !r.ok);
