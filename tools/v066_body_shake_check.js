@@ -109,7 +109,9 @@ const BOOT = `(() => {
 })()`;
 
 process.env.TEST_MANIFEST = JSON.stringify(mkManifest('cat', 'cat'));
-app.disableHardwareAcceleration();
+// v0.6.4 CAT 复跑：与 v065 同步去掉 app.disableHardwareAcceleration()。
+// 软件栅格下萨摩耶/比熊单帧 35~45ms，锁 60fps 也追不上，A0 会一直报环境异常；
+// 开 GPU 后十只狗 16.7~17.2ms。GPU 不可用的机器上 A0 依旧如实报异常，闸门语义不变。
 
 app.whenReady().then(async () => {
   // 离屏 + 60fps：10.5Hz 甩毛在 24fps 下只有 2.3 帧/周期，会采样混叠

@@ -44,7 +44,10 @@ const parseFirstT = (tf) => {
 };
 
 process.env.TEST_MANIFEST = JSON.stringify(mkManifest('cat', 'cat'));
-app.disableHardwareAcceleration();
+// v0.6.4 CAT 复跑：去掉了原来的 app.disableHardwareAcceleration()。
+// 软件栅格下萨摩耶/比熊这两只白毛大头（whiteEdge 大模糊区）单帧要 35~45ms，
+// 锁 60fps 也追不上，H0 每次都报环境异常，套件在稍忙的机器上永远跑不绿。
+// 开着 GPU 时 10 只狗都稳定 16.7~17.2ms；若某台机器 GPU 不可用，H0 会如实报异常 —— 闸门语义不变。
 
 app.whenReady().then(async () => {
   // 离屏 + setFrameRate(60)：甩毛是 10.5Hz，普通可见窗口在本机软件栅格下只有约 24fps，
