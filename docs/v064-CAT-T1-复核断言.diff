@@ -1,0 +1,78 @@
+c89b0324f8bdb97c31c1e4a094dcb17cf3e6fca7
+Sat Dec 5 23:54:28 2026 +0800
+
+v0.6.4 CAT-T1 复核：黑猫舌头无缺陷，改为防误改断言（不修代码）
+
+
+diff --git a/tools/v064_tongue_check.js b/tools/v064_tongue_check.js
+index fbf508f..e5fbed6 100644
+--- a/tools/v064_tongue_check.js
++++ b/tools/v064_tongue_check.js
+@@ -175,17 +175,62 @@ app.whenReady().then(async () => {
+   check('D1: 花纹猫舔毛时舌头照常亮起（改前行为不变）',
+     catPeak > 0.5 && !!catBase && catBase.op === '0', `peak=${catPeak}`);
+ 
++  // ---- v0.6.4 CAT-T1 复核纠错 ----
++  // 旧 D2 拿 #cg-tongue 去验黑猫舔毛，峰值恒为 0 还判通过 —— 其实是查了柯基的节点。
++  // 实际归属：#tongue 在 #pet-cat（黑猫，#cat-root 下），#cg-tongue 在 #pet-corgi（柯基）。
++  // 这三条把「黑猫查自己、柯基不被串」钉住，防止以后有人因为两个名字不同就互相对调。
++  const rawTongue = (id) => js(`(() => { const t = document.getElementById(${JSON.stringify(id)});
++    return t ? { op: t.getAttribute('opacity'), tf: t.getAttribute('transform') } : null; })()`);
++  const ownerOf = () => js(`(() => {
++    const t = document.getElementById('tongue'), c = document.getElementById('cg-tongue');
++    const stage = (el) => (el && el.closest('.pet-stage') ? el.closest('.pet-stage').id : null);
++    return { tongue: stage(t), cg: stage(c), hasTongue: !!t, hasCg: !!c };
++  })()`);
++
+   await clearState();
+   await mount('cat');
+-  await js(`window.__catPose.groom('L', false)`);
+-  let mainCatPeak = 0;
++  const cgBefore = await rawTongue('cg-tongue');
++  await js(`window.__catPose.groom()`);
++  let mainCatPeak = 0, mainCatBad = 0, mainCatN = 0;
+   for (let i = 0; i < 12; i++) {
+     await wait(130);
++    const s = await rawTongue('tongue');
++    if (s) {
++      mainCatN++;
++      mainCatPeak = Math.max(mainCatPeak, parseFloat(s.op) || 0);
++      if (/NaN|Infinity|undefined/.test(String(s.tf))) mainCatBad++;
++    }
++  }
++  const cgDuring = await rawTongue('cg-tongue');
++  const owner = await ownerOf();
++
++  check('D2: 主黑猫舔毛确实驱动自己的 #tongue（透明度亮起、transform 全为有限值）',
++    mainCatN === 12 && mainCatPeak > 0.5 && mainCatBad === 0,
++    `peak=${mainCatPeak} nan=${mainCatBad} n=${mainCatN}`);
++
++  check('D3: 舌头节点归属不串（#tongue 只在 pet-cat、#cg-tongue 只在 pet-corgi，黑猫舔毛期间不动柯基节点）',
++    !!owner && owner.tongue === 'pet-cat' && owner.cg === 'pet-corgi' && owner.hasTongue && owner.hasCg
++      && !!cgBefore && !!cgDuring && cgDuring.tf === cgBefore.tf && cgDuring.op === cgBefore.op,
++    JSON.stringify({ owner, cgBefore, cgDuring }));
++
++  await clearState();
++  await mount('corgi');
++  const corgiBase = await tongue('cg');
++  await js(`window.__corgiPose.happy(true)`);
++  let corgiPeak = 0, corgiBad = 0;
++  for (let i = 0; i < 8; i++) {
++    await wait(140);
+     const s = await tongue('cg');
+-    if (s) mainCatPeak = Math.max(mainCatPeak, parseFloat(s.op) || 0);
++    if (s) {
++      corgiPeak = Math.max(corgiPeak, parseFloat(s.op) || 0);
++      if (/NaN|Infinity|undefined/.test(String(s.tf))) corgiBad++;
++    }
+   }
+-  check('D2: 主黑猫舌头维持改前状态（已知范围外问题，本次未改动）',
+-    mainCatPeak === 0, `peak=${mainCatPeak}`);
++  check('D4: 柯基 #cg-tongue 由柯基自己驱动（吐舌正常、无 NaN，独立于黑猫）',
++    !!corgiBase && parseFloat(corgiBase.op) === 0 && corgiPeak > 0.5 && corgiBad === 0,
++    `peak=${corgiPeak} nan=${corgiBad} base=${corgiBase && corgiBase.op}`);
++  await js(`window.__corgiPose.happy(false)`);
++  await wait(600);
+ 
+   // ---------- E. 边界保护：舌头基准解析失败时不能产出 NaN / undefined ----------
+   const TB = await js(`(() => {
