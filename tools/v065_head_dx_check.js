@@ -8,6 +8,8 @@ process.stderr.on('error', () => {});
    {p}-rig 的第一个 translate 是身体 x。采样放在页面内 requestAnimationFrame（约 16.7ms），
    避免跨进程 IPC 抖动和 10Hz 波形下的采样混叠。
      · 甩毛中：头 x 应自己摆动（0.8×bodyDx 的幅度），且与身体同向（零滞后相关高）
+     · 采样条件：窗口必须真的跑在目标 60fps 上（dt 12~22ms、样本 ≥20）。不达标先重采一次，
+       仍不达标记 H0 失败，且 H2/H3 不按通过计算——避免把混叠数据当成有效结论
      · 甩毛后：头 x 精确回到 0.00，不留残差
      · 摸头/睡眠期间触发甩毛：头 x 必须保持 0（共通层拦掉）
      · 猫没有 def.shake，ZERO_SHAKE.headDx 必须是 0，绝不能被带出位移 */
@@ -128,16 +130,22 @@ app.whenReady().then(async () => {
       !!base && Math.abs(base.x) < 0.01, base && ('x=' + base.x));
 
     let { st, after } = await measure(id);
-    if (st.n < 20) {                     // 偶发掉帧（窗口被系统降频）时重采一次，不改阈值
+    // 采样间隔也要达标：只有帧数够、但实际没跑在 60fps 上的数据不能拿来算相关性。
+    // 该窗口掉帧就重采一次；仍不达标由 H0 报"测试环境异常"，不算通过。
+    const dtOk = (s) => s.dt >= 12 && s.dt <= 22 && s.n >= 20;
+    if (!dtOk(st)) {
       await wait(400);
       ({ st, after } = await measure(id));
     }
+    const sampleOk = dtOk(st);
 
+    check(`H0[${CN[id]}] 采样条件达标（目标 60fps：dt 12~22ms、≥20 帧）`,
+      sampleOk, `n=${st.n} dt=${st.dt.toFixed(1)}ms`);
     check(`H2[${CN[id]}] 甩毛中头部有横向摆动（幅值 3~14px，采样 ≥20 帧）`,
-      st.n >= 20 && st.span >= 3.0 && st.span <= 14.0,
+      sampleOk && st.span >= 3.0 && st.span <= 14.0,
       `n=${st.n} span=${st.span.toFixed(2)} dt=${st.dt.toFixed(1)}ms`);
     check(`H3[${CN[id]}] 头部与身体同向运动（零滞后相关 > 0.5）`,
-      st.corr0 > 0.5, 'corr=' + st.corr0.toFixed(3));
+      sampleOk && st.corr0 > 0.5, 'corr=' + st.corr0.toFixed(3) + ` n=${st.n} dt=${st.dt.toFixed(1)}ms`);
     check(`H4[${CN[id]}] 头部位移幅度受控（单边 ≤ 7.5px，0.8×bodyDx 量级）`,
       st.peak <= 7.5, 'peak=' + st.peak.toFixed(2));
     check(`H5[${CN[id]}] 甩毛结束头部精确回到 0`,
@@ -199,7 +207,7 @@ app.whenReady().then(async () => {
     const v = await headX('sp');
     if (typeof v === 'number') catPeak = Math.max(catPeak, Math.abs(v));
   }
-  check('H9: 花纹猫无甩毛配置，头部水平位移恒为 0（ZERO_SHAKE 无 headDx 残留）',
+  check('H9: 无甩毛配置的猫咪（挂载 sphynx），头部水平位移恒为 0（ZERO_SHAKE 无 headDx 残留）',
     Math.abs(catBase) < 0.01 && catPeak < 0.05, `base=${catBase} peak=${catPeak}`);
 
   const failed = results.filter((r) => !r.ok);
