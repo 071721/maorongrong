@@ -1,7 +1,7 @@
 {
   "name": "desktop-cat",
-  "version": "0.6.4",
-  "description": "毛茸茸 · 桌面宠物运行平台（v0.6.4 稳定性修复：吐舌/头部横移/甩毛回归 + 花纹猫舌头基准位）",
+  "version": "0.6.5",
+  "description": "毛茸茸 · 桌面宠物运行平台（v0.6.5 窗口位置修复：拖动后位置保存 + 贴边坐标不被拉回）",
   "main": "main.js",
   "scripts": {
     "start": "electron ."
