@@ -18,8 +18,10 @@
     return { x: Math.round(x), y: Math.round(y), width: Math.round(w), height: Math.round(h) };
   }
 
-  // 窗口是否还「看得见」：与任一工作区至少重叠 40px 宽、40px 高。
-  // 全屏退出后 window 被挤到屏外 / 被游戏改坐标时用它判定要不要收回来。
+  // 窗口是否还「看得见」：与任一工作区至少重叠 MIN_VISIBLE px 宽、高（v0.6.5：40 → 60）。
+  // 全屏退出后 window 被挤到屏外 / 被游戏改坐标时用它判定要不要收回来；
+  // 启动恢复也用它——还留得住一角 60px 就当「用户是故意放那儿的」，原样恢复不硬夹。
+  const MIN_VISIBLE = 60;
   function visibleIn(rect, areas) {
     if (!rect) return false;
     const list = Array.isArray(areas) ? areas : [areas];
@@ -27,7 +29,7 @@
       if (!a) return false;
       const ix = Math.min(rect.x + rect.width, a.x + a.width) - Math.max(rect.x, a.x);
       const iy = Math.min(rect.y + rect.height, a.y + a.height) - Math.max(rect.y, a.y);
-      return ix >= 40 && iy >= 40;
+      return ix >= MIN_VISIBLE && iy >= MIN_VISIBLE;
     });
   }
 
@@ -43,5 +45,5 @@
     };
   }
 
-  return { dockToCorner, visibleIn, clampRect };
+  return { dockToCorner, visibleIn, clampRect, MIN_VISIBLE };
 });

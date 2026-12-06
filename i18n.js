@@ -1123,7 +1123,7 @@
       trayQuick: '快速调节',
       trayBigger: '变大 10%', traySmaller: '变小 10%', traySizeReset: '恢复到 100%',
       trayMoreSolid: '更不透明 10%', trayMoreClear: '更透明 10%',
-      traySound: '按键声音', trayHover: '悬停变透明'
+      traySound: '按键声音', trayHover: '悬停变透明', trayRecenter: '把猫放回屏幕中央'
     },
     'zh-TW': {
       updateCopyError: '複製錯誤訊息', aboutNotes: '本次更新內容', aboutUnread: '新',
@@ -1161,7 +1161,7 @@
       trayQuick: '快速調整',
       trayBigger: '放大 10%', traySmaller: '縮小 10%', traySizeReset: '回到 100%',
       trayMoreSolid: '更不透明 10%', trayMoreClear: '更透明 10%',
-      traySound: '按鍵聲音', trayHover: '滑過變透明'
+      traySound: '按鍵聲音', trayHover: '滑過變透明', trayRecenter: '把貓放回螢幕中央'
     },
     ja: {
       updateCopyError: 'エラーをコピー', aboutNotes: '今回の更新内容', aboutUnread: '新着',
@@ -1199,7 +1199,7 @@
       trayQuick: 'クイック調整',
       trayBigger: '10% 大きく', traySmaller: '10% 小さく', traySizeReset: '100% に戻す',
       trayMoreSolid: '10% 不透明に', trayMoreClear: '10% 透明に',
-      traySound: 'キー音', trayHover: 'ホバーで半透明'
+      traySound: 'キー音', trayHover: 'ホバーで半透明', trayRecenter: '画面中央に戻す'
     },
     en: {
       updateCopyError: 'Copy error', aboutNotes: "What's new", aboutUnread: 'New',
@@ -1237,7 +1237,7 @@
       trayQuick: 'Quick adjust',
       trayBigger: 'Bigger 10%', traySmaller: 'Smaller 10%', traySizeReset: 'Back to 100%',
       trayMoreSolid: 'More opaque 10%', trayMoreClear: 'More transparent 10%',
-      traySound: 'Key sound', trayHover: 'Fade on hover'
+      traySound: 'Key sound', trayHover: 'Fade on hover', trayRecenter: 'Center on screen'
     },
     ko: {
       updateCopyError: '오류 복사', aboutNotes: '이번 업데이트 내용', aboutUnread: '새로움',
@@ -1275,7 +1275,7 @@
       trayQuick: '빠른 조절',
       trayBigger: '10% 크게', traySmaller: '10% 작게', traySizeReset: '100%로 복원',
       trayMoreSolid: '10% 더 불투명', trayMoreClear: '10% 더 투명',
-      traySound: '키 소리', trayHover: '호버 시 투명'
+      traySound: '키 소리', trayHover: '호버 시 투명', trayRecenter: '화면 중앙으로'
     }
   };
   const dict = {

@@ -424,12 +424,18 @@ function createWindow() {
   let wx = Math.max(8, width - w - 16);
   let wy = Math.max(8, height - h - 48);
   if (settings.winPos && Number.isFinite(settings.winPos.x)) {
-    const near = screen.getDisplayMatching({
-      x: settings.winPos.x, y: settings.winPos.y, width: w, height: h
-    });
-    const wa = near.workArea;
-    wx = Math.max(wa.x + 4, Math.min(settings.winPos.x, wa.x + wa.width - w - 4));
-    wy = Math.max(wa.y + 4, Math.min(settings.winPos.y, wa.y + wa.height - h - 4));
+    const saved = { x: settings.winPos.x, y: settings.winPos.y, width: w, height: h };
+    if (WinUtils.visibleIn(saved, workAreas())) {
+      // 还看得见就原样恢复（含贴边只剩一条）：用户是故意放那儿的，不替他纠正
+      wx = saved.x;
+      wy = saved.y;
+    } else {
+      // 换屏/拔屏/分辨率变了：收敛进最近一块工作区，绝不落在屏幕外
+      const near = screen.getDisplayMatching(saved).workArea;
+      const fit = WinUtils.clampRect(saved, near);
+      wx = fit.x;
+      wy = fit.y;
+    }
   }
   win = new BrowserWindow({
     width: w,
@@ -466,10 +472,11 @@ function createWindow() {
   win.on('show', () => sendVis(true));
   // 位置记忆：拖动结束/移动停止时存一次，下次打开还在原地
   // 全屏躲位期间的移动不算用户意愿，不能覆盖原来的位置记忆
-  win.on('moved', () => {
-    if (fsDocking) return;
-    clearTimeout(posSaveTimer); posSaveTimer = setTimeout(rememberWinPos, 400);
-  });
+  // v0.6.5：只挂 `moved` 在 Windows 上收不到——猫的拖动是自绘的（input-manager 逐帧
+  // setPosition），`will-move` 只对系统手动拖动触发，`moved` 同样不保证；`move` 则随
+  // setPosition 必发。两个都挂，靠防抖合并（拖动中高频触发只重置计时器、不写盘）。
+  win.on('move', onWinMoved);
+  win.on('moved', onWinMoved);
   win.setIgnoreMouseEvents(true, { forward: true });
   if (settings.alwaysOnTop) win.setAlwaysOnTop(true, 'screen-saver');
   win.loadFile(path.join(__dirname, 'index.html'));
@@ -798,6 +805,26 @@ function ensureOnScreen() {
   if (fsDockSaved) fsDockSaved = null;
 }
 
+// v0.6.5：把猫放回屏幕中央（托盘手动出口）。恢复判定放宽成「还剩 60px 就原样」之后，
+// 拖到只剩一条边也照原样恢复——这条给「找不到猫了」留一个不猜坐标的退路。
+function recenterWindow() {
+  if (!win || win.isDestroyed()) return;
+  const b = win.getBounds();
+  // 中心点可能已经在屏外，getDisplayNearestPoint 会挑最近的那块屏
+  const d = screen.getDisplayNearestPoint({
+    x: b.x + Math.round(b.width / 2), y: b.y + Math.round(b.height / 2)
+  }) || screen.getPrimaryDisplay();
+  const wa = d.workArea;
+  const x = wa.x + Math.round((wa.width - b.width) / 2);
+  const y = wa.y + Math.round((wa.height - b.height) / 2);
+  fsDocking = true;                      // 这次移动要写盘，先挡住事件里的防抖写
+  try { win.setBounds({ x, y, width: b.width, height: b.height }); } catch (_) { /* ignore */ }
+  setTimeout(() => { fsDocking = false; }, 600);
+  if (!win.isVisible()) win.show();
+  clearTimeout(posSaveTimer);
+  rememberWinPos();
+}
+
 function syncFullscreenWatch() {
   const want = process.platform === 'win32' && !!settings.fsDodge && !!win;
   if (want && !fsWatch) {
@@ -981,6 +1008,8 @@ function refreshTrayMenu() {
       { label: tr('trayBigger'), click: () => applySettings({ catSize: Math.min(150, (Number(settings.catSize) || 100) + 10) }) },
       { label: tr('traySmaller'), click: () => applySettings({ catSize: Math.max(20, (Number(settings.catSize) || 100) - 10) }) },
       { label: tr('traySizeReset'), click: () => applySettings({ catSize: 100 }) },
+      // v0.6.5：拖到屏外/只剩一条边时的手动出口——恢复判定放宽后不再自动硬夹，留一条退路
+      { label: tr('trayRecenter'), click: () => recenterWindow() },
       { type: 'separator' },
       { label: tr('trayMoreSolid'), click: () => applySettings({ opacity: Math.min(100, (Number(settings.opacity) || 100) + 10) }) },
       { label: tr('trayMoreClear'), click: () => applySettings({ opacity: Math.max(25, (Number(settings.opacity) || 100) - 10) }) },
@@ -1410,9 +1439,18 @@ function registerIpc() {
 
 // 位置记忆：猫下次打开还要在原地（多显示器下按最近显示器恢复）
 let posSaveTimer = null;
+let lastSavedPos = null;       // 上次真正写盘的坐标，避免移动事件空转写盘
+function onWinMoved() {
+  if (!win || win.isDestroyed()) return;
+  if (fsDocking) return;       // 躲位/回位期间的移动不是用户意愿
+  clearTimeout(posSaveTimer);
+  posSaveTimer = setTimeout(rememberWinPos, 400);
+}
 function rememberWinPos() {
   if (!win || win.isDestroyed()) return;
   const b = win.getBounds();
+  if (lastSavedPos && lastSavedPos.x === b.x && lastSavedPos.y === b.y) return;
+  lastSavedPos = { x: b.x, y: b.y };
   saveSettings({ winPos: { x: b.x, y: b.y } });
 }
 

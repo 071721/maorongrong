@@ -79,6 +79,8 @@ REGRESSIONS = [
   # v0.6.4 CAT 舌头：四只花纹猫补 tongueY（舔毛 transform 不再 NaN、亮起/隐藏/连两轮可重复）
   # （CAT-T1 复核结论是「无缺陷」，防误改断言加在 v064 的 D2~D4，不单列批次）
   "v067_cat_tongue_y_check.js",
+  # v0.6.5 窗口位置：拖动落盘（补 move 监听）+ 恢复判定（≥60px 可见就原样，否则收敛）
+  "v068_window_pos_check.js",
 ]
 EXE = "毛茸茸.exe"
 APP_PREFIX = "resources/app/"
