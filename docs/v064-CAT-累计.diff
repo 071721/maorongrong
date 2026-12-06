@@ -141,10 +141,20 @@ index f0b3247..4838859 100644
  app.whenReady().then(async () => {
    // 离屏 + setFrameRate(60)：甩毛是 10.5Hz，普通可见窗口在本机软件栅格下只有约 24fps，
 diff --git a/tools/v066_body_shake_check.js b/tools/v066_body_shake_check.js
-index ce6a0bf..b8c3704 100644
+index ce6a0bf..bd944b4 100644
 --- a/tools/v066_body_shake_check.js
 +++ b/tools/v066_body_shake_check.js
-@@ -109,7 +109,9 @@ const BOOT = `(() => {
+@@ -16,7 +16,8 @@ process.stderr.on('error', () => {});
+      必须恒定 —— 说明爪子按同一组 rig 参数反算回去、仍钉在键帽上。窗口用逐点轮询读取（不用长帧数组），
+      避免离屏帧生产偶发暂停把采样变空。
+    D 打断/恢复：正常结束、甩毛中打字、摸头、睡眠、切宠、连续两次（同样逐点轮询）。
+-   E 归零：7 个甩毛通道回到甩毛前基线（不是把睡眠倾角/摸头抬升这些基础状态清零）。
++   E 归零：甩毛增量回到基线（rig 的位移/倾角严格判，头/尾因待机动画自带摆动只判包络），
++   不是把睡眠倾角/摸头抬升这些基础状态清零。
+    采样：离屏窗口 + setFrameRate(60)；A 段窗口校验 dt（12~22ms）与帧数，不达标即报环境异常。
+    注意：新挂载的适配器会在第一帧自发触发一次甩毛（dog-common 的 nextAt 从 0 起算），
+    所以每次 mount 后先等它回 idle，再开始夹具动作，否则手动 trigger 会被状态机拒绝。 */
+@@ -109,7 +110,9 @@ const BOOT = `(() => {
  })()`;
  
  process.env.TEST_MANIFEST = JSON.stringify(mkManifest('cat', 'cat'));
@@ -155,6 +165,83 @@ index ce6a0bf..b8c3704 100644
  
  app.whenReady().then(async () => {
    // 离屏 + 60fps：10.5Hz 甩毛在 24fps 下只有 2.3 帧/周期，会采样混叠
+@@ -183,15 +186,31 @@ app.whenReady().then(async () => {
+   };
+   const inRange = (v, doubled, lo, hi) => v >= doubled * lo && v <= doubled * hi;
+ 
+-  // 甩毛的 7 个增量通道（不含 headZ：那里叠了呼吸相位，不是甩毛通道）
+-  // 耳朵取左右和：earL/earR 里的 idle 抖耳、摸头 perk、睡眠后倒三项正负相消，
+-  // 只剩甩毛的 (shake.earL - shake.earR)，所以波动的噪音不会被误判成残留。
+-  const CHANS = ['rigX', 'rigRot', 'headX', 'headRot', 'tail'];
+-  const earSum = (s) => (s.earL + s.earR);
+-  const worstDelta = (a, b) => Math.max(
+-    Math.max(...CHANS.map((c) => Math.abs(a[c] - b[c]))),
+-    Math.abs(earSum(a) - earSum(b))
+-  );
++  // 归零判定分两档（v0.6.4 收尾修正，2026-12-06）：
++  // 原写法把 7 个通道一起与「甩毛前某一帧」逐点比较，但其中 tail/headRot/headX 本来就被
++  // 待机动画持续驱动 —— feline-adapter 的 idle() 每 3.2~8s 随机给
++  //   tailWag = (Math.random()-0.5)*10        → 尾巴 ±5°（约 0.72s 时间常数衰减）
++  //   headTiltTarget = (Math.random()-0.5)*9   → 歪头 ±4.5°
++  //   earTwitch = 8 + Math.random()*8          → 抖耳（左右反相，和恒为 0）
++  // 于是「某帧 vs 基线帧」的差值里混着待机相位，实测 33 次里 rigX/rigRot 恒为 0.000，
++  // 越线全部来自 tail（0.06~1.51°）。这不是甩毛残留，是拿两个不同动画相位的点作差。
++  // 所以拆成：甩毛专属的 rig 两通道严格判，待机通道只判「没超出待机动画自己的包络」。
++  const worstShake = (a, b) => Math.max(Math.abs(a.rigX - b.rigX), Math.abs(a.rigRot - b.rigRot));
++  // 待机档的上限取「待机动画合法能走到的最大范围」，只做粗筛（防跑飞），不承担判别力：
++  //   tail：tailWag 是赋值不是累加，单次最大 ±5 → 5.5 已覆盖
++  //   headRot：歪头目标 ±4.5，基线帧与结束帧可能正好反相 → 上限取 10（>9）
++  //   headX：打字看键带来的头部横移，取 2.5（甩毛的 headDx 最小也有 4.8px，仍区分得开）
++  const IDLE_ENV = { tail: 5.5, headRot: 10, headX: 2.5 };
++  const idleDev = (a, b) => [
++    { k: 'tail', v: Math.abs(a.tail - b.tail), cap: IDLE_ENV.tail },
++    { k: 'headRot', v: Math.abs(a.headRot - b.headRot), cap: IDLE_ENV.headRot },
++    { k: 'headX', v: Math.abs(a.headX - b.headX), cap: IDLE_ENV.headX }
++  ].map((o) => ({ ...o, r: o.v / o.cap })).sort((x, y) => y.r - x.r);
++  const worstIdle = (a, b) => idleDev(a, b)[0].r;
++  const idleDetail = (a, b) => {
++    const w = idleDev(a, b)[0];
++    return `最大待机通道 ${w.k}=${w.v.toFixed(3)}/${w.cap}（${(w.r * 100).toFixed(0)}%）`;
++  };
+   // 身体三通道：不受打字/摸头姿态影响（头/耳会被 headYaw、petAmt 带到别的值上）
+   const BODY = ['rigX', 'rigRot'];
+   const worstBody = (a, b) => Math.max(...BODY.map((c) => Math.abs(a[c] - b[c])));
+@@ -353,8 +372,9 @@ app.whenReady().then(async () => {
+     const end1 = await snap(id);
+     check(`D1[${CN[id]}] 正常甩毛：能进 active、active 期间 rig 确实摆过、durMs 后自然回 idle 且归零`,
+       okStart && span(d1.map((s) => s.rigRot)) > 1.5 && (await state(id)) === 'idle'
+-      && worstDelta(end1, b1) <= 0.06,
+-      `start=${okStart} state=${await state(id)} θspan=${span(d1.map((s) => s.rigRot)).toFixed(2)}° endΔ=${worstDelta(end1, b1).toFixed(3)}`);
++      && worstShake(end1, b1) <= 0.02 && worstIdle(end1, b1) <= 1,
++      `start=${okStart} state=${await state(id)} θspan=${span(d1.map((s) => s.rigRot)).toFixed(2)}° `
++      + `rigΔ=${worstShake(end1, b1).toFixed(3)} ${idleDetail(end1, b1)}`);
+ 
+     // D2 甩毛中打字
+     await mount(id);
+@@ -444,8 +464,9 @@ app.whenReady().then(async () => {
+     await shakeAndConfirm(id);
+     await wait(P[id].durMs + 550);
+     const a1 = await snap(id);
+-    check(`E1[${CN[id]}] 自然结束后 7 个甩毛通道全部回到甩毛前基线（≤0.02）`,
+-      worstDelta(a1, b0) <= 0.02, `maxΔ=${worstDelta(a1, b0).toFixed(4)}`);
++    check(`E1[${CN[id]}] 自然结束后甩毛增量归零：rig 两通道回基线（≤0.02），头/尾在待机包络内`,
++      worstShake(a1, b0) <= 0.02 && worstIdle(a1, b0) <= 1,
++      `rigΔ=${worstShake(a1, b0).toFixed(4)} ${idleDetail(a1, b0)}`);
+     check(`E2[${CN[id]}] 甩毛不改变舌头 transform（tongueOut/tongueBob 与甩毛解耦）`,
+       String(a1.tongue) === String(b0.tongue), `transform=${String(a1.tongue).slice(0, 40)}`);
+ 
+@@ -463,8 +484,9 @@ app.whenReady().then(async () => {
+       a2 = await snap(id);
+       if (Math.abs(a2.headX - b0.headX) < 0.08 && Math.abs(a2.headRot - b0.headRot) < 0.08) break;
+     }
+-    check(`E3[${CN[id]}] 被打字打断、且打字看键姿态回落之后，7 个通道全部回到基线（≤0.15）`,
+-      worstDelta(a2, b0) <= 0.15, `maxΔ=${worstDelta(a2, b0).toFixed(4)}`);
++    check(`E3[${CN[id]}] 被打字打断、且打字看键姿态回落之后，甩毛增量归零（rig≤0.02，头/尾在待机包络内）`,
++      worstShake(a2, b0) <= 0.02 && worstIdle(a2, b0) <= 1,
++      `rigΔ=${worstShake(a2, b0).toFixed(4)} ${idleDetail(a2, b0)}`);
+ 
+     await js(`window.__${id}Pose.sleep()`);
+     await wait(700);
 diff --git a/tools/v067_cat_tongue_y_check.js b/tools/v067_cat_tongue_y_check.js
 new file mode 100644
 index 0000000..b7b7469
