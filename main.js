@@ -416,6 +416,43 @@ function sanitizeSettings(data) {
   return out;
 }
 
+// v0.7.0：Electron 45 对 transparent 窗口的 setSkipTaskbar 是空操作（实测窗口样式里
+// WS_EX_TOOLWINDOW 从不出现），任务栏就多出一个「毛茸茸」条目，图标取 exe——dev 下是
+// Electron 原子图标，和桌面快捷方式的猫头对不上，右键菜单里也是原子。
+// 用一次原生 SetWindowLong 把 WS_EX_TOOLWINDOW 补上（0x80）；只补位，不改别的样式。
+let noTaskbarTimer = null;
+let noTaskbarAt = 0;
+function applyNoTaskbar(delay) {
+  if (process.platform !== 'win32' || !win || win.isDestroyed()) return;
+  clearTimeout(noTaskbarTimer);
+  noTaskbarTimer = setTimeout(() => {
+    try {
+      // 5 秒内只做一次：托盘反复显隐时会连着触发 show，别每次都起一个 powershell
+      if (Date.now() - noTaskbarAt < 5000) return;
+      noTaskbarAt = Date.now();
+      if (!win || win.isDestroyed()) return;
+      const buf = win.getNativeWindowHandle();
+      const hwnd = buf.length === 8 ? buf.readBigUInt64LE(0).toString() : String(buf.readUInt32LE(0));
+      const code =
+        'Add-Type -TypeDefinition \'using System;using System.Runtime.InteropServices;public class MRT{' +
+        '[DllImport("user32.dll")]public static extern int GetWindowLongW(IntPtr h,int i);' +
+        '[DllImport("user32.dll")]public static extern int SetWindowLongW(IntPtr h,int i,int v);' +
+        '[DllImport("user32.dll")]public static extern bool SetWindowPos(IntPtr h,IntPtr a,int x,int y,int cx,int cy,uint f);}\';' +
+        '$h=[IntPtr]' + hwnd + ';' +
+        '$e=[MRT]::GetWindowLongW($h,-20);' +
+        '$n=if(($e -band 0x80) -eq 0){($e -bor 0x80)}else{$e};' +
+        'if($n -ne $e){[void][MRT]::SetWindowLongW($h,-20,$n)};' +
+        '[void][MRT]::SetWindowPos($h,[IntPtr]::Zero,0,0,0,0,0x27)';
+      const enc = Buffer.from(code, 'utf16le').toString('base64');
+      const p = spawn('powershell.exe',
+        ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', enc],
+        { windowsHide: true, stdio: 'ignore' });
+      p.on('error', () => { /* 没 powershell 就算了，不影响主流程 */ });
+      p.unref();
+    } catch (_) { /* ignore */ }
+  }, delay || 600);
+}
+
 function createWindow() {
   const { width, height } = screen.getPrimaryDisplay().workAreaSize;
   const { w, h } = sizeOf();
@@ -469,7 +506,12 @@ function createWindow() {
     }
   };
   win.on('hide', () => sendVis(false));
-  win.on('show', () => sendVis(true));
+  win.on('show', () => {
+    // v0.7.0：透明 + 置顶的宠物窗口在 Win11 上会被任务栏收成条目（图标取 exe，
+    // dev 下是 Electron 原子，跟桌面快捷方式的猫头不一致）。show 之后再补一次样式。
+    applyNoTaskbar(300);
+    sendVis(true);
+  });
   // 位置记忆：拖动结束/移动停止时存一次，下次打开还在原地
   // 全屏躲位期间的移动不算用户意愿，不能覆盖原来的位置记忆
   // v0.6.5：只挂 `moved` 在 Windows 上收不到——猫的拖动是自绘的（input-manager 逐帧
@@ -478,8 +520,21 @@ function createWindow() {
   win.on('move', onWinMoved);
   win.on('moved', onWinMoved);
   win.setIgnoreMouseEvents(true, { forward: true });
+  // v0.7.0：transparent + alwaysOnTop 的窗口在 Win11 上会丢掉 WS_EX_TOOLWINDOW，
+  // 任务栏里就会多出一个「毛茸茸」条目（图标取 exe，dev 下是 Electron 原子，和桌面
+  // 快捷方式的猫头不一致）。创建后先补一次，show 之后再补（见上面的 show 监听）。
+  // v0.7.0：透明置顶窗口容易被任务栏收进一个条目（图标取 exe，dev 下是 Electron 原子，
+  // 跟桌面快捷方式的猫头不一致）。Electron 45 的 setSkipTaskbar 在"窗口已显示"时无效，
+  // 必须 hide -> set -> show 走一遍；见 did-finish-load 里的补偿。
+  try { win.setSkipTaskbar(true); } catch (_) { /* ignore */ }
   if (settings.alwaysOnTop) win.setAlwaysOnTop(true, 'screen-saver');
   win.loadFile(path.join(__dirname, 'index.html'));
+  // v0.7.0：首帧显示之后再补一次——构造期调用时窗口还没真正 Show，Win11 会在
+  // 首次显示时把 TOOLWINDOW 样式冲掉；这个时点一定在显示之后。
+  win.webContents.once('did-finish-load', () => {
+    // 首帧显示之后补一次（构造期窗口还没真正显示，样式会被首帧覆盖）
+    applyNoTaskbar(600);
+  });
   win.webContents.on('console-message', (...args) => {
     const msg = args.find((a) => typeof a === 'string' && a.length > 0 && !/^file:|^http/.test(a));
     if (msg) console.log('[renderer]', msg);
