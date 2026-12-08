@@ -774,13 +774,27 @@
   let sIdx = null;
   let sIdxLang = '';
 
+  // 提示文字（p.hint）不当跳转目标，但挂到上一个条目当「关键词」，
+  // 这样搜「绿幕」之外的「色度键」「抠像」也能找到对应开关。
+  function hintAfter(node) {
+    const nx = node.nextElementSibling;
+    return nx && nx.classList.contains('hint') ? nx.textContent.trim() : '';
+  }
+
   function collectRows(el, pageId, pageTtl, group, ctx) {
     [...el.children].forEach((ch) => {
       if (ch.classList.contains('grp-hd')) { group = ch.textContent.trim(); ctx = ''; return; }
-      // 开关行（label.chk）当成「上下文」：像「端口」这种同名的行，靠它区分是哪个开关下的
+      // 开关行本身就是一条设置项（绿幕、锁定、自动更新…），必须能搜到
       if (ch.tagName === 'LABEL' && ch.classList.contains('chk')) {
         const sp = ch.querySelector('span');
-        ctx = sp ? sp.textContent.trim() : '';
+        const text = sp ? sp.textContent.trim() : ch.textContent.trim();
+        if (text) {
+          sIdx.push({
+            page: pageId, pageTtl, group, ctx: '',
+            name: text, keys: hintAfter(ch), el: ch, kind: 'chk'
+          });
+        }
+        ctx = text;                   // 供后面同组 .row 当上下文（如两个「端口」）
         return;
       }
       if (ch.classList.contains('row')) {
@@ -788,7 +802,7 @@
         const name = lbl ? lbl.textContent.trim() : '';
         // 冒号后面的解释太长，只取前半句当上下文
         const c = ctx ? ctx.split(/[：:]/)[0].trim() : '';
-        if (name) sIdx.push({ page: pageId, pageTtl, group, ctx: c, name, el: ch });
+        if (name) sIdx.push({ page: pageId, pageTtl, group, ctx: c, name, keys: hintAfter(ch), el: ch, kind: 'row' });
         return;                       // 行内不再往下扫，免得把控件文字当成条目
       }
       if (ch.classList.contains('page-hd')) return;
@@ -817,7 +831,14 @@
       return;
     }
     navEl.classList.add('srch');
-    const hits = sIdx.filter((it) => normTxt(`${it.name} ${it.ctx} ${it.group} ${it.pageTtl}`).includes(q));
+    // 排序：条目名命中 > 分组/所属开关/页名命中 > 只命中提示词（hint），同级保持文档顺序
+    const scored = sIdx.map((it, i) => {
+      const inName = normTxt(it.name).includes(q);
+      const inMeta = normTxt(`${it.ctx} ${it.group} ${it.pageTtl}`).includes(q);
+      const inKeys = normTxt(it.keys || '').includes(q);
+      return { it, i, s: inName ? 0 : (inMeta ? 1 : (inKeys ? 2 : 9)) };
+    }).filter((x) => x.s < 9).sort((a, b) => (a.s - b.s) || (a.i - b.i));
+    const hits = scored.map((x) => x.it);
     if (!hits.length) {
       const none = document.createElement('div');
       none.className = 'snone';
@@ -828,9 +849,9 @@
         const d = document.createElement('div');
         d.className = 'sres';
         d.innerHTML = '<span></span><span class="sw"><span class="st"></span><span class="sg"></span></span>';
-        d.querySelector('.st').textContent = it.name;
-        // 有开关上下文（如「OBS 免抠像透明源」）时用它，否则退回分组名
-        const base = it.ctx || it.group;
+        d.querySelector('.st').textContent = it.name.split(/[：:]/)[0].trim() || it.name;
+        // 开关项显示所属分组；.row 项优先显示所属开关（如两个「端口」）
+        const base = (it.kind === 'row' ? (it.ctx || it.group) : it.group);
         d.querySelector('.sg').textContent = base ? `${base} · ${it.pageTtl}` : it.pageTtl;
         d.addEventListener('click', () => gotoHit(it));
         sRes.appendChild(d);
