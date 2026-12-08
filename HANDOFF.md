@@ -785,3 +785,21 @@ git -c http.sslVerify=false -c http.extraHeader="Host: github.com" \
 `http.sslVerify=false` 是因为按 IP 连接时证书域名不匹配；配合 `Host: github.com` 才能被 GitHub 正确路由。
 **别把这两条写成全局配置**，否则以后证书校验被永久关掉。核对远端用
 `api.github.com/repos/071721/maorongrong/commits/main`（这个域名不受污染影响）。
+
+## 13. v0.7.0 设置页侧栏搜索 + 任务栏图标改回猫头 — 2026-12-08
+
+**侧栏搜索**（`settings.html` / `settings.js` / `i18n.js`，提交 5d5943d）
+- 入口：`#nav` 顶端 `#nsearch`（放大镜 svg + `#navSearch` + `#navClear`），结果容器 `#sres`，全部走主题变量。
+- 索引：`collectRows` 递归扫每个 `.page`；`.row > .lbl` 为条目名，最近 `.grp-hd` 为分组，最近 `label.chk` 的 span（取冒号前）为「所属开关」上下文，`.page-hd h1` 为页名。语言变了自动重建（`sIdxLang`）。
+- 交互：输入即搜（条目名 + 开关上下文 + 分组 + 页名子串匹配，TOP12）；空态 `searchNone`；Enter 取首条；Esc 清空且 `stopPropagation`，不触发全局 Esc；点结果 `showPage` → `scrollIntoView(center)` → `.flash` 高亮 1.6s。
+- 同名行（OBS「端口」/ 控制面「端口」）靠开关上下文区分，副标题显示「OBS 免抠像透明源 · 窗口和启动」。
+- 截图：`docs/设置页-侧栏搜索-命中.png`、`docs/设置页-侧栏搜索-无结果.png`。
+
+**任务栏图标（重点：根因）**
+- 现象：设置窗在任务栏显示 Electron 原子，桌面快捷方式是猫头。
+- 实测排除：`BrowserWindow icon`（本来就有）、`settingsWin.setIcon()`、窗口 `WM_SETICON` 三种图标句柄（用 `WM_GETICON` 取出来都是猫）、exe 图标（换成 rcedit 打过猫头的 electron.exe 副本也一样）——**任务栏按钮都不变**。
+- 真因：Windows 按 **AppUserModelID** 缓存任务栏图标，旧 ID `com.maorongrong.pet` 被锁成原子后，换任何图标源都无效。
+- 改法：`APP_AUMID = 'com.maorongrong.desktopcat'`（`main.js` 第 49 行），`expectedShortcut()` 写同一个值；`shortcutIsStale()` 增加 AUMID 比对，桌面旧 lnk 启动时自动重写。实测任务栏恢复猫头（`docs/任务栏图标-猫头.png`）。
+- 注意：换 AUMID 会让 Windows 认为是一个「新应用」，已固定的任务栏图标/通知历史不延续；以后再遇到任务栏图标顽固不更新，优先怀疑 AUMID 缓存，不要再折腾 window icon。
+
+**调试入口**：`MR_OPEN_SETTINGS=1` 启动即打开设置窗（`main.js` whenReady 末尾）。
