@@ -40,8 +40,11 @@ app.whenReady().then(() => {
   // ---- 1：图标与名称统一（猫头像 / 毛茸茸）----
   check('A1 主进程定义 APP_ICON 指向 assets/icon.ico',
     /APP_ICON = path\.join\(__dirname, 'assets', 'icon\.ico'\)/.test(mj) && exists('assets/icon.ico'), null);
+  // v0.7.0：任务栏图标改由 APP_AUMID 决定，断言改成「常量定义 + ready 前调用」，
+  // 不再写死旧 ID（旧 ID 被 Windows 缓存成 Electron 原子，换图标源无效）。
   check('A2 ready 前设置 AppUserModelId',
-    /setAppUserModelId\('com\.maorongrong\.pet'\)/.test(mj), null);
+    /const APP_AUMID = 'com\.maorongrong\.[a-z0-9.]+';/.test(mj)
+    && /app\.setAppUserModelId\(APP_AUMID\)/.test(mj), null);
   check('A3 宠物窗与设置窗都带 icon: APP_ICON',
     (mj.match(/icon: APP_ICON/g) || []).length >= 2, (mj.match(/icon: APP_ICON/g) || []).length);
   check('A4 快捷方式图标用 APP_ICON 而非 exe',

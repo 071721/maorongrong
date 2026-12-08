@@ -2,7 +2,9 @@
 
 一只跟着你打字的桌面猫。Electron 桌宠，透明无边框置顶窗口，猫、键盘、鼠标全部用 SVG 代码画成——没有一张位图，所以放到多大都清晰。
 
-> **v0.6.5 · 当前源码 / 已发布**（已发布 2026-12-06，[Release](https://github.com/071721/maorongrong/releases/tag/v0.6.5)）：**只修窗口位置两条，来自一位朋友的实际反馈。** ①**拖动后位置不再丢**——原来只监听 `moved`，而猫是自绘拖动、走 `setPosition`，Windows 上 `moved` 根本不触发（实测 6 次 `setPosition` → `move` 7 次、`moved` 0 次），所以落盘那条代码从没执行过；改为同时监听 `move`，松手 0.4 秒落盘，坐标没变不写盘。②**贴边坐标不再被拉回**——原来启动时把坐标硬夹进工作区 ±4px；现在只要与任一屏幕还有 60×60 可见就原样恢复，真跑到屏外（换屏/拔副屏/改分辨率）才收敛。托盘「快速调节」另加一条「把猫放回屏幕中央」（五语）。新增 `tools/v068_window_pos_check.js`（19 项），全量回归 **33 套 937 项全绿**。逐条见 [`docs/修复清单-改动说明.md`](docs/修复清单-改动说明.md) §三十九；对外发布说明见 [`docs/release-notes-v0.6.5.md`](docs/release-notes-v0.6.5.md)。下载见下方「下载」一节。
+> **v0.7.0 · 设置页侧栏搜索 + 任务栏图标改回猫头**（已发布 2026-12-08，[Release](https://github.com/071721/maorongrong/releases/tag/v0.7.0)）：**两处桌面细节，不碰宠物外观与动画。** ①**任务栏图标**——设置窗最小化后显示的是 Electron 原子而不是桌面快捷方式的猫头；窗口图标、exe 图标、从窗口句柄反查出来的图标全是猫头，真凶是 Windows 按 AppUserModelID 缓存任务栏图标，旧 ID `com.maorongrong.pet` 被历史运行锁死，换任何图标源都无效；改为全新 `com.maorongrong.desktopcat`，桌面快捷方式启动时自检并自动重写。②**侧栏搜索**——设置页左栏顶端加搜索框，输入即出结果、回车跳转并高亮；开关（复选框）本身也进索引，紧跟其后的说明文字参与匹配，所以搜「绿」能出「直播绿幕」和「OBS 免抠像透明源」，搜「色度键」「抠像」同样命中；排序为命中标题 > 命中分组/页面名 > 只命中说明文字。对外说明见 [`docs/release-notes-v0.7.0.md`](docs/release-notes-v0.7.0.md)。下载见下方「下载」一节。
+>
+> **v0.6.5 · 窗口位置两条（历史版本，[下载](https://github.com/071721/maorongrong/releases/tag/v0.6.5)）：****只修窗口位置两条，来自一位朋友的实际反馈。** ①**拖动后位置不再丢**——原来只监听 `moved`，而猫是自绘拖动、走 `setPosition`，Windows 上 `moved` 根本不触发（实测 6 次 `setPosition` → `move` 7 次、`moved` 0 次），所以落盘那条代码从没执行过；改为同时监听 `move`，松手 0.4 秒落盘，坐标没变不写盘。②**贴边坐标不再被拉回**——原来启动时把坐标硬夹进工作区 ±4px；现在只要与任一屏幕还有 60×60 可见就原样恢复，真跑到屏外（换屏/拔副屏/改分辨率）才收敛。托盘「快速调节」另加一条「把猫放回屏幕中央」（五语）。新增 `tools/v068_window_pos_check.js`（19 项），全量回归 **33 套 937 项全绿**。逐条见 [`docs/修复清单-改动说明.md`](docs/修复清单-改动说明.md) §三十九；对外发布说明见 [`docs/release-notes-v0.6.5.md`](docs/release-notes-v0.6.5.md)。下载见下方「下载」一节。
 >
 > **v0.6.4 · 吐舌/头部横移/甩毛回归**（历史版本，[下载](https://github.com/071721/maorongrong/releases/tag/v0.6.4)）：**稳定性修复，只补既有功能的遗漏，不加新功能。** 六只狗的吐舌接进共通状态机（以前有舌头节点却不会伸）；狗狗甩毛补上头部水平位移（头比身体慢半拍）；四只花纹猫补上缺失的舌头基准位（以前舔毛时舌头位置算成 NaN、舌头根本不出现）。另有一条曾判为缺陷、复核后确认**黑猫舌头本来就是对的**（`#tongue` 属于黑猫、`#cg-tongue` 属于柯基），改为反向断言防止以后被误改。**逐条见 [`docs/修复清单-改动说明.md`](docs/修复清单-改动说明.md)** §三十二~§三十八；对外发布说明见 [`docs/release-notes-v0.6.4.md`](docs/release-notes-v0.6.4.md)。
 >
@@ -40,7 +42,7 @@
 
 不想自己构建的话，直接拿免安装版：
 
-**[毛茸茸 v0.6.5 · Windows x64](https://github.com/071721/maorongrong/releases/latest)** — 下载 `maorongrong-v0.6.5-win64.zip`（约 145 MB），解压，双击 `毛茸茸.exe`。不需要装 Node 或其它东西。
+**[毛茸茸 v0.7.0 · Windows x64](https://github.com/071721/maorongrong/releases/latest)** — 下载 `maorongrong-v0.7.0-win64.zip`（约 145 MB），解压，双击 `毛茸茸.exe`。不需要装 Node 或其它东西。
 
 旧版安装向导仍在 Release：下载 `maorongrong-installer-v0.3.2-win64.zip`，解压后运行 `毛茸茸-安装.exe`。向导里可以选安装位置，并勾选是否创建桌面快捷方式（带猫头像）；不需要管理员权限。
 

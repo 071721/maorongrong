@@ -1,7 +1,7 @@
 {
   "name": "desktop-cat",
-  "version": "0.6.5",
-  "description": "毛茸茸 · 桌面宠物运行平台（v0.6.5 窗口位置修复：拖动后位置保存 + 贴边坐标不被拉回）",
+  "version": "0.7.0",
+  "description": "毛茸茸 · 桌面宠物运行平台（v0.7.0 设置页侧栏搜索 + 任务栏图标改回猫头）",
   "main": "main.js",
   "scripts": {
     "start": "electron ."
