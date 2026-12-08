@@ -766,6 +766,100 @@
   navItems.forEach((n) => n.addEventListener('click', () => showPage(n.dataset.page)));
   showPage('pet');
 
+  // ---------- 侧栏搜索（v0.7.0）：扫「分组 + 条目名」建索引，点结果跳到对应那一行 ----------
+  const navEl = $('nav');
+  const sInput = $('navSearch');
+  const sClear = $('navClear');
+  const sRes = $('sres');
+  let sIdx = null;
+  let sIdxLang = '';
+
+  function collectRows(el, pageId, pageTtl, group, ctx) {
+    [...el.children].forEach((ch) => {
+      if (ch.classList.contains('grp-hd')) { group = ch.textContent.trim(); ctx = ''; return; }
+      // 开关行（label.chk）当成「上下文」：像「端口」这种同名的行，靠它区分是哪个开关下的
+      if (ch.tagName === 'LABEL' && ch.classList.contains('chk')) {
+        const sp = ch.querySelector('span');
+        ctx = sp ? sp.textContent.trim() : '';
+        return;
+      }
+      if (ch.classList.contains('row')) {
+        const lbl = ch.querySelector('.lbl');
+        const name = lbl ? lbl.textContent.trim() : '';
+        // 冒号后面的解释太长，只取前半句当上下文
+        const c = ctx ? ctx.split(/[：:]/)[0].trim() : '';
+        if (name) sIdx.push({ page: pageId, pageTtl, group, ctx: c, name, el: ch });
+        return;                       // 行内不再往下扫，免得把控件文字当成条目
+      }
+      if (ch.classList.contains('page-hd')) return;
+      collectRows(ch, pageId, pageTtl, group, ctx);
+    });
+  }
+  function buildSearchIndex() {
+    sIdx = [];
+    pages.forEach((pg) => {
+      const ttlEl = pg.querySelector('.page-hd h1');
+      const ttl = ttlEl ? ttlEl.textContent.trim() : pg.dataset.page;
+      collectRows(pg, pg.dataset.page, ttl, '', '');
+    });
+    sIdxLang = resolveLang();
+  }
+  const normTxt = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+  function runSearch(raw) {
+    const q = normTxt(raw);
+    if (!sIdx || sIdxLang !== resolveLang()) buildSearchIndex();
+    sClear.classList.toggle('on', !!q);
+    sRes.textContent = '';
+    if (!q) {
+      sRes.classList.remove('on');
+      navEl.classList.remove('srch');
+      return;
+    }
+    navEl.classList.add('srch');
+    const hits = sIdx.filter((it) => normTxt(`${it.name} ${it.ctx} ${it.group} ${it.pageTtl}`).includes(q));
+    if (!hits.length) {
+      const none = document.createElement('div');
+      none.className = 'snone';
+      none.textContent = T('searchNone');
+      sRes.appendChild(none);
+    } else {
+      hits.slice(0, 12).forEach((it) => {
+        const d = document.createElement('div');
+        d.className = 'sres';
+        d.innerHTML = '<span></span><span class="sw"><span class="st"></span><span class="sg"></span></span>';
+        d.querySelector('.st').textContent = it.name;
+        // 有开关上下文（如「OBS 免抠像透明源」）时用它，否则退回分组名
+        const base = it.ctx || it.group;
+        d.querySelector('.sg').textContent = base ? `${base} · ${it.pageTtl}` : it.pageTtl;
+        d.addEventListener('click', () => gotoHit(it));
+        sRes.appendChild(d);
+      });
+    }
+    sRes.classList.add('on');
+  }
+
+  function gotoHit(it) {
+    showPage(it.page);
+    sInput.value = '';
+    runSearch('');
+    requestAnimationFrame(() => {
+      it.el.scrollIntoView({ block: 'center' });
+      it.el.classList.remove('flash');
+      void it.el.offsetWidth;              // 读一次布局，让动画能重放
+      it.el.classList.add('flash');
+      setTimeout(() => it.el.classList.remove('flash'), 1600);
+    });
+  }
+
+  sInput.addEventListener('input', (e) => runSearch(e.target.value));
+  sInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { sInput.value = ''; runSearch(''); sInput.blur(); }
+    if (e.key === 'Enter') { const top = sRes.querySelector('.sres'); if (top) top.click(); }
+    e.stopPropagation();
+  });
+  sClear.addEventListener('click', () => { sInput.value = ''; runSearch(''); sInput.focus(); });
+
   $('lang').addEventListener('change', (e) => {
     push({ lang: e.target.value });
     applyLang();

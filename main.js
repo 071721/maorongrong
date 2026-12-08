@@ -42,8 +42,12 @@ let typeCountTimer = null;
 // v0.4.2：应用图标统一走 assets/icon.ico（16/32/48/64/128/256 多尺寸、透明底），
 // 窗口、任务栏、桌面快捷方式、托盘提示都用同一张猫；名称固定「毛茸茸」。
 const APP_ICON = path.join(__dirname, 'assets', 'icon.ico');
-// 任务栏/开始菜单按 AUMID 认应用，必须在 app ready 之前设好
-try { app.setAppUserModelId('com.maorongrong.pet'); } catch (_) { /* 非 Windows 忽略 */ }
+// 任务栏/开始菜单按 AUMID 认应用，必须在 app ready 之前设好。
+// v0.7.0：AUMID 换成新值。旧值 com.maorongrong.pet 被 Windows 图标缓存锁成了
+// Electron 原子（任务栏按钮永远取缓存，setIcon / 窗口图标 / exe 图标都改不动），
+// 换一个新 ID 后任务栏立刻按 exe/窗口图标显示猫头。
+const APP_AUMID = 'com.maorongrong.desktopcat';
+try { app.setAppUserModelId(APP_AUMID); } catch (_) { /* 非 Windows 忽略 */ }
 
 // v0.4.2：主进程兜底。不注册监听时，任何未捕获异常/未处理的 Promise 拒绝都会让
 // Electron 弹出「A JavaScript error occurred in the main process」原生对话框。
@@ -921,7 +925,7 @@ function expectedShortcut() {
     description: SHORTCUT_DESC,
     icon: APP_ICON,
     iconIndex: 0,
-    appUserModelId: 'com.maorongrong.pet'
+    appUserModelId: APP_AUMID
   };
 }
 // 读回现有 lnk，判断 target/args 是否还指向当前程序（升级换了目录、重装换了 exe 都能查出来）
@@ -933,6 +937,8 @@ function shortcutIsStale(lnk, want) {
     if (norm(cur.target) !== norm(want.target)) return true;
     if (norm(cur.args) !== norm(want.args)) return true;
     if (cur.description !== want.description) return true;
+    // v0.7.0：AUMID 变了（旧 lnk 带的是 Electron 原子缓存那个旧 ID），也要重写
+    if (String(cur.appUserModelId || '') !== String(want.appUserModelId || '')) return true;
     return false;
   } catch (_) { return true; }
 }
@@ -1862,6 +1868,7 @@ app.whenReady().then(() => {
   createWindow();
   createTray();
   registerIpc();
+  if (process.env.MR_OPEN_SETTINGS === '1') setTimeout(() => createSettingsWindow(), 1500); // 调试入口：MR_OPEN_SETTINGS=1 启动即打开设置窗
   // B9：宠物包热重载（改 manifest/behaviors 不用退出应用）
   petManager.startWatch(reloadPetsFromDisk);
   // 输入统一由 InputManager 管理；键盘钩子启动失败要告诉渲染层
